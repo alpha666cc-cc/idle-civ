@@ -13,13 +13,14 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { ageDefinitions } from "../../src/game/ages.js";
 import type { EncounterDefinition } from "../../src/game/encounters.js";
-import { findUnitDefinition } from "../../src/game/units.js";
+import { findUnitDefinition, type UnitDefinition } from "../../src/game/units.js";
 import { formationDefinitions } from "../../src/game/formations.js";
 import { CivilizationState } from "../../src/game/civilizationState.js";
 import { simulatorCandidates } from "../../src/game/battleSimulator.js";
 import type { CostParameters } from "../../src/game/buyableCost.js";
 import type { ArmyStack } from "../../src/game/battle.js";
 import type { UnitStats } from "../../src/game/units.js";
+import { researchDefinitions, researchIdsForUnitUnlocks, researchIdsForBattle } from "../../src/game/research.js";
 import { loadSaveEntry, type SaveEntry } from "./saveEntry.js";
 
 export type SerializedExpNumber = { s: number; m: number; e: number };
@@ -77,6 +78,23 @@ export type BattleProblemFormation = {
   damageDealtVs?: readonly { tag: string; multiplier: number }[];
 };
 
+export type SerializedResearchCost = {
+  resource: string;
+  base: SerializedExpNumber;
+  factor: number;
+  exponent: number;
+};
+
+export type SerializedResearch = {
+  id: string;
+  name: string;
+  age: number;
+  category: string;
+  prerequisites: string[];
+  bonuses: { type: string; destination: string; value: string }[];
+  unlocks: string[];
+};
+
 export type BattleProblem = {
   schemaVersion: 1;
   rulesVersion: "battle-v1";
@@ -97,7 +115,8 @@ export type BattleProblem = {
   availableOrders: string[];
   ownedArmy: [];
   candidateResearchIds: Record<string, string[]>;
-  researchCostsByCount: [];
+  candidateResearch: Record<string, SerializedResearch>;
+  researchCostsByCount: SerializedResearchCost[];
   requireMixed: true;
   maximumRounds: number;
   units: Record<string, BattleProblemUnit>;
@@ -176,7 +195,11 @@ const researchHashFor = (researchIds: readonly string[]): string =>
 export const battleProblemForState = (
   state: CivilizationState,
   battle: EncounterDefinition,
-  source: { kind: "save" | "state"; path?: string } = { kind: "state" },
+  source: {
+    kind?: "save" | "state";
+    path?: string;
+    candidateUnits?: readonly UnitDefinition[];
+  } = { kind: "state" },
 ): BattleProblem => {
   const researchIds = [...new Set(state.boughtResearch)].sort();
   const enteredAges = ageDefinitions
@@ -202,8 +225,13 @@ export const battleProblemForState = (
     researchIds,
   );
 
-  const candidateIds = simulatorCandidates(battle.age)
-    .filter((unit) => scratch.isUnitAvailable(unit.key))
+  const candidateIds = (
+    source.candidateUnits
+      ? source.candidateUnits
+      : simulatorCandidates(battle.age).filter((unit) =>
+          scratch.isUnitAvailable(unit.key),
+        )
+  )
     .map((unit) => unit.key)
     .sort();
 
@@ -249,6 +277,58 @@ export const battleProblemForState = (
   }
 
   const researchHash = researchHashFor(researchIds);
+  
+  // Get research that affects this battle (from earlier ages and unit unlocks)
+  const enemyStackIds = enemyStacks.map(s => s.unitId);
+  const battleResearchIds = researchIdsForBattle(battle.age, enemyStackIds, battle.isBoss ?? false);
+  
+  // Get research that unlocks each candidate unit
+  const candidateResearchIds: Record<string, string[]> = {};
+  for (const unitId of candidateIds) {
+    const unlockResearch = researchIdsForUnitUnlocks([unitId]);
+    candidateResearchIds[unitId] = unlockResearch;
+  }
+  
+  // Serialize research definitions for all research that could affect this battle
+  const candidateResearch: Record<string, SerializedResearch> = {};
+  for (const researchId of battleResearchIds) {
+    const definition = researchDefinitions.find(r => r.key === researchId);
+    if (!definition) continue;
+    
+    // Research costs are determined by count, not individual research
+    // We'll use a placeholder here - Python will compute actual costs
+    candidateResearch[researchId] = {
+      id: definition.key,
+      name: definition.name,
+      age: definition.age,
+      category: definition.category,
+      prerequisites: [...definition.prerequisites].sort(),
+      bonuses: definition.bonuses.map(b => ({
+        type: b.type,
+        destination: String(b.destination),
+        value: typeof b.value === 'string' ? b.value : b.value.toString(),
+      })),
+      unlocks: [...definition.unlocks].sort(),
+    };
+  }
+  
+  // Export the research pricing schedule so Python can compute the cost of any
+  // slot without calling back into TypeScript. Each entry is the marginal cost
+  // of buying one additional research at that slot index (0-based). Slot 0 is
+  // the first purchase of the age; the schedule parameters are identical for
+  // all slots and can be derived from any single getResearchCostForCount call.
+  // We emit one entry (slot 0) which carries base, factor and exponent — Python
+  // reconstructs the full curve as: cost(n) = base × factor^((n^exponent) − 1).
+  const researchCostsByCount: SerializedResearchCost[] = (() => {
+    const slotCosts = scratch.getResearchCostForCount(1);
+    return slotCosts.map((cost) => ({
+      resource: cost.resource,
+      base: serExp(cost.base),
+      factor: cost.factor,
+      exponent: cost.exponent,
+    }));
+  })();
+  
   const semantic: Omit<BattleProblem, "fingerprint" | "source"> = {
     schemaVersion: 1,
     rulesVersion: "battle-v1",
@@ -263,8 +343,9 @@ export const battleProblemForState = (
     availableFormations,
     availableOrders,
     ownedArmy: [],
-    candidateResearchIds: Object.fromEntries(candidateIds.map((id) => [id, []])),
-    researchCostsByCount: [],
+    candidateResearchIds,
+    candidateResearch,
+    researchCostsByCount,
     requireMixed: true,
     maximumRounds: 101,
     units,
@@ -273,7 +354,11 @@ export const battleProblemForState = (
 
   return {
     ...semantic,
-    source: { ...source, researchHash },
+    source: {
+      kind: source.kind ?? "state",
+      ...(source.path ? { path: source.path } : {}),
+      researchHash,
+    },
     fingerprint: `sha256:${sha256(canonicalJson(semantic))}`,
   };
 };

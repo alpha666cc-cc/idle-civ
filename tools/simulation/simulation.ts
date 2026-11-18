@@ -17,6 +17,7 @@ import {
   type ResourceKey,
 } from "../../src/game/attributes.js";
 import type { TradeResourceKey, TradeRoute } from "../../src/game/trade.js";
+import { ensureDiskCacheLoaded } from "./strategies.js";
 
 /** Use the engine's isResourceGatherable method. */
 export const isResourceGatherable = (
@@ -151,6 +152,10 @@ export interface SimulationConfig {
    */
   snapshotIntervalSeconds?: number;
   verbose?: boolean; // enable debug output
+  battlePlanCache?: boolean; // enable battle plan disk cache
+  battlePlanCacheFile?: string; // path to battle plan cache file
+  battlePlanTrace?: string; // which battles to trace (comma-separated list or "true" for all)
+  battlePlanTraceFile?: string; // write trace to file instead of stdout
   onEvent?: (event: SimulationEvent) => void;
   onSnapshot?: (snapshot: SimulationSnapshot, index: number) => void;
 }
@@ -345,6 +350,21 @@ export class GameSimulation {
     this.state = initialState;
     this.strategy = strategy;
     this.config = config;
+    // Set battle plan config from simulation config
+    if (config.battlePlanCache !== undefined) {
+      process.env.BATTLE_PLAN_CACHE = config.battlePlanCache.toString();
+    }
+    if (config.battlePlanCacheFile !== undefined) {
+      process.env.BATTLE_PLAN_CACHE_FILE = config.battlePlanCacheFile;
+    }
+    if (config.battlePlanTrace !== undefined) {
+      process.env.BATTLE_PLAN_TRACE = config.battlePlanTrace;
+    }
+    if (config.battlePlanTraceFile !== undefined) {
+      process.env.BATTLE_PLAN_TRACE_FILE = config.battlePlanTraceFile;
+    }
+    // Load disk cache once at startup to avoid hot-path file I/O
+    ensureDiskCacheLoaded();
     this.primeBaseline();
   }
 

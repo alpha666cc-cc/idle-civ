@@ -21,14 +21,23 @@
 
 import { createSimulationRunner } from "./simulationRunner.js";
 import { ageDefinitions } from "../../src/game/ages.js";
+import { ExpNumber } from "../../src/game/expNumber.js";
 import { formatExpoNumber } from "./simFormat.js";
-import { getStrategy, getStrategyNames } from "./strategies.js";
+import {
+  getStrategy,
+  getStrategyNames,
+  DEFAULT_BATTLE_PLAN_CACHE_FILE,
+  DEFAULT_BATTLE_PLAN_TRACE,
+  setBattlePlanCacheConfig,
+} from "./strategies.js";
 import { GameSimulation, resolveAgeId } from "./simulation.js";
 import {
   describeSaveEntry,
   loadSaveEntry,
   writeSaveEntry,
 } from "./saveEntry.js";
+
+export const DEFAULT_BATTLE_PLAN_CACHE = "true";
 
 function parseArgs() {
   const args = process.argv.slice(2);
@@ -47,6 +56,12 @@ function parseArgs() {
     verbose: false,
     save: null,
     saveOut: null,
+    stopPopulation: null,
+    battlePlanCache: process.env.BATTLE_PLAN_CACHE ?? DEFAULT_BATTLE_PLAN_CACHE,
+    battlePlanCacheFile:
+      process.env.BATTLE_PLAN_CACHE_FILE ?? DEFAULT_BATTLE_PLAN_CACHE_FILE,
+    battlePlanTrace: process.env.BATTLE_PLAN_TRACE ?? DEFAULT_BATTLE_PLAN_TRACE,
+    battlePlanTraceFile: process.env.BATTLE_PLAN_TRACE_FILE ?? "",
   };
 
   for (let i = 0; i < args.length; i++) {
@@ -91,6 +106,27 @@ function parseArgs() {
       case "--save-out":
         options.saveOut = args[++i];
         break;
+      case "--stop-population":
+        options.stopPopulation = args[++i];
+        break;
+      case "--battle-plan-cache":
+        options.battlePlanCache = args[++i];
+        break;
+      case "--no-battle-plan-cache":
+        options.battlePlanCache = "false";
+        break;
+      case "--battle-plan-cache-file":
+        options.battlePlanCacheFile = args[++i];
+        break;
+      case "--battle-plan-trace":
+        options.battlePlanTrace = args[++i];
+        break;
+      case "--battle-plan-trace-file":
+        options.battlePlanTraceFile = args[++i];
+        break;
+      case "--no-battle-plan-trace":
+        options.battlePlanTrace = "false";
+        break;
       case "--verbose":
         options.verbose = true;
         break;
@@ -131,6 +167,12 @@ Options:
   --no-snapshots         Disable snapshot recording
   --save <path>          Start from a save file instead of a new game (e.g. saves/age1.json)
   --save-out <path>      Write the final state out as a save (.json/.xml/.b64)
+  --stop-population <n>  Stop as soon as population reaches n
+  --battle-plan-cache <bool> Enable/disable battle plan disk cache (default: true)
+  --no-battle-plan-cache     Disable battle plan disk cache
+  --battle-plan-cache-file <path> Path to battle plan cache file (default: data/battle-plans/plans.jsonl)
+  --battle-plan-trace <battles> Which battles to trace (default: true for all)
+  --battle-plan-trace-file <path> Write trace to file instead of stdout
   --verbose              Enable verbose debug output
   --help                 Show this help
 
@@ -258,6 +300,11 @@ function printSummaryBlock(data) {
 
 async function main() {
   const options = parseArgs();
+  setBattlePlanCacheConfig({
+    cache: options.battlePlanCache,
+    cacheFile: options.battlePlanCacheFile,
+    trace: options.battlePlanTrace,
+  });
 
   // Validate strategy
   const strategy = getStrategy(options.strategy);
@@ -282,6 +329,18 @@ async function main() {
     process.exit(1);
   }
 
+  const stopPopulation =
+    options.stopPopulation === null
+      ? null
+      : Number.parseInt(options.stopPopulation, 10);
+  if (
+    stopPopulation !== null &&
+    (!Number.isInteger(stopPopulation) || stopPopulation < 1)
+  ) {
+    console.error("--stop-population must be a positive integer");
+    process.exit(1);
+  }
+
   // Build config
   const config = {
     objective,
@@ -291,8 +350,16 @@ async function main() {
     recordSnapshots: options.snapshots,
     snapshotIntervalSeconds: snapshotInterval,
     verbose: options.verbose,
+    stopWhen:
+      stopPopulation === null
+        ? undefined
+        : (state) => state.population.gte(ExpNumber.fromNumber(stopPopulation)),
     // A save is a mid-game state: the from-scratch prologue must not run.
     fromScratch: options.save === null,
+    battlePlanCache: options.battlePlanCache,
+    battlePlanCacheFile: options.battlePlanCacheFile,
+    battlePlanTrace: options.battlePlanTrace,
+    battlePlanTraceFile: options.battlePlanTraceFile,
     onEvent: (event) => {
       console.log(`\n[EVENT] ${event.type}: ${event.id}`);
       printSummaryBlock(event);

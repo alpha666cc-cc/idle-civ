@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Pre-built simulation strategies for balance testing.
  * Each strategy implements decision-making logic for worker assignment,
  * building priorities, and battle timing.
@@ -25,8 +25,17 @@ import {
   simulatorCandidates,
   solveMinimumArmy,
   type BattleSimulatorContext,
+  type SimulatorCostTotal,
   type SimulatorResult,
 } from "../../src/game/battleSimulator.js";
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  statSync,
+} from "node:fs";
+import { dirname } from "node:path";
 import {
   appendProblem,
   battleProblemForState,
@@ -407,6 +416,33 @@ const getResearchAdvisorOrder = (
     battle && (battle.age > 0 || battlesWon > 0),
   );
 
+  // Military research that raises army power for the coming battle: unit
+  // unlocks and unit-stat boosts don't pay out in resources directly, but they
+  // are the fastest path through the battle chain. Order them before the
+  // per-target-unit resource research so shock_cavalry / martial_drill /
+  // subterfuge aren't skipped in favour of currency_standard. Age 0 is
+  // excluded — its unit unlocks are already reached via the direct enemy
+  // match in `getRequiredBattleUnitTargets`.
+  if (battle && battle.age > 0 && shouldPrepareArmy) {
+    const battleAge = battle.age;
+    for (const research of researchDefinitions) {
+      if (research.age !== battleAge) continue;
+      if (!hasReachedResearchAge(state, research.age)) continue;
+      if (state.isResearchBought(research.key)) continue;
+
+      const unlocksUnit = research.unlocks.some((unitId) =>
+        unitDefinitions.some(({ key }) => key === unitId),
+      );
+      const boostsUnitStats = research.bonuses.some(
+        (bonus) =>
+          bonus.type === "attributeMultiplier" &&
+          (bonus.destination.startsWith("tag.") ||
+            bonus.destination.startsWith("domain.")),
+      );
+      if (unlocksUnit || boostsUnitStats) addPath(research.key);
+    }
+  }
+
   const targetUnits = shouldPrepareArmy
     ? getRequiredBattleUnitTargets(state)
     : [];
@@ -465,6 +501,15 @@ const getResearchPriority = (
   if (research.unlocks.some((unlock) => targetUnitKeys.has(unlock))) {
     score += 1000;
   }
+  // Any unit unlock broadens army composition; worth less than a direct
+  // battle target but still significant for progression.
+  if (
+    research.unlocks.some((unlock) =>
+      unitDefinitions.some(({ key }) => key === unlock),
+    )
+  ) {
+    score += 500;
+  }
 
   for (const bonus of research.bonuses) {
     const value = bonus.value.toNumber();
@@ -475,6 +520,16 @@ const getResearchPriority = (
       if (bonus.destination === "science") score += value * 250;
       if (targetResourceKeys.has(bonus.destination as ResourceKey)) {
         score += value * 350;
+      }
+      // Unit-stat boosts raise army power; score them like resource multipliers.
+      if (
+        bonus.destination.startsWith("tag.") ||
+        bonus.destination.startsWith("domain.")
+      ) {
+        score += value * 200;
+      }
+      if (bonus.destination === "military") {
+        score += value * 200;
       }
     }
 
@@ -1081,6 +1136,57 @@ const simulatorBattleCandidates = (
     : [];
 };
 
+/**
+ * Candidates considered for battle planning with research co-optimization.
+ *
+ * - Boss battles: Evaluates all candidate units belonging to battle.age and battle.age - 1
+ *   (the full age roster).
+ * - Standard encounters: Starts with currently unlocked units, and looks ahead along
+ *   the research order (next 5 to 7 unbought technologies) to include units unlocked
+ *   by those technologies.
+ */
+export const getCoOptimizedBattleCandidates = (
+  state: CivilizationState,
+  researchOrder: readonly string[],
+  lookaheadHorizon = 7,
+): UnitDefinition[] => {
+  const battle = getRequiredBattle(state);
+  if (!battle) return [];
+
+  const ageCandidates = simulatorCandidates(battle.age);
+
+  // For boss battles, look across all technologies/units of the current age:
+  if (battle.isBoss) {
+    return ageCandidates;
+  }
+
+  // Currently available units are always included:
+  const candidateKeys = new Set<string>(
+    ageCandidates
+      .filter((unit) => state.isUnitAvailable(unit.key))
+      .map((unit) => unit.key),
+  );
+
+  // Look ahead along the research sequence for the next 5 to 7 unbought technologies:
+  let lookaheadCount = 0;
+  for (const researchId of researchOrder) {
+    if (state.isResearchBought(researchId)) continue;
+    if (lookaheadCount >= lookaheadHorizon) break;
+    lookaheadCount += 1;
+
+    const research = researchDefinitions.find(({ key }) => key === researchId);
+    if (!research) continue;
+
+    for (const unlockKey of research.unlocks) {
+      if (ageCandidates.some((u) => u.key === unlockKey)) {
+        candidateKeys.add(unlockKey);
+      }
+    }
+  }
+
+  return ageCandidates.filter((unit) => candidateKeys.has(unit.key));
+};
+
 const simulatorPlanKey = (
   state: CivilizationState,
   candidates: readonly UnitDefinition[],
@@ -1101,13 +1207,17 @@ const simulatorPlanKey = (
         ({ key }) => key === researchId,
       );
       if (!research) return false;
-      // Only include research that actually affects unit stats or unlocks units
+      // Include research that affects unit stats or unlocks units.
+      // domain.* bonuses are scored by the battle planner so they must be
+      // part of the cache key — missing them causes stale hits after relevant
+      // research is bought.
       return (
         research.bonuses.some(
           (bonus) =>
             bonus.type === "attributeMultiplier" &&
             (bonus.destination.startsWith("unit.") ||
-              bonus.destination.startsWith("tag.")),
+              bonus.destination.startsWith("tag.") ||
+              bonus.destination.startsWith("domain.")),
         ) || research.unlocks.some((unlock) => unitIds.includes(unlock))
       );
     })
@@ -1120,20 +1230,315 @@ const simulatorPlanKey = (
 
 /** Cache hit/miss tracking for battle simulator. */
 let simulatorCacheHits = 0;
+let simulatorDiskCacheHits = 0;
 let simulatorCacheMisses = 0;
+
+export const DEFAULT_BATTLE_PLAN_CACHE_FILE = "data/battle-plans/plans.jsonl";
+export const DEFAULT_BATTLE_PLAN_TRACE = "true";
+
+export let BATTLE_PLAN_CACHE_FILE =
+  process.env.BATTLE_PLAN_CACHE_FILE ?? DEFAULT_BATTLE_PLAN_CACHE_FILE;
+
+export const setBattlePlanCacheConfig = (options: {
+  cache?: boolean | string;
+  cacheFile?: string;
+  trace?: boolean | string;
+}) => {
+  if (
+    options.cacheFile !== undefined &&
+    options.cacheFile !== BATTLE_PLAN_CACHE_FILE
+  ) {
+    BATTLE_PLAN_CACHE_FILE = options.cacheFile;
+    process.env.BATTLE_PLAN_CACHE_FILE = options.cacheFile;
+    diskCacheLoaded = false;
+    lastDiskCacheMtime = 0;
+    lastDiskCacheSize = 0;
+    diskPlanByKey.clear();
+    diskPlanByFingerprint.clear();
+  }
+  if (options.cache !== undefined) {
+    process.env.BATTLE_PLAN_CACHE = String(options.cache);
+  }
+  if (options.trace !== undefined) {
+    process.env.BATTLE_PLAN_TRACE = String(options.trace);
+  }
+};
 
 export const getSimulatorCacheStats = () => ({
   hits: simulatorCacheHits,
+  diskHits: simulatorDiskCacheHits,
   misses: simulatorCacheMisses,
   hitRate:
     simulatorCacheHits + simulatorCacheMisses > 0
       ? simulatorCacheHits / (simulatorCacheHits + simulatorCacheMisses)
       : 0,
   size: simulatorPlanCache.size,
+  diskCachePath: BATTLE_PLAN_CACHE_FILE,
+  diskCacheSize: diskPlanByKey.size + diskPlanByFingerprint.size,
 });
 
 /** The simulator's advisory plan for the current battle, or null if unavailable. */
 const simulatorPlanCache = new Map<string, SimulatorResult | null>();
+
+/** Deserialized plans loaded from the disk JSONL cache. */
+let diskCacheLoaded = false;
+let lastDiskCacheMtime = 0;
+let lastDiskCacheSize = 0;
+const diskPlanByFingerprint = new Map<string, SimulatorResult>();
+const diskPlanByKey = new Map<string, SimulatorResult>();
+
+const serExp = (value: ExpNumber): { s: number; m: number; e: number } => ({
+  s: value.sign,
+  m: value.mantissa,
+  e: value.exponent,
+});
+
+const deserExp = (v: any): ExpNumber => {
+  if (!v) return ExpNumber.ZERO;
+  if (typeof v === "number" || typeof v === "string") return ExpNumber.from(v);
+  if (
+    typeof v.s === "number" &&
+    typeof v.m === "number" &&
+    typeof v.e === "number"
+  ) {
+    return new ExpNumber(v.s, v.m, v.e);
+  }
+  return ExpNumber.ZERO;
+};
+
+const deserArmy = (obj: any): Map<string, ExpNumber> => {
+  const map = new Map<string, ExpNumber>();
+  if (!obj || typeof obj !== "object") return map;
+  for (const [unitId, count] of Object.entries(obj)) {
+    if (typeof count === "number" || typeof count === "string") {
+      map.set(unitId, ExpNumber.from(count));
+    } else if (count && typeof (count as any).m === "number") {
+      map.set(unitId, deserExp(count));
+    }
+  }
+  return map;
+};
+
+const deserializeSimulatorPlan = (
+  rawPlan: any,
+  searchStats?: any,
+): SimulatorResult => {
+  const composition = deserArmy(rawPlan.composition);
+  const totalComposition = deserArmy(
+    rawPlan.totalComposition ?? rawPlan.composition,
+  );
+  const military = deserExp(rawPlan.military);
+  const totalCost: SimulatorCostTotal[] = Array.isArray(rawPlan.totalCost)
+    ? rawPlan.totalCost.map((item: any) => ({
+        resource: item.resource as ResourceKey,
+        base: deserExp(item.base),
+      }))
+    : [];
+  const research = rawPlan.research
+    ? {
+        ids: Array.isArray(rawPlan.research.ids)
+          ? (rawPlan.research.ids as string[])
+          : [],
+        costs: Array.isArray(rawPlan.research.costs)
+          ? rawPlan.research.costs.map((item: any) => ({
+              resource: item.resource as ResourceKey,
+              base: deserExp(item.base),
+            }))
+          : [],
+      }
+    : { ids: [], costs: [] };
+  const formations = new Map<string, FormationId>();
+  if (rawPlan.formations && typeof rawPlan.formations === "object") {
+    for (const [k, v] of Object.entries(rawPlan.formations)) {
+      formations.set(k, v as FormationId);
+    }
+  }
+  const orders = new Map<string, OrderId>();
+  if (rawPlan.orders && typeof rawPlan.orders === "object") {
+    for (const [k, v] of Object.entries(rawPlan.orders)) {
+      orders.set(k, v as OrderId);
+    }
+  }
+  return {
+    composition,
+    totalComposition,
+    military,
+    totalCost,
+    research,
+    formations,
+    orders,
+    ...(searchStats ? { searchStats } : {}),
+  };
+};
+
+const appendToDiskCacheThreadSafe = (filePath: string, line: string): void => {
+  const maxRetries = 20;
+  for (let i = 0; i < maxRetries; i++) {
+    try {
+      appendFileSync(filePath, line, "utf8");
+      return;
+    } catch (err: any) {
+      if ((err?.code === "EBUSY" || err?.code === "EPERM") && i < maxRetries - 1) {
+        const jitter = Math.floor(Math.random() * 20) + 10;
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, jitter);
+        continue;
+      }
+      throw err;
+    }
+  }
+};
+
+export const ensureDiskCacheLoaded = (): void => {
+  if (
+    process.env.BATTLE_PLAN_CACHE === "0" ||
+    process.env.BATTLE_PLAN_CACHE === "false"
+  ) {
+    return;
+  }
+  if (!existsSync(BATTLE_PLAN_CACHE_FILE)) return;
+  try {
+    const stats = statSync(BATTLE_PLAN_CACHE_FILE);
+    if (
+      diskCacheLoaded &&
+      stats.mtimeMs <= lastDiskCacheMtime &&
+      stats.size === lastDiskCacheSize
+    ) {
+      return;
+    }
+    lastDiskCacheMtime = stats.mtimeMs;
+    lastDiskCacheSize = stats.size;
+    diskCacheLoaded = true;
+
+    const content = readFileSync(BATTLE_PLAN_CACHE_FILE, "utf8");
+    for (const line of content.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed) continue;
+      try {
+        const record = JSON.parse(trimmed);
+        if (!record.plan) continue;
+        const plan = deserializeSimulatorPlan(record.plan, record.searchStats);
+        if (record.planKey) {
+          diskPlanByKey.set(record.planKey, plan);
+        }
+        if (record.fingerprint) {
+          diskPlanByFingerprint.set(record.fingerprint, plan);
+        }
+      } catch {
+        // Ignore partially written / malformed line
+      }
+    }
+  } catch (error) {
+    console.warn(
+      `[Battle Plan Cache] failed to load ${BATTLE_PLAN_CACHE_FILE}:`,
+      error instanceof Error ? error.message : error,
+    );
+  }
+};
+
+const savePlanToDiskCache = (
+  state: CivilizationState,
+  battle: EncounterDefinition,
+  key: string,
+  result: SimulatorResult,
+  candidates?: readonly UnitDefinition[],
+): void => {
+  if (
+    process.env.BATTLE_PLAN_CACHE === "0" ||
+    process.env.BATTLE_PLAN_CACHE === "false"
+  ) {
+    return;
+  }
+
+  let fingerprint = "";
+  let researchHash = "";
+  let researchIds: string[] = [];
+  try {
+    const problem = battleProblemForState(state, battle, {
+      kind: "state",
+      candidateUnits: candidates,
+    });
+    fingerprint = problem.fingerprint;
+    researchHash = problem.source.researchHash;
+    researchIds = problem.researchIds;
+  } catch {
+    fingerprint = `key:${key}`;
+  }
+
+  // Already cached on disk (either locally or written concurrently by another thread)?
+  if (
+    diskPlanByKey.has(key) ||
+    (fingerprint && diskPlanByFingerprint.has(fingerprint))
+  ) {
+    return;
+  }
+
+  diskPlanByKey.set(key, result);
+  if (fingerprint) {
+    diskPlanByFingerprint.set(fingerprint, result);
+  }
+
+  const record = {
+    schemaVersion: 1,
+    fingerprint,
+    battleId: battle.key,
+    planKey: key,
+    researchHash,
+    researchIds,
+    proofStatus: "ts_solved",
+    plan: {
+      composition: Object.fromEntries(
+        [...result.composition.entries()]
+          .filter(([, count]) => count.gt(ExpNumber.ZERO))
+          .map(([unitId, count]) => [unitId, count.toNumber()]),
+      ),
+      totalComposition: Object.fromEntries(
+        [...result.totalComposition.entries()]
+          .filter(([, count]) => count.gt(ExpNumber.ZERO))
+          .map(([unitId, count]) => [unitId, count.toNumber()]),
+      ),
+      military: serExp(result.military),
+      totalCost: result.totalCost.map((cost) => ({
+        resource: cost.resource,
+        base: serExp(cost.base),
+      })),
+      research: {
+        ids: [...result.research.ids],
+        costs: result.research.costs.map((cost) => ({
+          resource: cost.resource,
+          base: serExp(cost.base),
+        })),
+      },
+      formations: Object.fromEntries(result.formations.entries()),
+      orders: Object.fromEntries(result.orders.entries()),
+      battle: {
+        outcome: "player",
+        playerSurvivors: result.battleMetrics?.playerCasualties
+          ? serExp(result.battleMetrics.playerCasualties)
+          : { s: 1, m: 1, e: 0 },
+        enemySurvivors: { s: 0, m: 0, e: 0 },
+      },
+    },
+    searchStats: result.searchStats,
+  };
+
+  try {
+    mkdirSync(dirname(BATTLE_PLAN_CACHE_FILE), { recursive: true });
+    appendToDiskCacheThreadSafe(
+      BATTLE_PLAN_CACHE_FILE,
+      JSON.stringify(record) + "\n",
+    );
+    try {
+      const stats = statSync(BATTLE_PLAN_CACHE_FILE);
+      lastDiskCacheMtime = stats.mtimeMs;
+      lastDiskCacheSize = stats.size;
+    } catch {}
+  } catch (error) {
+    console.warn(
+      `[Battle Plan Cache] failed to append to ${BATTLE_PLAN_CACHE_FILE}:`,
+      error instanceof Error ? error.message : error,
+    );
+  }
+};
 
 /**
  * Optional dev hook: when BATTLE_PROBLEM_EXPORT=1, every planner cache miss
@@ -1159,19 +1564,320 @@ const maybeExportBattleProblem = (
   }
 };
 
+let _cachedTraceRaw: string | undefined = undefined;
+let _cachedTraceSet: Set<string> = new Set();
+
+const battlePlanTraceBattleIds = (): Set<string> => {
+  const raw = (
+    process.env.BATTLE_PLAN_TRACE ?? DEFAULT_BATTLE_PLAN_TRACE
+  ).trim();
+  if (raw === _cachedTraceRaw) return _cachedTraceSet;
+  _cachedTraceRaw = raw;
+  if (!raw || raw === "0" || raw === "false" || raw === "no") {
+    _cachedTraceSet = new Set<string>();
+  } else if (raw === "1" || raw === "true" || raw === "yes" || raw === "all") {
+    _cachedTraceSet = new Set(encounterDefinitions.map(({ key }) => key));
+  } else if (raw === "first-two") {
+    _cachedTraceSet = new Set(
+      encounterDefinitions.slice(0, 2).map(({ key }) => key),
+    );
+  } else {
+    _cachedTraceSet = new Set(
+      raw
+        .split(",")
+        .map((id) => id.trim())
+        .filter(Boolean),
+    );
+  }
+  return _cachedTraceSet;
+};
+
+const battlePlanTraceCounts = new Map<string, number>();
+const battlePlanLastStateSignature = new Map<string, string>();
+const battlePlanLastLoggedPlan = new Map<string, string>();
+const globalLoggedPlanSignatures = new Set<string>();
+const battleOriginalResearchIds = new Map<string, string[]>();
+const currentArmyPlanCache = new Map<string, SimulatorResult | null>();
+const CURRENT_ARMY_PLAN_CACHE_MAX = 1024;
+
+const setCurrentArmyPlanCache = (
+  key: string,
+  plan: SimulatorResult | null,
+): void => {
+  if (currentArmyPlanCache.size >= CURRENT_ARMY_PLAN_CACHE_MAX) {
+    const oldest = currentArmyPlanCache.keys().next().value;
+    if (oldest !== undefined) currentArmyPlanCache.delete(oldest);
+  }
+  currentArmyPlanCache.set(key, plan);
+};
+
+const battlePlanTraceLimit = (): number => {
+  const parsed = Number(process.env.BATTLE_PLAN_TRACE_LIMIT ?? "0");
+  return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : 0;
+};
+
+const formatTraceArmy = (
+  army: ReadonlyMap<string, ExpNumber>,
+): Record<string, string> =>
+  Object.fromEntries(
+    [...army]
+      .filter(([, count]) => count.gt(ExpNumber.ZERO))
+      .map(([unitId, count]) => [unitId, count.toString()]),
+  );
+
+const formatTracePlan = (plan: SimulatorResult | null): string => {
+  if (!plan) return "null";
+  return JSON.stringify({
+    composition: formatTraceArmy(plan.composition),
+    totalComposition: formatTraceArmy(plan.totalComposition),
+    military: plan.military.toString(),
+    research: plan.research.ids,
+  });
+};
+
+const withSimulatorDebugSilenced = <T>(run: () => T): T => {
+  const original = console.debug;
+  console.debug = () => {};
+  try {
+    return run();
+  } finally {
+    console.debug = original;
+  }
+};
+
+const currentOwnedArmy = (state: CivilizationState): Map<string, ExpNumber> => {
+  const owned = new Map<string, ExpNumber>();
+  for (const [unitId, count] of Object.entries(state.unitCounts)) {
+    if (count.gt(ExpNumber.ZERO)) owned.set(unitId, count);
+  }
+  return owned;
+};
+
+const currentArmyPlanKey = (
+  battleId: string,
+  state: CivilizationState,
+): string =>
+  [
+    battleId,
+    unitCountSignature(state),
+    state.boughtResearch.join(","),
+    state.boughtUpgrades.join(","),
+    state.earnedAchievements.join(","),
+    state.defeatedEncounters.join(","),
+    state.enteredAges.join(","),
+  ].join("|");
+
+const solveCurrentArmyPlan = (
+  state: CivilizationState,
+  battle: EncounterDefinition,
+  candidates: readonly UnitDefinition[],
+): SimulatorResult | null => {
+  const key = currentArmyPlanKey(battle.key, state);
+  if (currentArmyPlanCache.has(key)) return currentArmyPlanCache.get(key) ?? null;
+  const plan = withSimulatorDebugSilenced(() =>
+    solveMinimumArmy(
+      battle.key,
+      candidates,
+      simulatorContext(state),
+      candidates.length > 1,
+      currentOwnedArmy(state),
+    ),
+  );
+  setCurrentArmyPlanCache(key, plan);
+  return plan;
+};
+
+const solveZeroArmyPlan = (
+  state: CivilizationState,
+  battle: EncounterDefinition,
+  candidates: readonly UnitDefinition[],
+): SimulatorResult | null => {
+  // Include candidate unit IDs in the key: two states with the same research
+  // but different unit unlocks (via upgrades/achievements) must not collide.
+  const candidateIds = candidates
+    .map(({ key }) => key)
+    .sort()
+    .join(",");
+  const key = `zero|${battle.key}|${candidateIds}|${state.boughtResearch.join(",")}|${state.boughtUpgrades.join(",")}|${state.earnedAchievements.join(",")}|${state.defeatedEncounters.join(",")}|${state.enteredAges.join(",")}`;
+  if (currentArmyPlanCache.has(key)) return currentArmyPlanCache.get(key) ?? null;
+
+  // Check if standard simulatorPlanCache or disk cache already has a plan:
+  const stdKey = simulatorPlanKey(state, candidates);
+  const stdPlan = simulatorPlanCache.get(stdKey) ?? diskPlanByKey.get(stdKey);
+  if (stdPlan) {
+    setCurrentArmyPlanCache(key, stdPlan);
+    return stdPlan;
+  }
+
+  const plan = withSimulatorDebugSilenced(() =>
+    solveMinimumArmy(
+      battle.key,
+      candidates,
+      simulatorContext(state),
+      candidates.length > 1,
+      new Map<string, ExpNumber>(),
+    ),
+  );
+  setCurrentArmyPlanCache(key, plan);
+  return plan;
+};
+
+const traceBattlePlanCall = (
+  state: CivilizationState,
+  battle: EncounterDefinition,
+  candidates: readonly UnitDefinition[],
+  cacheHit: boolean,
+  cachePlan: SimulatorResult | null,
+  returnedPlan: SimulatorResult | null,
+  diskHit = false,
+): void => {
+  const limit = battlePlanTraceLimit();
+  const call = (battlePlanTraceCounts.get(battle.key) ?? 0) + 1;
+  if (limit > 0 && call > limit) return;
+
+  // Only trace when relevant state changes (research, units, achievements, etc.)
+  const stateSignature = [
+    state.boughtResearch.join(","),
+    state.boughtUpgrades.join(","),
+    state.earnedAchievements.join(","),
+    state.defeatedEncounters.join(","),
+    state.enteredAges.join(","),
+    candidates.map(({ key }) => key).sort().join(","),
+  ].join("|");
+  const lastSignature = battlePlanLastStateSignature.get(battle.key);
+  if (lastSignature === stateSignature) {
+    return;
+  }
+  battlePlanLastStateSignature.set(battle.key, stateSignature);
+  battlePlanTraceCounts.set(battle.key, call);
+
+  const currentPlan = solveCurrentArmyPlan(state, battle, candidates);
+  const zeroPlan = solveZeroArmyPlan(state, battle, candidates);
+  
+  // Only log when the cached plan (the stored strategy) changes, not when
+  // the current army state changes. The stored plan is what matters for
+  // the worker pivot decision. Also check globally to avoid logging the
+  // same plan signature across different battles.
+  const storedPlanSignature = formatTracePlan(cachePlan);
+  const lastStoredPlan = battlePlanLastLoggedPlan.get(battle.key);
+  if (lastStoredPlan === storedPlanSignature) {
+    return;
+  }
+  // Global deduplication: don't log if this exact plan signature was already logged
+  if (globalLoggedPlanSignatures.has(storedPlanSignature)) {
+    return;
+  }
+  globalLoggedPlanSignatures.add(storedPlanSignature);
+  battlePlanLastLoggedPlan.set(battle.key, storedPlanSignature);
+  
+  // Track the original research IDs from the cached plan
+  // This is the plan as it exists on disk before any reduction by owned units
+  if (cachePlan && cachePlan.research.ids.length > 0) {
+    if (!battleOriginalResearchIds.has(battle.key)) {
+      battleOriginalResearchIds.set(battle.key, [...cachePlan.research.ids]);
+    }
+  }
+  
+  const pop = state.population.toString();
+  const time = (state.statistics.playTimeMs / 1000).toString();
+  const hitType = cacheHit ? (diskHit ? "hit(disk)" : "hit") : "miss";
+  const traceLine = `[Battle Plan Trace] ${battle.key} call=${call} pop=${pop} t=${time} cache=${hitType}\n`;
+  const storedLine = `  cache: stored=${formatTracePlan(cachePlan)} returned=${formatTracePlan(returnedPlan)}\n`;
+  const currentLine = `  current: ${formatTracePlan(currentPlan)}\n`;
+  const zeroLine = `  zero: ${formatTracePlan(zeroPlan)}\n`;
+  
+  console.log(traceLine.trim());
+  console.log(storedLine.trim());
+  console.log(currentLine.trim());
+  console.log(zeroLine.trim());
+
+  let matchLine = "";
+  if (cachePlan && zeroPlan) {
+    if (!cachePlan.military.eq(zeroPlan.military)) {
+      matchLine = `  [DISCREPANCY] ${battle.key}: cache military=${cachePlan.military} vs computed zero military=${zeroPlan.military}\n`;
+    } else {
+      const cacheComp = formatTraceArmy(cachePlan.composition);
+      const zeroComp = formatTraceArmy(zeroPlan.composition);
+      if (JSON.stringify(cacheComp) !== JSON.stringify(zeroComp)) {
+        matchLine = `  [DISCREPANCY] ${battle.key}: same military (${cachePlan.military}) but composition differs: cache=${JSON.stringify(cacheComp)} computed=${JSON.stringify(zeroComp)}\n`;
+      } else {
+        matchLine = `  [MATCH] ${battle.key}: cache and computed zero plan match exactly\n`;
+      }
+    }
+    console.log(matchLine.trim());
+  }
+
+  // Write to file if trace file path is set
+  const traceFilePath = process.env.BATTLE_PLAN_TRACE_FILE;
+  if (traceFilePath && traceFilePath !== "false") {
+    try {
+      if (!existsSync(dirname(traceFilePath))) {
+        mkdirSync(dirname(traceFilePath), { recursive: true });
+      }
+      appendFileSync(traceFilePath, traceLine + storedLine + currentLine + zeroLine + matchLine, "utf8");
+    } catch {
+      // Ignore file write errors
+    }
+  }
+};
+
 export const getSimulatorBattlePlan = (
   state: CivilizationState,
+  candidatesOverride?: readonly UnitDefinition[],
 ): SimulatorResult | null => {
-  const candidates = simulatorBattleCandidates(state);
+  const battle = getRequiredBattle(state);
+  const traceBattles = battlePlanTraceBattleIds();
+  const traceBattle = battle !== undefined && traceBattles.has(battle.key);
+  const candidates = candidatesOverride ?? simulatorBattleCandidates(state);
   const key = simulatorPlanKey(state, candidates);
-  const cached = simulatorPlanCache.get(key);
+
+  // 1. In-memory RAM cache
+  let cached = simulatorPlanCache.get(key);
+  let diskHit = false;
+
+  // 2. Disk cache (plans.jsonl)
+  if (cached === undefined && battle && candidates.length > 0) {
+    cached = diskPlanByKey.get(key);
+    if (!cached) {
+      try {
+        const problem = battleProblemForState(state, battle, {
+          kind: "state",
+          candidateUnits: candidates,
+        });
+        cached = diskPlanByFingerprint.get(problem.fingerprint);
+      } catch {
+        // Ignore fingerprint computation error
+      }
+    }
+    if (cached !== undefined) {
+      diskHit = true;
+      simulatorDiskCacheHits += 1;
+      if (simulatorPlanCache.size >= 512) {
+        const oldest = simulatorPlanCache.keys().next().value;
+        if (oldest !== undefined) simulatorPlanCache.delete(oldest);
+      }
+      simulatorPlanCache.set(key, cached);
+    }
+  }
+
   if (cached !== undefined) {
     simulatorCacheHits += 1;
-    return cached ? getRemainingSimulatorPlan(state, cached) : null;
+    const returned = cached ? getRemainingSimulatorPlan(state, cached) : null;
+    if (traceBattle && battle) {
+      traceBattlePlanCall(
+        state,
+        battle,
+        candidates,
+        true,
+        cached,
+        returned,
+        diskHit,
+      );
+    }
+    return returned;
   }
 
   simulatorCacheMisses += 1;
-  const battle = getRequiredBattle(state);
   maybeExportBattleProblem(state, battle);
   const result =
     !battle || candidates.length === 0
@@ -1182,12 +1888,29 @@ export const getSimulatorBattlePlan = (
           simulatorContext(state),
           candidates.length > 1,
         );
+
+  if (result !== null && battle) {
+    savePlanToDiskCache(state, battle, key, result, candidates);
+  }
+
   if (simulatorPlanCache.size >= 512) {
     const oldest = simulatorPlanCache.keys().next().value;
     if (oldest !== undefined) simulatorPlanCache.delete(oldest);
   }
   simulatorPlanCache.set(key, result);
-  return result ? getRemainingSimulatorPlan(state, result) : null;
+  const returned = result ? getRemainingSimulatorPlan(state, result) : null;
+  if (traceBattle && battle) {
+    traceBattlePlanCall(
+      state,
+      battle,
+      candidates,
+      false,
+      result,
+      returned,
+      false,
+    );
+  }
+  return returned;
 };
 
 /** First recommended recruit type that the player can legally buy right now. */
@@ -3093,18 +3816,14 @@ export class PlayerStrategy extends ResearchStrategy {
     state: CivilizationState,
   ): SimulationAction | null {
     if (!state.defeatedEncounters.includes("age0_1_first_fire")) return null;
-    if (
-      state.isResearchBought("pottery") &&
-      state.population.lt(ExpNumber.fromNumber(200))
-    ) {
-      return null;
-    }
     const nextResearch = this.getPlayerResearchOrder(state).find(
-      (researchId) =>
-        state.isResearchUnlocked(researchId) &&
-        !state.isResearchBought(researchId),
+      (researchId) => !state.isResearchBought(researchId),
     );
-    if (!nextResearch || !state.canBuyResearch(nextResearch)) return null;
+    if (!nextResearch) return null;
+    // Prioritize fixed order research over battle plan research
+    // Wait for the research to become unlockable rather than switching to battle plan research
+    if (!state.isResearchUnlocked(nextResearch)) return null;
+    if (!state.canBuyResearch(nextResearch)) return null;
     return { type: "buyResearch", researchId: nextResearch };
   }
 
@@ -3122,11 +3841,10 @@ export class PlayerStrategy extends ResearchStrategy {
   }
 
   private isResearchPaused(state: CivilizationState): boolean {
-    return (
-      !state.defeatedEncounters.includes("age0_1_first_fire") ||
-      (state.isResearchBought("pottery") &&
-        state.population.lt(ExpNumber.fromNumber(200)))
-    );
+    // Research is paused if the first battle hasn't been defeated yet.
+    // The battle-plan-based logic in getResearchWorkerRatios handles
+    // pausing research during military production when required.
+    return !state.defeatedEncounters.includes("age0_1_first_fire");
   }
 
   protected shouldFundResearch(state: CivilizationState): boolean {
@@ -3136,20 +3854,70 @@ export class PlayerStrategy extends ResearchStrategy {
     );
   }
 
-  protected getSimulatorActions(state: CivilizationState): SimulationAction[] {
-    return getSimulatorUnitActions(state, getSimulatorBattlePlan(state));
+  protected getSimulatorPlan(
+    _state: CivilizationState,
+  ): SimulatorResult | null {
+    // PlayerStrategy uses fixed research order, so the battle plan cache is not needed
+    // The worker allocation is controlled by the getResearchWorkerRatios method directly
+    // Disable battle plan cache to avoid expensive simulator calls
+    return null;
   }
 
-  protected getSimulatorGather(
+  protected override getSimulatorActions(
+    state: CivilizationState,
+  ): SimulationAction[] {
+    // PlayerStrategy uses fixed research order only, not battle plan research
+    // The battle plan only controls worker allocation (military vs science mode)
+    return getSimulatorUnitActions(state, this.getSimulatorPlan(state));
+  }
+
+  protected override getSimulatorGather(
     state: CivilizationState,
   ): SimulationAction | null {
     return this.isResearchPaused(state)
       ? null
-      : super.getSimulatorGather(state);
+      : getSimulatorGatherAction(state, this.getSimulatorPlan(state));
   }
 
   protected getResearchWorkerRatios(state: CivilizationState): WorkerRatios {
-    const researchComplete = hasCompletedPlayerResearch(state);
+    // When a campaign battle is pending and the research the minimum-winning
+    // army needs is bought, staff the production resources the planned units
+    // actually cost so the army can be bought as fast as possible. Once the
+    // battle is resolved there is no pending battle (`getRequiredBattle`
+    // returns undefined), so the normal split below applies again — research
+    // resumes naturally if new research unlocks after the battle.
+    //
+    // This pivots when the battle's unlock research is complete (researchNeeded
+    // empty), even if the plan's research field is empty (which happens after
+    // the research is bought and the cache reloads). A base-solvable battle that
+    // never required research won't trigger this because researchNeeded is empty
+    // from the start and the plan's military cost stays low.
+    const battle = getRequiredBattle(state);
+    if (battle) {
+      const plan = getSimulatorBattlePlan(state);
+      if (plan && plan.composition.size > 0) {
+        const researchNeeded = getSimulatorResearchIds(state, plan);
+        // Pivot when research is complete (researchNeeded empty) and the plan
+        // represents a non-trivial army (military cost above a threshold).
+        // The threshold prevents pivoting on trivial base-solvable battles.
+        const hasSignificantPlan = plan.military.gt(ExpNumber.fromNumber(1e4));
+        // Check if this battle's original plan had research and whether it's complete.
+        // This prevents pivoting on battles that never needed research (like
+        // age0_1_first_fire which uses base warriors and has empty research).
+        const originalResearchIds = battleOriginalResearchIds.get(battle.key);
+        const hasOriginalResearch = originalResearchIds !== undefined && originalResearchIds.length > 0;
+        let planResearchComplete = false;
+        if (hasOriginalResearch) {
+          const missingResearch = originalResearchIds.filter((id) => !state.boughtResearch.includes(id));
+          planResearchComplete = missingResearch.length === 0;
+        }
+        if (researchNeeded.length === 0 && hasSignificantPlan && hasOriginalResearch && planResearchComplete) {
+          const ratios = this.getPostResearchBattleRatios(state, plan);
+          if (ratios) return ratios;
+        }
+      }
+    }
+
     // Searched over food x science x metalwork x military (this path ignores any
     // static ratio, so `getResearchWorkerRatios` is the only dial that reaches
     // `player`). Two changes from the hand-authored values, both measured:
@@ -3166,8 +3934,41 @@ export class PlayerStrategy extends ResearchStrategy {
       stone: 0.105,
       gold: 0.025,
       military: 0.025,
-      science: researchComplete ? 0 : 0.5,
+      science: hasCompletedCurrentAgeResearch(state) ? 0 : 0.5,
       metalwork: 0,
+      trade: 0,
+    };
+  }
+
+  /**
+   * Worker split for the research-complete, battle-pending case. Weights the
+   * production resources the minimum-winning army actually costs so the plan's
+   * units can be bought as fast as possible. Returns `null` when the plan has
+   * no units, letting the normal split apply.
+   */
+  private getPostResearchBattleRatios(
+    _state: CivilizationState,
+    plan: SimulatorResult,
+  ): WorkerRatios | null {
+    // Production resources the units in the minimum-winning army actually cost.
+    const needed = new Set<ResourceKey>();
+    for (const [unitId] of plan.composition) {
+      const unit = unitDefinitions.find(({ key }) => key === unitId);
+      if (!unit) continue;
+      for (const { resource } of unit.costs) {
+        needed.add(resource as ResourceKey);
+      }
+    }
+    if (needed.size === 0) return null;
+
+    return {
+      food: needed.has("food") ? 0.2 : 0.1,
+      wood: needed.has("wood") ? 0.15 : 0.05,
+      stone: needed.has("stone") ? 0.1 : 0.05,
+      gold: needed.has("gold") ? 0.1 : 0.05,
+      military: needed.has("military") ? 0.3 : 0.05,
+      science: 0,
+      metalwork: needed.has("metalwork") ? 0.3 : 0.05,
       trade: 0,
     };
   }
@@ -3661,7 +4462,7 @@ export class PlayerStrategy extends ResearchStrategy {
         scienceShare = 0.5;
       } else if (nextBattle && hasAge2Units) {
         // Battle pending and units unlocked → check if we can win.
-        const plan = getSimulatorBattlePlan(state);
+        const plan = this.getSimulatorPlan(state);
         if (plan) {
           // Need to buy units → allocate to military/metalwork.
           militaryShare = 0.3;

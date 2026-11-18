@@ -46,6 +46,7 @@ class ProblemSolver:
         self.simulations = 0
         self.templates_tested = 0
         self.seeds_tested = 0
+        self._last_composition: dict[str, int] = {}
 
     # -- costs -------------------------------------------------------------
     def unit_military_cost(self, unit_id: str, count: int) -> ExpNumber:
@@ -593,8 +594,13 @@ class ProblemSolver:
             }
 
         composition, tactics, military = best
+        self._last_composition = composition
         summary = self.simulate(composition, tactics)
         total_costs = self.all_costs(composition)
+        
+        # Compute research recommendations
+        research_result = self._compute_research_recommendations()
+        
         return {
             "proofStatus": "best_found",
             "plan": {
@@ -602,7 +608,7 @@ class ProblemSolver:
                 "totalComposition": {unit: count for unit, count in sorted(composition.items())},
                 "military": military.serialize(),
                 "totalCost": total_costs,
-                "research": {"ids": [], "costs": []},
+                "research": research_result,
                 "formations": tactics[0],
                 "orders": tactics[1],
                 "battle": {
@@ -616,6 +622,56 @@ class ProblemSolver:
                 "templatesTested": self.templates_tested,
                 "seedsTested": self.seeds_tested,
             },
+        }
+    
+    def _compute_research_recommendations(self) -> dict:
+        """Compute research that would be beneficial for this battle.
+
+        Returns research that unlocks the units used in the winning composition.
+        Only research present in candidateResearch (i.e. meaningful for this
+        battle) is included. Sorted topologically within each age so that
+        prerequisites precede dependents.
+        """
+        candidate_research = self.problem.get("candidateResearch", {})
+        candidate_research_ids = self.problem.get("candidateResearchIds", {})
+
+        if not candidate_research or not candidate_research_ids:
+            return {"ids": [], "costs": []}
+
+        # Units in the winning composition
+        winning_units = set(self._last_composition.keys())
+
+        # Collect research that unlocks these units
+        needed_research: set[str] = set()
+        for unit_id in winning_units:
+            if unit_id in candidate_research_ids:
+                for research_id in candidate_research_ids[unit_id]:
+                    needed_research.add(research_id)
+
+        # Filter to only research that exists in candidateResearch
+        needed_research_list = [r for r in needed_research if r in candidate_research]
+
+        if not needed_research_list:
+            return {"ids": [], "costs": []}
+
+        # Topological sort within each age: prerequisites before dependents.
+        # Within the same age, sort by number of satisfied prerequisites first.
+        def topo_key(r: str) -> tuple:
+            info = candidate_research[r]
+            age = info.get("age", 0)
+            prereqs = info.get("prerequisites", [])
+            # Count how many of this item's prerequisites are in the needed set
+            unsatisfied = sum(1 for p in prereqs if p in needed_research)
+            return (age, unsatisfied, r)
+
+        needed_research_list.sort(key=topo_key)
+
+        # Costs come from researchCostsByCount (the age schedule), not from the
+        # per-definition cost field which is not available. Return empty costs
+        # list; the caller (TypeScript / UI) already knows the research schedule.
+        return {
+            "ids": needed_research_list,
+            "costs": [],
         }
 
 
@@ -647,7 +703,7 @@ def solve_problem(problem: dict, time_budget: float) -> dict:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Solve exported battle problems offline.")
     parser.add_argument("--input", default="sim-output/battle-problems/problems.jsonl")
-    parser.add_argument("--output", default="sim-output/battle-plans/plans.jsonl")
+    parser.add_argument("--output", default="data/battle-plans/plans.jsonl")
     parser.add_argument("--battle")
     parser.add_argument("--research-hash")
     parser.add_argument("--time-budget", type=float, default=30.0)

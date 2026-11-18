@@ -32,3 +32,6 @@ sim-output/
 *.njsproj
 *.sln
 *.sw?
+
+#  building products
+tools/battle_solver/__pycache__/*

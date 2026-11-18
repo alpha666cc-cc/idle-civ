@@ -94,7 +94,7 @@ const main = (): void => {
     return index >= 0 ? (args[index + 1] ?? fallback) : fallback;
   };
   const problemsPath = argValue("--problems", "sim-output/battle-problems/problems.jsonl");
-  const plansPath = argValue("--plans", "sim-output/battle-plans/plans.jsonl");
+  const plansPath = argValue("--plans", "data/battle-plans/plans.jsonl");
   const limitIndex = args.indexOf("--limit");
   const limit = limitIndex >= 0 ? Number(args[limitIndex + 1]) : Number.POSITIVE_INFINITY;
 

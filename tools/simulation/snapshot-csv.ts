@@ -55,13 +55,21 @@ import {
   GameSimulation,
   createInitialState,
   type SnapshotTiming,
+  type SimulationSnapshot,
+  type SimulationEvent,
 } from "./simulation.js";
 import {
   describeSaveEntry,
   loadSaveEntry,
   type SaveEntry,
 } from "./saveEntry.js";
-import { getStrategy, getStrategyNames } from "./strategies.js";
+import {
+  getStrategy,
+  getStrategyNames,
+  DEFAULT_BATTLE_PLAN_CACHE_FILE,
+  DEFAULT_BATTLE_PLAN_TRACE,
+  setBattlePlanCacheConfig,
+} from "./strategies.js";
 import {
   buildingDefinitions,
   type BuildingKey,
@@ -87,6 +95,8 @@ import { ExpNumber } from "../../src/game/expNumber.js";
 import { ageDefinitions } from "../../src/game/ages.js";
 import { researchDefinitions } from "../../src/game/research.js";
 
+import { formatExpoNumber } from "./simFormat.js";
+
 /** One thing that happened at a known simulated second. */
 type Milestone = { label: string; at: number };
 
@@ -95,14 +105,30 @@ const flag = (name: string, fallback: string): string => {
   return hit ? hit.slice(name.length + 3) : fallback;
 };
 const DEFAULT_OUT_DIR = "sim-output";
+export const DEFAULT_BATTLE_PLAN_CACHE = "true";
 let horizon = Number(flag("horizon", "3600"));
 let interval = Number(flag("interval", "60"));
 const outDir = flag("out", DEFAULT_OUT_DIR);
 const savePath = flag("save", "");
 let targetAge = flag("age", "");
+let battlePlanCacheFile = flag(
+  "battle-plan-cache-file",
+  process.env.BATTLE_PLAN_CACHE_FILE ?? DEFAULT_BATTLE_PLAN_CACHE_FILE,
+);
+let battlePlanCache = flag(
+  "battle-plan-cache",
+  process.env.BATTLE_PLAN_CACHE ?? DEFAULT_BATTLE_PLAN_CACHE,
+);
+let battlePlanTrace = flag(
+  "battle-plan-trace",
+  process.env.BATTLE_PLAN_TRACE ?? DEFAULT_BATTLE_PLAN_TRACE,
+);
 const named = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const strategies = named.length > 0 ? named : getStrategyNames();
-const jobs = Math.max(1, Math.floor(Number(flag("jobs", "")) || 0));
+const jobsFlag = flag("jobs", "");
+const jobs = jobsFlag
+  ? Math.max(1, Math.floor(Number(jobsFlag)))
+  : availableParallelism();
 
 type WorkerPayload = {
   name: string;
@@ -112,6 +138,9 @@ type WorkerPayload = {
   savePath: string;
   targetAge: string;
   milestoneFragment: string;
+  battlePlanCacheFile: string;
+  battlePlanCache: string;
+  battlePlanTrace: string;
 };
 
 type WorkerResult = {
@@ -142,6 +171,62 @@ if (savePath) {
 const UNITS = unitDefinitions.filter((unit) => isBuyableUnit(unit));
 const clock = (seconds: number): string =>
   `${Math.floor(seconds / 60)}m${String(Math.round(seconds % 60)).padStart(2, "0")}s`;
+
+/* ------------------------------------------------- per-strategy trace log */
+
+/**
+ * Path to the active strategy's trace log. Set by the worker/sequential block
+ * before `runStrategy` is called; empty when no trace is wanted.
+ */
+let activeTraceFile = "";
+
+/** Append one line to the active trace file (no-op when path is empty). */
+const appendTrace = (line: string): void => {
+  if (activeTraceFile) appendFileSync(activeTraceFile, line + "\n", "utf8");
+};
+
+/** `1144s (19m 04s)` — raw seconds plus minutes/seconds breakdown. */
+const fmtTime = (seconds: number): string => {
+  const total = Math.floor(seconds);
+  const mins = Math.floor(total / 60);
+  const secs = total % 60;
+  return `${total}s (${mins}m ${String(secs).padStart(2, "0")}s)`;
+};
+
+/**
+ * Write a rich snapshot or event block to the trace log — the exact same
+ * multi-line format run-simulation.mjs produces, so both log sources are
+ * directly comparable.
+ */
+const writeTraceBlock = (
+  header: string,
+  data: SimulationSnapshot | SimulationEvent,
+  timing?: SnapshotTiming,
+): void => {
+  const time = "timestamp" in data ? data.timestamp : (data as SimulationEvent).time;
+  const lines: string[] = [
+    "",
+    header,
+    `  Time: ${fmtTime(time)}`,
+    `  Age: ${data.age}`,
+    `  Population: ${formatExpoNumber(data.population)}`,
+    `  Researches: [${data.researches?.length ? data.researches.join(", ") : "none"}]`,
+    `  Resources: { ${Object.entries(data.resources ?? {}).map(([k, v]) => `${k}: ${formatExpoNumber(v)}`).join(", ")} }`,
+    `  Workers: { ${Object.entries(data.workers ?? {}).map(([k, v]) => `${k}: ${formatExpoNumber(v)}`).join(", ")} }`,
+    `  Production: { ${Object.entries(data.productionRates ?? {}).map(([k, v]) => `${k}: ${formatExpoNumber(v)}/s`).join(", ")} }`,
+    `  Buildings: [${(data.buildings ?? []).map((b) => `${b.building} x${b.count}`).join(", ")}] (${data.totalBuildings} total)`,
+    `  Units: [${(data.units ?? []).map((u) => `${u.unit} x${formatExpoNumber(u.count)}`).join(", ") || "none"}]`,
+    `  Battles Won: ${data.battlesWon}`,
+    ...(data.militaryPower ? [`  Military Power: ${formatExpoNumber(data.militaryPower)}`] : []),
+  ];
+  if (timing) {
+    lines.push(
+      `  Tick timing: ${timing.ticks} ticks, mean ${timing.tickMeanMs.toFixed(4)}ms, max ${timing.tickMaxMs.toFixed(4)}ms`,
+      `  Decision timing: ${timing.decisions} decisions, mean ${timing.decisionMeanMs.toFixed(4)}ms, max ${timing.decisionMaxMs.toFixed(4)}ms`,
+    );
+  }
+  for (const line of lines) appendTrace(line);
+};
 
 /**
  * The resource each building feeds that workers can actually be assigned to, or
@@ -590,6 +675,20 @@ const runStrategy = (
       snapshotIntervalSeconds: interval,
       // A save is a mid-game state: the from-scratch prologue must not run.
       fromScratch: saveEntry === null,
+      onSnapshot: (snap: SimulationSnapshot) => {
+        const label =
+          snap.kind === "periodic"
+            ? `Snapshot ${(snap.periodicIndex ?? 0) + 1}`
+            : snap.kind === "final"
+              ? "Final state"
+              : snap.kind === "age"
+                ? `Age ${snap.milestoneId}`
+                : `Battle ${snap.milestoneId}`;
+        writeTraceBlock(`[SNAPSHOT] ${label}:`, snap, snap.timing);
+      },
+      onEvent: (event: SimulationEvent) => {
+        writeTraceBlock(`[EVENT] ${event.type}: ${event.id}`, event);
+      },
     },
   ).run();
 
@@ -825,7 +924,45 @@ if (!isMainThread) {
   horizon = payload.horizon;
   interval = payload.interval;
   targetAge = payload.targetAge;
+  battlePlanCacheFile = payload.battlePlanCacheFile;
+  battlePlanCache = payload.battlePlanCache;
+  battlePlanTrace = payload.battlePlanTrace;
+  setBattlePlanCacheConfig({
+    cache: payload.battlePlanCache,
+    cacheFile: payload.battlePlanCacheFile,
+    trace: payload.battlePlanTrace,
+  });
   if (payload.savePath) saveEntry = loadSaveEntry(payload.savePath);
+
+  // Per-strategy trace log: snapshots + events in run-simulation.mjs format,
+  // plus [Battle Plan Trace] / [MATCH] / [DISCREPANCY] via console.log redirect.
+  const traceFile = `${payload.outDir}/trace-${payload.name}.log`;
+  writeFileSync(
+    traceFile,
+    `# trace: ${payload.name}  horizon=${payload.horizon}s  interval=${payload.interval}s\n`,
+    "utf8",
+  );
+  activeTraceFile = traceFile;
+  // Mirror console.log (battle-plan trace lines) into the file; keep warn/error too.
+  const origLog = console.log.bind(console);
+  const origWarn = console.warn.bind(console);
+  const origError = console.error.bind(console);
+  console.log = (...args: unknown[]): void => {
+    const line = args.map(String).join(" ");
+    origLog(line);
+    appendFileSync(traceFile, line + "\n", "utf8");
+  };
+  console.warn = (...args: unknown[]): void => {
+    const line = args.map(String).join(" ");
+    origWarn(line);
+    appendFileSync(traceFile, "[WARN] " + line + "\n", "utf8");
+  };
+  console.error = (...args: unknown[]): void => {
+    const line = args.map(String).join(" ");
+    origError(line);
+    appendFileSync(traceFile, "[ERROR] " + line + "\n", "utf8");
+  };
+
   const file = `${payload.outDir}/sim-${payload.name}.csv`;
   writeFileSync(file, `${csvLine(header)}\n`, "utf8");
   writeFileSync(payload.milestoneFragment, "", "utf8");
@@ -956,6 +1093,11 @@ const appendMilestones = (
 const milestoneFile = `${outDir}/milestones.txt`;
 
 if (isMainThread) {
+  setBattlePlanCacheConfig({
+    cache: battlePlanCache,
+    cacheFile: battlePlanCacheFile,
+    trace: battlePlanTrace,
+  });
   const sheets: Sheet[] = [];
   // Persist milestones as they happen so an interrupted strategy still has its
   // completed milestone history on disk.
@@ -970,18 +1112,47 @@ if (isMainThread) {
     savePath,
     targetAge,
     milestoneFragment: `${outDir}/milestones-${name}.frag.txt`,
+    battlePlanCacheFile,
+    battlePlanCache,
+    battlePlanTrace,
   }));
   if (maxJobs <= 1) {
     for (const payload of payloads) {
       const file = `${outDir}/sim-${payload.name}.csv`;
       writeFileSync(file, `${csvLine(header)}\n`, "utf8");
       writeFileSync(payload.milestoneFragment, "", "utf8");
+      // Per-strategy trace log for the sequential path.
+      const traceFile = `${outDir}/trace-${payload.name}.log`;
+      writeFileSync(
+        traceFile,
+        `# trace: ${payload.name}  horizon=${payload.horizon}s  interval=${payload.interval}s\n`,
+        "utf8",
+      );
+      activeTraceFile = traceFile;
+      // Mirror console.log (battle-plan trace) into the file.
+      const _origLog = console.log.bind(console);
+      const _origWarn = console.warn.bind(console);
+      const _origError = console.error.bind(console);
+      console.log = (...args: unknown[]): void => {
+        const line = args.map(String).join(" ");
+        _origLog(line);
+        appendFileSync(traceFile, line + "\n", "utf8");
+      };
+      console.warn = (...args: unknown[]): void => {
+        const line = args.map(String).join(" ");
+        _origWarn(line);
+        appendFileSync(traceFile, "[WARN] " + line + "\n", "utf8");
+      };
+      console.error = (...args: unknown[]): void => {
+        const line = args.map(String).join(" ");
+        _origError(line);
+        appendFileSync(traceFile, "[ERROR] " + line + "\n", "utf8");
+      };
       const started = Date.now();
       const result = runStrategy(
         payload.name,
         (line) => appendFileSync(file, `${line}\n`, "utf8"),
-        (line) =>
-          appendFileSync(payload.milestoneFragment, `${line}\n`, "utf8"),
+        (line) => appendFileSync(payload.milestoneFragment, `${line}\n`, "utf8"),
       );
       if (!result) {
         rmSync(payload.milestoneFragment, { force: true });
