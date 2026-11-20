@@ -10,7 +10,12 @@
  */
 import { describe, expect, it } from "vitest";
 import { GameSimulation, createInitialState } from "../simulation";
-import { getStrategy, getStrategyNames } from "../strategies";
+import {
+  deserializeSimulatorPlan,
+  getLiveBattlePlanFundingSelection,
+  getStrategy,
+  getStrategyNames,
+} from "../strategies";
 import { researchDefinitions } from "../../../src/game/research";
 import { ExpNumber } from "../../../src/game/expNumber";
 
@@ -160,4 +165,72 @@ describe("building multipliers are exponent-scaled", () => {
       expect(value.toNumber()).toBeCloseTo(Math.pow(0.1 * farms, power), 4);
     }
   }, VERY_SLOW);
+});
+
+describe("battle plan live-funding selection", () => {
+  it("deserializes disk alternatives without losing their combat tactics", () => {
+    const result = deserializeSimulatorPlan({
+      composition: { warrior: 10 },
+      totalComposition: { warrior: 10 },
+      military: { s: 1, m: 1, e: 3 },
+      totalCost: [{ resource: "military", base: { s: 1, m: 1, e: 3 } }],
+      research: { ids: [], costs: [] },
+      formations: { warrior: "frontline" },
+      orders: { warrior: "focus_weak" },
+      alternatives: [
+        {
+          composition: { slinger: 8 },
+          totalComposition: { slinger: 8 },
+          military: { s: 1, m: 2, e: 3 },
+          totalCost: [{ resource: "military", base: { s: 1, m: 2, e: 3 } }],
+          research: { ids: [], costs: [] },
+          formations: { slinger: "backline" },
+          orders: { slinger: "protect_ranged" },
+        },
+      ],
+    });
+
+    expect(result.alternatives).toHaveLength(1);
+    expect(result.alternatives?.[0].composition.get("slinger")?.toNumber()).toBe(
+      8,
+    );
+    expect(result.alternatives?.[0].formations.get("slinger")).toBe("backline");
+    expect(result.alternatives?.[0].orders.get("slinger")).toBe("protect_ranged");
+  });
+
+  it("ranks winning plans by live remaining army cost", () => {
+    const state = createInitialState();
+    const primary = {
+      composition: new Map([["warrior", ExpNumber.fromNumber(100)]]),
+      totalComposition: new Map([["warrior", ExpNumber.fromNumber(100)]]),
+      military: ExpNumber.fromNumber(100),
+      totalCost: [],
+      research: { ids: [], costs: [] },
+      formations: new Map(),
+      orders: new Map(),
+    };
+    const alternative = {
+      ...primary,
+      composition: new Map([["warrior", ExpNumber.fromNumber(20)]]),
+      totalComposition: new Map([["warrior", ExpNumber.fromNumber(20)]]),
+    };
+    const plan = {
+      ...primary,
+      alternatives: [alternative],
+    };
+
+    const selection = getLiveBattlePlanFundingSelection(state, plan);
+    expect(selection).not.toBeNull();
+    expect(
+      [...(plan.alternatives ?? []), plan].some(
+        (candidate) =>
+          [...candidate.totalComposition].every(([unitId, count]) =>
+            selection?.plan.totalComposition
+              .get(unitId)
+              ?.eq(count),
+          ),
+      ),
+    ).toBe(true);
+    expect(selection?.route.seconds).toBeGreaterThanOrEqual(0);
+  });
 });

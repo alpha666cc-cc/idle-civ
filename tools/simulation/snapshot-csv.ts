@@ -123,6 +123,10 @@ let battlePlanTrace = flag(
   "battle-plan-trace",
   process.env.BATTLE_PLAN_TRACE ?? DEFAULT_BATTLE_PLAN_TRACE,
 );
+let battlePlanSwitch = flag(
+  "battle-plan-switch",
+  process.env.BATTLE_PLAN_SWITCH ?? "false",
+);
 const named = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const strategies = named.length > 0 ? named : getStrategyNames();
 const jobsFlag = flag("jobs", "");
@@ -141,6 +145,7 @@ type WorkerPayload = {
   battlePlanCacheFile: string;
   battlePlanCache: string;
   battlePlanTrace: string;
+  battlePlanSwitch: string;
 };
 
 type WorkerResult = {
@@ -927,10 +932,12 @@ if (!isMainThread) {
   battlePlanCacheFile = payload.battlePlanCacheFile;
   battlePlanCache = payload.battlePlanCache;
   battlePlanTrace = payload.battlePlanTrace;
+  battlePlanSwitch = payload.battlePlanSwitch;
   setBattlePlanCacheConfig({
     cache: payload.battlePlanCache,
     cacheFile: payload.battlePlanCacheFile,
     trace: payload.battlePlanTrace,
+    switch: payload.battlePlanSwitch,
   });
   if (payload.savePath) saveEntry = loadSaveEntry(payload.savePath);
 
@@ -1097,6 +1104,7 @@ if (isMainThread) {
     cache: battlePlanCache,
     cacheFile: battlePlanCacheFile,
     trace: battlePlanTrace,
+    switch: battlePlanSwitch,
   });
   const sheets: Sheet[] = [];
   // Persist milestones as they happen so an interrupted strategy still has its
@@ -1115,6 +1123,7 @@ if (isMainThread) {
     battlePlanCacheFile,
     battlePlanCache,
     battlePlanTrace,
+    battlePlanSwitch,
   }));
   if (maxJobs <= 1) {
     for (const payload of payloads) {

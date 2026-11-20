@@ -26,6 +26,7 @@ import {
   solveMinimumArmy,
   type BattleSimulatorContext,
   type SimulatorCostTotal,
+  type SimulatorPlan,
   type SimulatorResult,
 } from "../../src/game/battleSimulator.js";
 import {
@@ -73,6 +74,7 @@ import {
   getFastestFundingRoute,
   getFastestWorkerAllocation,
   getWorkerAssignmentAction,
+  missingCostSeconds,
   type FundingCost,
   type FundingRoute,
   type WorkerFocus,
@@ -1235,6 +1237,10 @@ let simulatorCacheMisses = 0;
 
 export const DEFAULT_BATTLE_PLAN_CACHE_FILE = "data/battle-plans/plans.jsonl";
 export const DEFAULT_BATTLE_PLAN_TRACE = "true";
+export const DEFAULT_BATTLE_PLAN_SWITCH = "false";
+
+export let BATTLE_PLAN_SWITCH =
+  process.env.BATTLE_PLAN_SWITCH ?? DEFAULT_BATTLE_PLAN_SWITCH;
 
 export let BATTLE_PLAN_CACHE_FILE =
   process.env.BATTLE_PLAN_CACHE_FILE ?? DEFAULT_BATTLE_PLAN_CACHE_FILE;
@@ -1243,6 +1249,7 @@ export const setBattlePlanCacheConfig = (options: {
   cache?: boolean | string;
   cacheFile?: string;
   trace?: boolean | string;
+  switch?: boolean | string;
 }) => {
   if (
     options.cacheFile !== undefined &&
@@ -1261,6 +1268,10 @@ export const setBattlePlanCacheConfig = (options: {
   }
   if (options.trace !== undefined) {
     process.env.BATTLE_PLAN_TRACE = String(options.trace);
+  }
+  if (options.switch !== undefined) {
+    process.env.BATTLE_PLAN_SWITCH = String(options.switch);
+    BATTLE_PLAN_SWITCH = String(options.switch);
   }
 };
 
@@ -1319,10 +1330,7 @@ const deserArmy = (obj: any): Map<string, ExpNumber> => {
   return map;
 };
 
-const deserializeSimulatorPlan = (
-  rawPlan: any,
-  searchStats?: any,
-): SimulatorResult => {
+const deserializeSimulatorPlanCore = (rawPlan: any): SimulatorPlan => {
   const composition = deserArmy(rawPlan.composition);
   const totalComposition = deserArmy(
     rawPlan.totalComposition ?? rawPlan.composition,
@@ -1367,6 +1375,21 @@ const deserializeSimulatorPlan = (
     research,
     formations,
     orders,
+  };
+};
+
+export const deserializeSimulatorPlan = (
+  rawPlan: any,
+  searchStats?: any,
+): SimulatorResult => {
+  const plan = deserializeSimulatorPlanCore(rawPlan);
+  return {
+    ...plan,
+    alternatives: Array.isArray(rawPlan.alternatives)
+      ? rawPlan.alternatives.map((alternative: any) =>
+          deserializeSimulatorPlanCore(alternative),
+        )
+      : undefined,
     ...(searchStats ? { searchStats } : {}),
   };
 };
@@ -1510,6 +1533,32 @@ const savePlanToDiskCache = (
       },
       formations: Object.fromEntries(result.formations.entries()),
       orders: Object.fromEntries(result.orders.entries()),
+      alternatives: result.alternatives?.map((alternative) => ({
+        composition: Object.fromEntries(
+          [...alternative.composition.entries()]
+            .filter(([, count]) => count.gt(ExpNumber.ZERO))
+            .map(([unitId, count]) => [unitId, count.toNumber()]),
+        ),
+        totalComposition: Object.fromEntries(
+          [...alternative.totalComposition.entries()]
+            .filter(([, count]) => count.gt(ExpNumber.ZERO))
+            .map(([unitId, count]) => [unitId, count.toNumber()]),
+        ),
+        military: serExp(alternative.military),
+        totalCost: alternative.totalCost.map((cost) => ({
+          resource: cost.resource,
+          base: serExp(cost.base),
+        })),
+        research: {
+          ids: [...alternative.research.ids],
+          costs: alternative.research.costs.map((cost) => ({
+            resource: cost.resource,
+            base: serExp(cost.base),
+          })),
+        },
+        formations: Object.fromEntries(alternative.formations.entries()),
+        orders: Object.fromEntries(alternative.orders.entries()),
+      })),
       battle: {
         outcome: "player",
         playerSurvivors: result.battleMetrics?.playerCasualties
@@ -1837,17 +1886,14 @@ export const getSimulatorBattlePlan = (
 
   // 2. Disk cache (plans.jsonl)
   if (cached === undefined && battle && candidates.length > 0) {
-    cached = diskPlanByKey.get(key);
-    if (!cached) {
-      try {
-        const problem = battleProblemForState(state, battle, {
-          kind: "state",
-          candidateUnits: candidates,
-        });
-        cached = diskPlanByFingerprint.get(problem.fingerprint);
-      } catch {
-        // Ignore fingerprint computation error
-      }
+    try {
+      const problem = battleProblemForState(state, battle, {
+        kind: "state",
+        candidateUnits: candidates,
+      });
+      cached = diskPlanByFingerprint.get(problem.fingerprint);
+    } catch {
+      // Ignore fingerprint computation error
     }
     if (cached !== undefined) {
       diskHit = true;
@@ -1977,6 +2023,75 @@ const getRemainingSimulatorPlan = (
     if (missing !== targetCount.toNumber()) unchanged = false;
   }
   return unchanged ? plan : { ...plan, composition };
+};
+
+export type LiveBattlePlanFundingSelection = {
+  readonly plan: SimulatorPlan;
+  readonly route: FundingRoute;
+  readonly directSeconds: number;
+};
+
+const remainingArmyCosts = (
+  state: CivilizationState,
+  plan: SimulatorPlan,
+): FundingCost[] => {
+  const totals = new Map<ResourceKey, ExpNumber>();
+  for (const [unitId, targetCount] of plan.totalComposition) {
+    const owned = state.getUnitCount(unitId);
+    const missing = ExpNumber.max(ExpNumber.ZERO, targetCount.sub(owned)).ceil();
+    if (missing.lte(ExpNumber.ZERO)) continue;
+    for (const cost of state.getUnitCost(unitId, missing.toNumber())) {
+      totals.set(
+        cost.resource,
+        (totals.get(cost.resource) ?? ExpNumber.ZERO).add(cost.base),
+      );
+    }
+  }
+  return [...totals].map(([resource, base]) => ({ resource, base }));
+};
+
+/** Rank proved Pareto plans by live time-to-afford, with no combat replay. */
+export const getLiveBattlePlanFundingSelection = (
+  state: CivilizationState,
+  plan: SimulatorResult,
+): LiveBattlePlanFundingSelection | null => {
+  const candidates: readonly SimulatorPlan[] = [
+    plan,
+    ...(plan.alternatives ?? []),
+  ];
+  let best: LiveBattlePlanFundingSelection | null = null;
+  for (const candidate of candidates) {
+    const armyCosts = remainingArmyCosts(state, candidate);
+    const missingResearch = candidate.research.ids.filter(
+      (researchId) => !state.isResearchBought(researchId),
+    );
+    const researchCosts =
+      missingResearch.length > 0
+        ? state.getResearchCostForCount(missingResearch.length).map(
+            ({ resource, base }) => ({ resource, base }),
+          )
+        : [];
+    if (armyCosts.length === 0 && researchCosts.length === 0) continue;
+
+    const route = getFastestFundingRoute(
+      state,
+      armyCosts,
+      researchCosts,
+    );
+    const directSeconds = missingCostSeconds(
+      state,
+      [...armyCosts, ...researchCosts],
+    );
+    if (
+      !best ||
+      (Number.isFinite(route.seconds) &&
+        (!Number.isFinite(best.route.seconds) ||
+          route.seconds < best.route.seconds))
+    ) {
+      best = { plan: candidate, route, directSeconds };
+    }
+  }
+  return best;
 };
 
 /** Unlock research required for the new unit types in the simulator plan. */
@@ -2329,6 +2444,9 @@ abstract class BaseStrategy implements SimulationStrategy {
   private adaptiveFundingRoute:
     | { signature: string; updatedAt: number; route: FundingRoute }
     | undefined;
+  private perBattleFundingSelection:
+    | { signature: string; updatedAt: number; ratios: WorkerRatios }
+    | undefined;
   private gatherWorkerFocus:
     | {
         readonly resource: ProductionResourceKey;
@@ -2378,6 +2496,102 @@ abstract class BaseStrategy implements SimulationStrategy {
     }
     const current = this.cachedSimulatorPlan ?? cached;
     return current?.plan ?? null;
+  }
+
+  private getPerBattleFundingRatios(
+    state: CivilizationState,
+  ): WorkerRatios | null {
+    const battle = getRequiredBattle(state);
+    if (!battle) return null;
+    const enabled = BATTLE_PLAN_SWITCH
+      .split(",")
+      .map((battleId) => battleId.trim())
+      .filter(Boolean);
+    if (
+      enabled.length === 0 ||
+      (enabled[0] !== "true" && !enabled.includes(battle.key))
+    ) {
+      return null;
+    }
+    const plan = getSimulatorBattlePlan(state);
+    if (!plan || plan.composition.size === 0) return null;
+    if (getSimulatorResearchIds(state, plan).length > 0) return null;
+
+    const selection = getLiveBattlePlanFundingSelection(state, plan);
+    if (!selection?.route.focus) return null;
+    if (!Number.isFinite(selection.route.seconds)) return null;
+    if (!Number.isFinite(selection.directSeconds)) return null;
+    const routeImprovement =
+      selection.directSeconds - selection.route.seconds;
+    if (
+      routeImprovement < 30 ||
+      selection.route.seconds > selection.directSeconds * 0.85
+    ) {
+      return null;
+    }
+
+    const assignments = selection.route.focus.assignments;
+    let assigned = 0;
+    for (const resource of producerResourceKeys as ProductionResourceKey[]) {
+      assigned += assignments[resource] ?? 0;
+    }
+    if (assigned <= 0) return null;
+    const routeMilitaryShare =
+      (assignments.military ?? 0) / assigned;
+    const totalWorkers =
+      state.assignedWorkers + state.availableWorkers;
+    const currentMilitaryShare =
+      totalWorkers > 0
+        ? state.workers.military.toNumber() / totalWorkers
+        : 0;
+    if (routeMilitaryShare < currentMilitaryShare + 0.05) return null;
+
+    const signature = [
+      battle.key,
+      [...selection.plan.totalComposition]
+        .sort(([left], [right]) => left.localeCompare(right))
+        .map(([unitId, count]) => `${unitId}:${count}`)
+        .join(","),
+      Object.entries(assignments)
+        .sort(([left], [right]) => left.localeCompare(right))
+        .map(([resource, count]) => `${resource}:${count}`)
+        .join(","),
+    ].join("|");
+    const gameTime = state.statistics.playTimeMs / 1000;
+    if (
+      this.perBattleFundingSelection &&
+      this.perBattleFundingSelection.signature === signature &&
+      gameTime - this.perBattleFundingSelection.updatedAt < 120
+    ) {
+      return this.perBattleFundingSelection.ratios;
+    }
+
+    const ratios: WorkerRatios = {
+      food: 0,
+      wood: 0,
+      stone: 0,
+      gold: 0,
+      military: 0,
+      science: 0,
+      metalwork: 0,
+      trade: 0,
+    };
+    let total = 0;
+    for (const resource of producerResourceKeys as ProductionResourceKey[]) {
+      const share = assignments[resource] ?? 0;
+      ratios[resource] = share;
+      total += share;
+    }
+    if (total <= 0) return null;
+    for (const resource of producerResourceKeys as ProductionResourceKey[]) {
+      ratios[resource] /= total;
+    }
+    this.perBattleFundingSelection = {
+      signature,
+      updatedAt: gameTime,
+      ratios,
+    };
+    return ratios;
   }
 
   protected getWorkerRatios(_state?: CivilizationState): WorkerRatios {
@@ -2745,7 +2959,8 @@ abstract class BaseStrategy implements SimulationStrategy {
     const adaptiveAction = this.adaptiveWorkerAction(state);
     if (adaptiveAction !== undefined) return adaptiveAction;
 
-    const focusedRatios = { ...ratios };
+    const perBattleRatios = this.getPerBattleFundingRatios(state);
+    const focusedRatios = perBattleRatios ? { ...perBattleRatios } : { ...ratios };
     let total = Object.values(focusedRatios).reduce((sum, r) => sum + r, 0);
 
     if (priorityResource && total > 0) {
@@ -3260,7 +3475,32 @@ export class BalancedStrategy extends BaseStrategy {
   name = "balanced";
   description = "Balanced approach to production and military development";
 
+  // Cache simulator plan to avoid expensive repeated calls
+  private balancedSimulatorPlan: SimulatorResult | null = null;
+  private balancedPlanBattleKey: string | null = null;
+  private balancedPlanResearchCount = 0;
+  private balancedPlanBattleCount = 0;
+  private liveFundingSelection:
+    | {
+        readonly signature: string;
+        readonly updatedAt: number;
+        readonly ratios: WorkerRatios;
+      }
+    | undefined;
+
   protected getWorkerRatios(state?: CivilizationState): WorkerRatios {
+    // Battle plan-based worker allocation when a pending battle needs military production
+    if (BATTLE_PLAN_SWITCH === "true") {
+      const plan = this.getBalancedSimulatorPlan(state!);
+      if (plan && plan.composition.size > 0) {
+        const researchNeeded = getSimulatorResearchIds(state!, plan);
+        const hasSignificantPlan = plan.military.gt(ExpNumber.fromNumber(1e4));
+        if (researchNeeded.length === 0 && hasSignificantPlan) {
+          const ratios = this.getLiveFundingBattleRatios(state!, plan);
+          if (ratios) return ratios;
+        }
+      }
+    }
     // Searched on the `entered age1 -> entered age2` window from this
     // strategy's own shipped split (18290 s -> 13319 s, -27.2 %). The big move
     // is science: the opening's 0.2 share costs age 1 ~5000 s, because the
@@ -3304,6 +3544,103 @@ export class BalancedStrategy extends BaseStrategy {
       { building: "market", weight: 2 },
       { building: "townHall", weight: 1 },
     ];
+  }
+
+  private getBalancedSimulatorPlan(
+    state: CivilizationState,
+  ): SimulatorResult | null {
+    // Invalidate cache when research or battles change
+    const currentBattle = getRequiredBattle(state);
+    const currentBattleKey = currentBattle?.key ?? null;
+    const currentResearchCount = state.boughtResearch.length;
+    const currentBattleCount = state.defeatedEncounters.length;
+
+    if (
+      this.balancedSimulatorPlan === null ||
+      this.balancedPlanBattleKey !== currentBattleKey ||
+      this.balancedPlanResearchCount !== currentResearchCount ||
+      this.balancedPlanBattleCount !== currentBattleCount ||
+      (this.balancedPlanBattleKey !== null && state.defeatedEncounters.includes(this.balancedPlanBattleKey))
+    ) {
+      // Recompute plan
+      if (!currentBattle) {
+        this.balancedSimulatorPlan = null;
+        this.balancedPlanBattleKey = null;
+        return null;
+      }
+      const candidates = simulatorCandidates(currentBattle.age);
+      this.balancedSimulatorPlan = getSimulatorBattlePlan(state, candidates);
+      this.balancedPlanBattleKey = currentBattleKey;
+      this.balancedPlanResearchCount = currentResearchCount;
+      this.balancedPlanBattleCount = currentBattleCount;
+    }
+    return this.balancedSimulatorPlan;
+  }
+
+  private getLiveFundingBattleRatios(
+    state: CivilizationState,
+    plan: SimulatorResult,
+  ): WorkerRatios | null {
+    const battle = getRequiredBattle(state);
+    // Early battles remain conservative unless a live route is materially faster.
+    if (!battle || battle.age === 0) return null;
+
+    const selection = getLiveBattlePlanFundingSelection(state, plan);
+    if (!selection?.route.focus) return null;
+    if (!Number.isFinite(selection.route.seconds)) return null;
+    // Do not spend worker movements on a short, uncertain early-army ETA.
+    if (selection.route.seconds < 60) return null;
+
+    const assignments = selection.route.focus.assignments;
+    const signature = [
+      battle.key,
+      selection.plan.totalComposition
+        ? [...selection.plan.totalComposition]
+            .sort(([left], [right]) => left.localeCompare(right))
+            .map(([unitId, count]) => `${unitId}:${count}`)
+            .join(",")
+        : "",
+      Object.entries(assignments)
+        .sort(([left], [right]) => left.localeCompare(right))
+        .map(([resource, count]) => `${resource}:${count}`)
+        .join(","),
+    ].join("|");
+    const gameTime = state.statistics.playTimeMs / 1000;
+    if (
+      this.liveFundingSelection &&
+      this.liveFundingSelection.signature === signature &&
+      gameTime - this.liveFundingSelection.updatedAt < 120
+    ) {
+      return this.liveFundingSelection.ratios;
+    }
+
+    const ratios: WorkerRatios = {
+      food: 0,
+      wood: 0,
+      stone: 0,
+      gold: 0,
+      military: 0,
+      science: 0,
+      metalwork: 0,
+      trade: 0,
+    };
+    let total = 0;
+    for (const resource of producerResourceKeys as ProductionResourceKey[]) {
+      const share = assignments[resource] ?? 0;
+      ratios[resource] = share;
+      total += share;
+    }
+    if (total <= 0) return null;
+    for (const resource of producerResourceKeys as ProductionResourceKey[]) {
+      ratios[resource] /= total;
+    }
+
+    this.liveFundingSelection = {
+      signature,
+      updatedAt: gameTime,
+      ratios,
+    };
+    return ratios;
   }
 }
 
@@ -3857,9 +4194,9 @@ export class PlayerStrategy extends ResearchStrategy {
   protected getSimulatorPlan(
     _state: CivilizationState,
   ): SimulatorResult | null {
-    // PlayerStrategy uses fixed research order, so the battle plan cache is not needed
-    // The worker allocation is controlled by the getResearchWorkerRatios method directly
-    // Disable battle plan cache to avoid expensive simulator calls
+    // Battle plan switch disabled for PlayerStrategy
+    // PlayerStrategy uses fixed research order; battle plans are only used
+    // by other strategies that can dynamically adjust research
     return null;
   }
 
@@ -3879,44 +4216,9 @@ export class PlayerStrategy extends ResearchStrategy {
       : getSimulatorGatherAction(state, this.getSimulatorPlan(state));
   }
 
-  protected getResearchWorkerRatios(state: CivilizationState): WorkerRatios {
-    // When a campaign battle is pending and the research the minimum-winning
-    // army needs is bought, staff the production resources the planned units
-    // actually cost so the army can be bought as fast as possible. Once the
-    // battle is resolved there is no pending battle (`getRequiredBattle`
-    // returns undefined), so the normal split below applies again — research
-    // resumes naturally if new research unlocks after the battle.
-    //
-    // This pivots when the battle's unlock research is complete (researchNeeded
-    // empty), even if the plan's research field is empty (which happens after
-    // the research is bought and the cache reloads). A base-solvable battle that
-    // never required research won't trigger this because researchNeeded is empty
-    // from the start and the plan's military cost stays low.
-    const battle = getRequiredBattle(state);
-    if (battle) {
-      const plan = getSimulatorBattlePlan(state);
-      if (plan && plan.composition.size > 0) {
-        const researchNeeded = getSimulatorResearchIds(state, plan);
-        // Pivot when research is complete (researchNeeded empty) and the plan
-        // represents a non-trivial army (military cost above a threshold).
-        // The threshold prevents pivoting on trivial base-solvable battles.
-        const hasSignificantPlan = plan.military.gt(ExpNumber.fromNumber(1e4));
-        // Check if this battle's original plan had research and whether it's complete.
-        // This prevents pivoting on battles that never needed research (like
-        // age0_1_first_fire which uses base warriors and has empty research).
-        const originalResearchIds = battleOriginalResearchIds.get(battle.key);
-        const hasOriginalResearch = originalResearchIds !== undefined && originalResearchIds.length > 0;
-        let planResearchComplete = false;
-        if (hasOriginalResearch) {
-          const missingResearch = originalResearchIds.filter((id) => !state.boughtResearch.includes(id));
-          planResearchComplete = missingResearch.length === 0;
-        }
-        if (researchNeeded.length === 0 && hasSignificantPlan && hasOriginalResearch && planResearchComplete) {
-          const ratios = this.getPostResearchBattleRatios(state, plan);
-          if (ratios) return ratios;
-        }
-      }
-    }
+  protected getResearchWorkerRatios(_state: CivilizationState): WorkerRatios {
+    // Battle plan switch disabled for PlayerStrategy
+    // Use standard research worker ratios
 
     // Searched over food x science x metalwork x military (this path ignores any
     // static ratio, so `getResearchWorkerRatios` is the only dial that reaches
@@ -3934,41 +4236,8 @@ export class PlayerStrategy extends ResearchStrategy {
       stone: 0.105,
       gold: 0.025,
       military: 0.025,
-      science: hasCompletedCurrentAgeResearch(state) ? 0 : 0.5,
+      science: hasCompletedCurrentAgeResearch(_state) ? 0 : 0.5,
       metalwork: 0,
-      trade: 0,
-    };
-  }
-
-  /**
-   * Worker split for the research-complete, battle-pending case. Weights the
-   * production resources the minimum-winning army actually costs so the plan's
-   * units can be bought as fast as possible. Returns `null` when the plan has
-   * no units, letting the normal split apply.
-   */
-  private getPostResearchBattleRatios(
-    _state: CivilizationState,
-    plan: SimulatorResult,
-  ): WorkerRatios | null {
-    // Production resources the units in the minimum-winning army actually cost.
-    const needed = new Set<ResourceKey>();
-    for (const [unitId] of plan.composition) {
-      const unit = unitDefinitions.find(({ key }) => key === unitId);
-      if (!unit) continue;
-      for (const { resource } of unit.costs) {
-        needed.add(resource as ResourceKey);
-      }
-    }
-    if (needed.size === 0) return null;
-
-    return {
-      food: needed.has("food") ? 0.2 : 0.1,
-      wood: needed.has("wood") ? 0.15 : 0.05,
-      stone: needed.has("stone") ? 0.1 : 0.05,
-      gold: needed.has("gold") ? 0.1 : 0.05,
-      military: needed.has("military") ? 0.3 : 0.05,
-      science: 0,
-      metalwork: needed.has("metalwork") ? 0.3 : 0.05,
       trade: 0,
     };
   }

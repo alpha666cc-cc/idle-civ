@@ -16,6 +16,7 @@
  *   --no-snapshots         Disable snapshot recording
  *   --save <path>          Start from a save file instead of a new game (e.g. saves/age1.json)
  *   --save-out <path>      Write the final state out as a save (.json/.xml/.b64)
+ *   --battle-plan-switch <bool> Enable battle plan-based worker allocation (default: false)
  *   --help                 Show this help
  */
 
@@ -62,6 +63,7 @@ function parseArgs() {
       process.env.BATTLE_PLAN_CACHE_FILE ?? DEFAULT_BATTLE_PLAN_CACHE_FILE,
     battlePlanTrace: process.env.BATTLE_PLAN_TRACE ?? DEFAULT_BATTLE_PLAN_TRACE,
     battlePlanTraceFile: process.env.BATTLE_PLAN_TRACE_FILE ?? "",
+    battlePlanSwitch: process.env.BATTLE_PLAN_SWITCH ?? "false",
   };
 
   for (let i = 0; i < args.length; i++) {
@@ -127,6 +129,9 @@ function parseArgs() {
       case "--no-battle-plan-trace":
         options.battlePlanTrace = "false";
         break;
+      case "--battle-plan-switch":
+        options.battlePlanSwitch = args[++i];
+        break;
       case "--verbose":
         options.verbose = true;
         break;
@@ -173,6 +178,7 @@ Options:
   --battle-plan-cache-file <path> Path to battle plan cache file (default: data/battle-plans/plans.jsonl)
   --battle-plan-trace <battles> Which battles to trace (default: true for all)
   --battle-plan-trace-file <path> Write trace to file instead of stdout
+  --battle-plan-switch <bool> Enable battle plan-based worker allocation (default: false)
   --verbose              Enable verbose debug output
   --help                 Show this help
 
@@ -304,6 +310,7 @@ async function main() {
     cache: options.battlePlanCache,
     cacheFile: options.battlePlanCacheFile,
     trace: options.battlePlanTrace,
+    switch: options.battlePlanSwitch,
   });
 
   // Validate strategy
