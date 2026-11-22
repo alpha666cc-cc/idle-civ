@@ -2320,7 +2320,7 @@
     "description": "production_multiplier science (large); building_cost_reduction all (small)",
     "age": 4,
     "category": "civilian",
-    "prerequisites": ["universities", "craftsmanship"],
+    "prerequisites": ["universities", "craftsmanship", "perspective_drawing"],
     "bonuses": [
       {
         "type": "attributeMultiplier",
@@ -2343,7 +2343,7 @@
     "description": "production_multiplier gold_mine (large); building_cost_reduction all (small)",
     "age": 4,
     "category": "civilian",
-    "prerequisites": ["guilds"],
+    "prerequisites": ["guilds", "gunpowder_standardization"],
     "bonuses": [
       {
         "type": "attributeMultiplier",
@@ -2466,7 +2466,7 @@
     "description": "production_multiplier farm (large); building_cost_reduction all (small)",
     "age": 4,
     "category": "civilian",
-    "prerequisites": ["windmills"],
+    "prerequisites": ["windmills", "banking_houses"],
     "bonuses": [
       {
         "type": "attributeMultiplier",
@@ -2489,7 +2489,7 @@
     "description": "global_production trade (large); building_cost_reduction all (small)",
     "age": 4,
     "category": "civilian",
-    "prerequisites": ["cartography"],
+    "prerequisites": ["cartography", "star_fortresses", "clockwork_mechanics"],
     "bonuses": [
       {
         "type": "attributeMultiplier",
@@ -2535,7 +2535,7 @@
     "description": "offline_cap hours (large); offline_efficiency offline_progress (small)",
     "age": 4,
     "category": "civilian",
-    "prerequisites": ["naval_academies"],
+    "prerequisites": ["sailing_rigging"],
     "bonuses": [],
     "unlocks": [],
     "ignored": []
@@ -2547,7 +2547,7 @@
     "description": "unlock_unit musketeer (small); convert_unit crossbow (small)",
     "age": 4,
     "category": "military",
-    "prerequisites": ["early_black_powder", "steel_crossbows"],
+    "prerequisites": ["early_black_powder", "steel_crossbows", "humanism"],
     "bonuses": [],
     "unlocks": ["musketeer"],
     "conversions": [
@@ -2566,7 +2566,7 @@
     "description": "unlock_unit pikeman_ren (small); unit_stat_boost infantry_hp (small)",
     "age": 4,
     "category": "military",
-    "prerequisites": ["professional_men_at_arms", "matchlock_mechanisms"],
+    "prerequisites": ["professional_men_at_arms", "star_fortresses"],
     "bonuses": [
       {
         "type": "attributeMultiplier",
@@ -2657,7 +2657,11 @@
     "description": "unlock_unit frigate_sail (small); unit_stat_boost ranged_attack (small)",
     "age": 4,
     "category": "military",
-    "prerequisites": ["broadside_warfare"],
+    "prerequisites": [
+      "broadside_warfare",
+      "gunpowder_standardization",
+      "naval_academies"
+    ],
     "bonuses": [
       {
         "type": "attributeMultiplier",
@@ -2675,7 +2679,11 @@
     "description": "unlock_unit privateer (small); unit_stat_boost ship_attack (small)",
     "age": 4,
     "category": "military",
-    "prerequisites": ["sailing_rigging"],
+    "prerequisites": [
+      "global_exploration",
+      "banking_houses",
+      "naval_bombardment"
+    ],
     "bonuses": [
       {
         "type": "attributeMultiplier",
@@ -2716,7 +2724,11 @@
     "description": "unit_stat_boost unit_hp (small); cost_reduction military_units (small)",
     "age": 4,
     "category": "military",
-    "prerequisites": ["castle_fortification", "cast_bronze_cannon"],
+    "prerequisites": [
+      "castle_fortification",
+      "cast_bronze_cannon",
+      "perspective_drawing"
+    ],
     "bonuses": [
       {
         "type": "attributeMultiplier",

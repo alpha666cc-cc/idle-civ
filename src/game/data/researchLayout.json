@@ -380,92 +380,92 @@
     "row": 1
   },
   "printing_press": {
-    "column": 37,
-    "row": 0
+    "column": 33,
+    "row": 3
   },
   "double_entry_bookkeeping": {
-    "column": 38,
-    "row": 2
+    "column": 37,
+    "row": 3
   },
   "scientific_method": {
-    "column": 38,
+    "column": 34,
     "row": 3
   },
   "humanism": {
-    "column": 39,
-    "row": 0
+    "column": 34,
+    "row": 4
   },
   "metallurgy": {
-    "column": 34,
+    "column": 32,
     "row": 0
   },
   "perspective_drawing": {
     "column": 32,
-    "row": 3
-  },
-  "banking_houses": {
-    "column": 39,
     "row": 2
   },
+  "banking_houses": {
+    "column": 38,
+    "row": 3
+  },
   "enclosure_acts": {
-    "column": 32,
-    "row": 4
+    "column": 39,
+    "row": 3
   },
   "naval_academies": {
-    "column": 38,
-    "row": 1
+    "column": 36,
+    "row": 2
   },
   "clockwork_mechanics": {
-    "column": 39,
+    "column": 35,
     "row": 3
   },
   "global_exploration": {
-    "column": 39,
+    "column": 38,
     "row": 1
   },
   "matchlock_mechanisms": {
-    "column": 32,
-    "row": 0
+    "column": 35,
+    "row": 4
   },
   "tercio_formations": {
-    "column": 33,
-    "row": 3
+    "column": 35,
+    "row": 1
   },
   "mounted_firearms": {
-    "column": 33,
-    "row": 2
+    "column": 36,
+    "row": 4
   },
   "heavy_cavalry_pistols": {
-    "column": 35,
-    "row": 2
+    "column": 37,
+    "row": 4
   },
   "cast_bronze_cannon": {
-    "column": 35,
+    "column": 33,
     "row": 0
   },
   "broadside_warfare": {
     "column": 36,
-    "row": 4
+    "row": 0
   },
   "sailing_rigging": {
     "column": 37,
-    "row": 4
+    "row": 1
   },
   "letters_of_marque": {
-    "column": 38,
-    "row": 4
+    "column": 39,
+    "row": 1
   },
   "gunpowder_standardization": {
-    "column": 33,
-    "row": 0
+    "column": 36,
+    "row": 3
   },
   "star_fortresses": {
-    "column": 36,
-    "row": 0
+    "column": 34,
+    "row": 2
   },
   "naval_bombardment": {
-    "column": 37,
-    "row": 2
+    "column": 38,
+    "row": 0
   },
   "steam_engine": {
     "column": 41,
