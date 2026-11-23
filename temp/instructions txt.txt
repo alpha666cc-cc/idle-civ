@@ -162,7 +162,6 @@ what do you think of it?
 for now consider only age0 and age1
 
 
-how to make trade power total stay in the same order as gold production?
 
 simulator bug : 
 D:\work\dev\idle-civ\saves\bugs\simulator-bug2.xml
@@ -308,8 +307,23 @@ military with hoplite should be inferior, at worst we don't use hoplite!
 
 
 
+ 
 
+battle cache/simulator: 
+the rationale was:
+with the complexification of battles through the age ( formation then order), we could not afford to recalculate each time the optimal cost of a battle
+thus we created a static disk cache taht provide the optimal army configuration to win a battle.
+we then could serach the tech tree using this cache to look for different research order to find the best to win the battle fast.
+we could then switch the production to military production to build the optimal army when we have the research done ( partially tested)
 
+- limitation:
+ the optimum depends on the ratio of resource production ( millitary vs metalcraft vs others resources)
+ we could change the worker ratio to optimize this.
+ on ealy battle (b2, maube b3), we don't have time to switch the worker ratio, it was tested and the result was bad ( on player strategy/ b2)
+
+what can we do to improve that
+
+the goal is to improve the strategies time without costing too much decision time
 
 
 

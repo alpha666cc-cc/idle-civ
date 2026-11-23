@@ -2769,7 +2769,7 @@
     "description": "global_production all (large); building_cost_reduction all (large)",
     "age": 5,
     "category": "civilian",
-    "prerequisites": ["clockwork_mechanics", "metallurgy"],
+    "prerequisites": ["clockwork_mechanics", "metallurgy", "lancer_charges"],
     "bonuses": [
       {
         "type": "attributeMultiplier",
@@ -2792,7 +2792,7 @@
     "description": "enhancer_scaling growth_factor (small); production_multiplier all (large)",
     "age": 5,
     "category": "civilian",
-    "prerequisites": ["steam_engine"],
+    "prerequisites": ["lancer_charges"],
     "bonuses": [
       {
         "type": "attributeMultiplier",
@@ -2810,7 +2810,7 @@
     "description": "building_cost_reduction all (large); production_multiplier all (large)",
     "age": 5,
     "category": "civilian",
-    "prerequisites": ["industrialization"],
+    "prerequisites": ["ironclad_armor"],
     "bonuses": [
       {
         "type": "costReductionPercent",
@@ -2833,7 +2833,7 @@
     "description": "production_multiplier science (large); building_cost_reduction all (large)",
     "age": 5,
     "category": "civilian",
-    "prerequisites": ["scientific_method"],
+    "prerequisites": ["scientific_method", "internal_combustion"],
     "bonuses": [
       {
         "type": "attributeMultiplier",
@@ -2856,7 +2856,7 @@
     "description": "production_multiplier gold_mine (large); building_cost_reduction all (large)",
     "age": 5,
     "category": "civilian",
-    "prerequisites": ["banking_houses"],
+    "prerequisites": ["banking_houses", "rifled_barrels"],
     "bonuses": [
       {
         "type": "attributeMultiplier",
@@ -2902,7 +2902,7 @@
     "description": "offline_efficiency offline_progress (large); offline_cap hours (large)",
     "age": 5,
     "category": "civilian",
-    "prerequisites": ["electricity"],
+    "prerequisites": ["industrialization"],
     "bonuses": [],
     "unlocks": [],
     "ignored": []
@@ -2914,7 +2914,7 @@
     "description": "production_multiplier all (large)",
     "age": 5,
     "category": "civilian",
-    "prerequisites": ["steam_engine"],
+    "prerequisites": ["railroads"],
     "bonuses": [
       {
         "type": "attributeMultiplier",
@@ -2932,7 +2932,7 @@
     "description": "production_multiplier farm (large); building_cost_reduction all (large)",
     "age": 5,
     "category": "civilian",
-    "prerequisites": ["enclosure_acts"],
+    "prerequisites": ["enclosure_acts", "aeronautics"],
     "bonuses": [
       {
         "type": "attributeMultiplier",
@@ -2978,7 +2978,7 @@
     "description": "building_capacity house (large)",
     "age": 5,
     "category": "civilian",
-    "prerequisites": ["refining"],
+    "prerequisites": ["refining", "synthetic_fertilizers"],
     "bonuses": [
       {
         "type": "attributeMultiplier",
@@ -3014,7 +3014,7 @@
     "description": "unlock_unit rifleman (large); unit_stat_boost ranged_attack (large)",
     "age": 5,
     "category": "military",
-    "prerequisites": ["rifled_barrels"],
+    "prerequisites": ["corporations"],
     "bonuses": [
       {
         "type": "attributeMultiplier",
@@ -3032,7 +3032,7 @@
     "description": "unlock_unit dragoon_ind (large); unit_stat_boost ranged_attack (large)",
     "age": 5,
     "category": "military",
-    "prerequisites": ["mounted_firearms"],
+    "prerequisites": ["mounted_firearms", "railroads", "minie_ball_ammunition"],
     "bonuses": [
       {
         "type": "attributeMultiplier",
@@ -3050,7 +3050,7 @@
     "description": "unlock_unit lancer (large); unit_stat_boost cavalry_attack (large)",
     "age": 5,
     "category": "military",
-    "prerequisites": ["heavy_cavalry_pistols"],
+    "prerequisites": ["heavy_cavalry_pistols", "corporations"],
     "bonuses": [
       {
         "type": "attributeMultiplier",
@@ -3068,7 +3068,7 @@
     "description": "unlock_unit gatling (large); unit_stat_boost ranged_attack (large)",
     "age": 5,
     "category": "military",
-    "prerequisites": ["minie_ball_ammunition"],
+    "prerequisites": ["assembly_line"],
     "bonuses": [
       {
         "type": "attributeMultiplier",
@@ -3086,7 +3086,7 @@
     "description": "unlock_unit ironclad (large); unit_stat_boost ship_attack (large)",
     "age": 5,
     "category": "military",
-    "prerequisites": ["broadside_warfare", "steam_engine"],
+    "prerequisites": ["broadside_warfare", "industrialization"],
     "bonuses": [
       {
         "type": "attributeMultiplier",
@@ -3104,7 +3104,7 @@
     "description": "unlock_unit zeppelin (large); unit_stat_boost army_power (large)",
     "age": 5,
     "category": "military",
-    "prerequisites": ["steam_engine"],
+    "prerequisites": ["assembly_line", "telegraph", "electricity"],
     "bonuses": [
       {
         "type": "attributeMultiplier",
@@ -3122,7 +3122,7 @@
     "description": "unlock_unit biplane (large); unit_stat_boost ranged_attack (large)",
     "age": 5,
     "category": "military",
-    "prerequisites": ["internal_combustion", "lighter_than_air_flight"],
+    "prerequisites": ["refining", "lighter_than_air_flight"],
     "bonuses": [
       {
         "type": "attributeMultiplier",
@@ -3140,7 +3140,7 @@
     "description": "unlock_unit howitzer_ind (large); special_ability hit_flying (large)",
     "age": 5,
     "category": "military",
-    "prerequisites": ["rifled_barrels", "cast_bronze_cannon"],
+    "prerequisites": ["trench_warfare", "cast_bronze_cannon"],
     "bonuses": [],
     "unlocks": ["howitzer_ind"],
     "ignored": []
@@ -3152,7 +3152,7 @@
     "description": "unlock_unit sub_early (large); unit_stat_boost ship_attack (large)",
     "age": 5,
     "category": "military",
-    "prerequisites": ["ironclad_armor"],
+    "prerequisites": ["synthetic_fertilizers", "heavy_rifled_artillery"],
     "bonuses": [
       {
         "type": "attributeMultiplier",
