@@ -552,6 +552,22 @@ button:focus-visible {
   gap: 12px 18px;
   margin-top: 14px;
 }
+.time-skip-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.time-skip-custom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+.time-skip-custom .dev-tools-control {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
 .dev-tools-panel h3 {
   margin: 6px 0 5px;
   color: #344239;

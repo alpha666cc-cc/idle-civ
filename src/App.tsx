@@ -438,6 +438,7 @@ function App() {
   const [gamepediaFocusId, setGamepediaFocusId] = useState<string | null>(null);
   const [autoBuyBuildings, setAutoBuyBuildings] = useState(false);
   const [autoAssignWorkers, setAutoAssignWorkers] = useState(false);
+  const [skipAheadMinutes, setSkipAheadMinutes] = useState(1);
   const [dismissedAchievements, setDismissedAchievements] = useState<string[]>(
     [],
   );
@@ -2121,7 +2122,7 @@ function App() {
                   </p>
                 </div>
                 <div
-                  className="dev-tools-controls"
+                  className="dev-tools-controls time-skip-controls"
                   role="group"
                   aria-label="Skip time"
                 >
@@ -2159,6 +2160,37 @@ function App() {
                       <span>{paused ? "Resume" : "Pause"}</span>
                       <strong>{paused ? "ON" : "OFF"}</strong>
                     </button>
+                  </div>
+                  <div className="time-skip-custom">
+                    <DevNumberField
+                      label="Minutes to skip"
+                      value={String(skipAheadMinutes)}
+                      ariaLabel="Minutes to skip ahead (1 to 1440)"
+                      placeholder="e.g. 30"
+                      onCommit={(parsed) => {
+                        const minutes = parsed.toNumber();
+                        if (
+                          !Number.isInteger(minutes) ||
+                          minutes < 1 ||
+                          minutes > 1440
+                        )
+                          return false;
+                        setSkipAheadMinutes(minutes);
+                        return true;
+                      }}
+                    />
+                    <div className="dev-tools-buttons">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setGameState((current) =>
+                            current.advanceTime(skipAheadMinutes * 60),
+                          )
+                        }
+                      >
+                        Skip ahead
+                      </button>
+                    </div>
                   </div>
                   <div className="dev-tools-control">
                     <span>Last tick compute</span>
