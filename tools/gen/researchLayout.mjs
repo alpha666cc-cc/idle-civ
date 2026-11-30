@@ -54,7 +54,7 @@ const AGE_INSET = 32;
 const ITERATIONS = 100000;
 const RESTARTS = 4;
 const SEED = 20240920;
-const COLUMN_SLACK = 2;
+const COLUMN_SLACK = 6;
 const HIT_WEIGHT = 1000;
 const CROSS_WEIGHT = 12;
 const COLUMN_WEIGHT = 40;
@@ -64,7 +64,7 @@ const DIRECT_LINE_BONUS = 15;
 const AGE_BUDGET = {};
 
 // Ages to skip layout generation and use existing frozen positions
-const FROZEN_AGES = new Set([0, 1, 2, 3, 4, 5]);
+const FROZEN_AGES = new Set([0, 1, 2, 3, 4, 5, 6]);
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "..", "..");

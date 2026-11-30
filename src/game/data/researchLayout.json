@@ -555,84 +555,108 @@
     "column": 47,
     "row": 0
   },
-  "computers": {
-    "column": 52,
-    "row": 2
-  },
-  "nuclear_fission": {
-    "column": 54,
-    "row": 2
-  },
-  "internet": {
-    "column": 54,
-    "row": 4
-  },
-  "automation": {
-    "column": 53,
-    "row": 1
-  },
-  "genomics": {
-    "column": 58,
+  "radio_broadcasting": {
+    "column": 49,
     "row": 3
   },
+  "commercial_aviation": {
+    "column": 52,
+    "row": 4
+  },
+  "synthetic_materials": {
+    "column": 50,
+    "row": 0
+  },
+  "domestic_refrigeration": {
+    "column": 53,
+    "row": 0
+  },
+  "television_broadcasting": {
+    "column": 50,
+    "row": 2
+  },
+  "electronic_engineering": {
+    "column": 51,
+    "row": 1
+  },
+  "computers": {
+    "column": 55,
+    "row": 1
+  },
+  "nuclear_fission": {
+    "column": 60,
+    "row": 3
+  },
+  "internet": {
+    "column": 56,
+    "row": 0
+  },
+  "automation": {
+    "column": 57,
+    "row": 2
+  },
+  "genomics": {
+    "column": 57,
+    "row": 0
+  },
   "renewable_energy": {
-    "column": 49,
+    "column": 61,
     "row": 2
   },
   "globalization": {
-    "column": 56,
-    "row": 2
+    "column": 57,
+    "row": 1
   },
   "microprocessors": {
-    "column": 54,
+    "column": 59,
     "row": 3
   },
   "spaceflight": {
-    "column": 55,
-    "row": 4
-  },
-  "quantum_computing": {
-    "column": 58,
-    "row": 4
-  },
-  "nanotechnology": {
-    "column": 59,
+    "column": 62,
     "row": 0
   },
-  "stormtrooper_tactics": {
-    "column": 55,
+  "quantum_computing": {
+    "column": 62,
     "row": 1
+  },
+  "nanotechnology": {
+    "column": 63,
+    "row": 2
+  },
+  "stormtrooper_tactics": {
+    "column": 49,
+    "row": 0
   },
   "combined_arms_armor": {
-    "column": 56,
-    "row": 1
+    "column": 51,
+    "row": 3
   },
   "motorized_infantry": {
-    "column": 57,
-    "row": 3
-  },
-  "armored_warfare": {
-    "column": 57,
-    "row": 1
-  },
-  "piston_engine_fighters": {
-    "column": 50,
-    "row": 3
-  },
-  "strategic_bombing": {
     "column": 52,
     "row": 0
   },
+  "armored_warfare": {
+    "column": 52,
+    "row": 2
+  },
+  "piston_engine_fighters": {
+    "column": 53,
+    "row": 4
+  },
+  "strategic_bombing": {
+    "column": 54,
+    "row": 3
+  },
   "naval_aviation": {
-    "column": 51,
+    "column": 54,
     "row": 0
   },
   "dreadnought_armor": {
-    "column": 52,
-    "row": 4
+    "column": 53,
+    "row": 2
   },
   "assault_rifles": {
-    "column": 57,
+    "column": 55,
     "row": 2
   },
   "composite_armor": {
@@ -640,55 +664,55 @@
     "row": 1
   },
   "stealth_technology": {
-    "column": 52,
-    "row": 3
+    "column": 58,
+    "row": 2
   },
   "guided_missiles": {
-    "column": 53,
-    "row": 4
+    "column": 59,
+    "row": 1
   },
   "armored_cavalry_doctrine": {
     "column": 58,
-    "row": 0
+    "row": 4
   },
   "unmanned_aerial_systems": {
-    "column": 55,
-    "row": 0
+    "column": 60,
+    "row": 2
   },
   "helicopter_rotor_systems": {
-    "column": 51,
+    "column": 60,
     "row": 4
   },
   "rocket_artillery": {
-    "column": 54,
-    "row": 0
+    "column": 60,
+    "row": 1
   },
   "nuclear_propulsion": {
-    "column": 55,
-    "row": 2
+    "column": 61,
+    "row": 3
   },
   "special_operations": {
-    "column": 58,
-    "row": 2
+    "column": 62,
+    "row": 4
   },
   "radar_low_observability": {
-    "column": 53,
-    "row": 0
+    "column": 62,
+    "row": 3
   },
   "orbital_arrays": {
-    "column": 56,
-    "row": 0
+    "column": 63,
+    "row": 1
   },
   "particle_beams": {
-    "column": 57,
-    "row": 0
-  },
-  "exoskeletons": {
-    "column": 59,
+    "column": 64,
     "row": 2
   },
+  "exoskeletons": {
+    "column": 63,
+    "row": 4
+  },
   "interstellar_infantry": {
-    "column": 59,
+    "column": 64,
     "row": 4
   }
 }

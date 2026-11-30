@@ -3187,13 +3187,101 @@
     "ignored": []
   },
   {
+    "guid": "e3c8f490-58f2-546a-8aa2-b50e2ad2e440",
+    "key": "radio_broadcasting",
+    "name": "Radio Broadcasting",
+    "description": "Public radio carries news and education to mass audiences.",
+    "age": 6,
+    "category": "civilian",
+    "prerequisites": ["electricity", "stormtrooper_tactics"],
+    "bonuses": [
+      { "type": "attributeMultiplier", "destination": "science", "value": "2" }
+    ],
+    "unlocks": [],
+    "ignored": []
+  },
+  {
+    "guid": "a6474683-82e3-5b19-a26a-f4435749eba9",
+    "key": "commercial_aviation",
+    "name": "Commercial Aviation",
+    "description": "Passenger air routes connect distant cities and markets.",
+    "age": 6,
+    "category": "civilian",
+    "prerequisites": ["aeronautics", "combined_arms_armor"],
+    "bonuses": [
+      { "type": "attributeMultiplier", "destination": "gold", "value": "2" }
+    ],
+    "unlocks": [],
+    "ignored": []
+  },
+  {
+    "guid": "e3ca15dd-3eb2-5c1c-9478-3ef3352325d2",
+    "key": "synthetic_materials",
+    "name": "Synthetic Materials",
+    "description": "New polymers and industrial chemistry expand material production.",
+    "age": 6,
+    "category": "civilian",
+    "prerequisites": ["refining", "pharmaceuticals", "stormtrooper_tactics"],
+    "bonuses": [
+      { "type": "attributeMultiplier", "destination": "wood", "value": "2" }
+    ],
+    "unlocks": [],
+    "ignored": []
+  },
+  {
+    "guid": "48cb717f-0213-57ab-85f5-a033f17e100e",
+    "key": "domestic_refrigeration",
+    "name": "Domestic Refrigeration",
+    "description": "Electric refrigerators keep food fresh for longer.",
+    "age": 6,
+    "category": "civilian",
+    "prerequisites": ["electricity", "assembly_line", "motorized_infantry"],
+    "bonuses": [
+      { "type": "attributeMultiplier", "destination": "food", "value": "2" }
+    ],
+    "unlocks": [],
+    "ignored": []
+  },
+  {
+    "guid": "3ef072a8-f57a-53c0-948d-7cec6f3319dd",
+    "key": "television_broadcasting",
+    "name": "Television Broadcasting",
+    "description": "Early television brings moving images into public life.",
+    "age": 6,
+    "category": "civilian",
+    "prerequisites": ["radio_broadcasting", "electricity"],
+    "bonuses": [
+      { "type": "attributeMultiplier", "destination": "science", "value": "2" }
+    ],
+    "unlocks": [],
+    "ignored": []
+  },
+  {
+    "guid": "e440e889-f976-5598-9702-5c58dfa35d05",
+    "key": "electronic_engineering",
+    "name": "Electronic Engineering",
+    "description": "Vacuum tubes and circuit design enable complex electronic machines.",
+    "age": 6,
+    "category": "civilian",
+    "prerequisites": ["television_broadcasting", "synthetic_materials"],
+    "bonuses": [
+      { "type": "attributeMultiplier", "destination": "science", "value": "2" }
+    ],
+    "unlocks": [],
+    "ignored": []
+  },
+  {
     "guid": "273decf9-e746-5173-824b-b60ca592aa23",
     "key": "computers",
     "name": "Computers",
     "description": "production_multiplier science (large); building_cost_reduction all (large)",
     "age": 6,
     "category": "civilian",
-    "prerequisites": ["electricity"],
+    "prerequisites": [
+      "naval_aviation",
+      "strategic_bombing",
+      "dreadnought_armor"
+    ],
     "bonuses": [
       {
         "type": "attributeMultiplier",
@@ -3216,7 +3304,7 @@
     "description": "global_production all (large); building_cost_reduction all (large)",
     "age": 6,
     "category": "civilian",
-    "prerequisites": ["computers"],
+    "prerequisites": ["microprocessors"],
     "bonuses": [
       {
         "type": "attributeMultiplier",
@@ -3257,7 +3345,7 @@
     "description": "building_cost_reduction all (large); production_multiplier all (large)",
     "age": 6,
     "category": "civilian",
-    "prerequisites": ["assembly_line", "computers"],
+    "prerequisites": ["assembly_line", "assault_rifles"],
     "bonuses": [
       {
         "type": "costReductionPercent",
@@ -3280,7 +3368,7 @@
     "description": "upkeep_reduction population (large); production_multiplier food (large)",
     "age": 6,
     "category": "civilian",
-    "prerequisites": ["pharmaceuticals"],
+    "prerequisites": ["pharmaceuticals", "internet"],
     "bonuses": [
       {
         "type": "attributeMultiplier",
@@ -3298,7 +3386,7 @@
     "description": "roduction_multiplier all (large)",
     "age": 6,
     "category": "civilian",
-    "prerequisites": ["electricity"],
+    "prerequisites": ["nuclear_fission"],
     "bonuses": [
       {
         "type": "attributeMultiplier",
@@ -3316,7 +3404,7 @@
     "description": "production_multiplier gold_mine (large); building_cost_reduction all (large)",
     "age": 6,
     "category": "civilian",
-    "prerequisites": ["internet", "corporations"],
+    "prerequisites": ["internet", "assault_rifles"],
     "bonuses": [
       {
         "type": "attributeMultiplier",
@@ -3339,7 +3427,7 @@
     "description": "click_power all (large); global_production all (large)",
     "age": 6,
     "category": "civilian",
-    "prerequisites": ["computers"],
+    "prerequisites": ["stealth_technology", "armored_cavalry_doctrine"],
     "bonuses": [
       {
         "type": "attributeFlat",
@@ -3362,7 +3450,7 @@
     "description": "special_ability colony_ship (large); global_production all (large)",
     "age": 6,
     "category": "civilian",
-    "prerequisites": ["nuclear_fission", "microprocessors"],
+    "prerequisites": ["renewable_energy","rocket_artillery"],
     "bonuses": [
       {
         "type": "attributeMultiplier",
@@ -3380,7 +3468,7 @@
     "description": "research_speed all (large); production_multiplier science (large)",
     "age": 6,
     "category": "civilian",
-    "prerequisites": ["microprocessors"],
+    "prerequisites": ["nuclear_propulsion"],
     "bonuses": [
       {
         "type": "attributeMultiplier",
@@ -3398,7 +3486,7 @@
     "description": "global_production all (large); building_cost_reduction all (large)",
     "age": 6,
     "category": "civilian",
-    "prerequisites": ["quantum_computing", "genomics"],
+    "prerequisites": ["quantum_computing", "renewable_energy"],
     "bonuses": [
       {
         "type": "attributeMultiplier",
@@ -3439,7 +3527,7 @@
     "description": "unlock_unit ww2_infantry (large); unit_stat_boost infantry_hp (large)",
     "age": 6,
     "category": "military",
-    "prerequisites": ["stormtrooper_tactics"],
+    "prerequisites": ["radio_broadcasting"],
     "bonuses": [
       {
         "type": "attributeMultiplier",
@@ -3457,7 +3545,7 @@
     "description": "unlock_unit dragoon_mech (large); unit_stat_boost ranged_attack (large)",
     "age": 6,
     "category": "military",
-    "prerequisites": ["combined_arms_armor", "internal_combustion"],
+    "prerequisites": ["electronic_engineering"],
     "bonuses": [
       {
         "type": "attributeMultiplier",
@@ -3475,7 +3563,7 @@
     "description": "unlock_unit tank_ww2 (large); unit_stat_boost cavalry_attack (large)",
     "age": 6,
     "category": "military",
-    "prerequisites": ["combined_arms_armor"],
+    "prerequisites": ["combined_arms_armor", "electronic_engineering"],
     "bonuses": [
       {
         "type": "attributeMultiplier",
@@ -3493,7 +3581,7 @@
     "description": "unlock_unit fighter_ww2 (large); unit_stat_boost ranged_attack (large)",
     "age": 6,
     "category": "military",
-    "prerequisites": ["aeronautics"],
+    "prerequisites": ["aeronautics", "commercial_aviation"],
     "bonuses": [
       {
         "type": "attributeMultiplier",
@@ -3529,7 +3617,7 @@
     "description": "unlock_unit carrier_ww2 (large); unit_stat_boost ship_attack (large)",
     "age": 6,
     "category": "military",
-    "prerequisites": ["piston_engine_fighters"],
+    "prerequisites": ["domestic_refrigeration"],
     "bonuses": [
       {
         "type": "attributeMultiplier",
@@ -3547,7 +3635,7 @@
     "description": "unlock_unit battleship (large); unit_stat_boost ship_attack (large)",
     "age": 6,
     "category": "military",
-    "prerequisites": ["ironclad_armor"],
+    "prerequisites": ["ironclad_armor", "armored_warfare"],
     "bonuses": [
       {
         "type": "attributeMultiplier",
@@ -3565,7 +3653,7 @@
     "description": "unlock_unit soldier_modern (large); convert_unit ww2_infantry (large)",
     "age": 6,
     "category": "military",
-    "prerequisites": ["combined_arms_armor"],
+    "prerequisites": ["dreadnought_armor", "strategic_bombing"],
     "bonuses": [],
     "unlocks": ["soldier_modern"],
     "conversions": [
@@ -3584,7 +3672,7 @@
     "description": "unlock_unit tank_abrams (large); unit_stat_boost cavalry_attack (large)",
     "age": 6,
     "category": "military",
-    "prerequisites": ["armored_warfare"],
+    "prerequisites": ["automation", "genomics"],
     "bonuses": [
       {
         "type": "attributeMultiplier",
@@ -3602,7 +3690,7 @@
     "description": "unlock_unit fighter_jet (large); unit_stat_boost army_power (large)",
     "age": 6,
     "category": "military",
-    "prerequisites": ["piston_engine_fighters"],
+    "prerequisites": ["globalization"],
     "bonuses": [
       {
         "type": "attributeMultiplier",
@@ -3620,7 +3708,7 @@
     "description": "unlock_unit destroyer_modern (large); unit_stat_boost ship_attack (large)",
     "age": 6,
     "category": "military",
-    "prerequisites": ["dreadnought_armor", "computers"],
+    "prerequisites": ["composite_armor", "stealth_technology"],
     "bonuses": [
       {
         "type": "attributeMultiplier",
@@ -3638,7 +3726,7 @@
     "description": "unlock_unit dragoon_modern (large); unit_stat_boost ranged_attack (large)",
     "age": 6,
     "category": "military",
-    "prerequisites": ["motorized_infantry"],
+    "prerequisites": ["automation"],
     "bonuses": [
       {
         "type": "attributeMultiplier",
@@ -3674,7 +3762,7 @@
     "description": "unlock_unit attack_heli (large); unit_stat_boost army_power (large)",
     "age": 6,
     "category": "military",
-    "prerequisites": ["piston_engine_fighters"],
+    "prerequisites": ["microprocessors"],
     "bonuses": [
       {
         "type": "attributeMultiplier",
@@ -3722,7 +3810,7 @@
     "description": "unlock_unit special_forces (large); unit_stat_boost infantry_hp (large)",
     "age": 6,
     "category": "military",
-    "prerequisites": ["assault_rifles"],
+    "prerequisites": ["nuclear_propulsion","helicopter_rotor_systems"],
     "bonuses": [
       {
         "type": "attributeMultiplier",
@@ -3740,7 +3828,7 @@
     "description": "unlock_unit bomber_stealth (large); unit_stat_boost army_power (large)",
     "age": 6,
     "category": "military",
-    "prerequisites": ["strategic_bombing", "stealth_technology"],
+    "prerequisites": ["nuclear_propulsion"],
     "bonuses": [
       {
         "type": "attributeMultiplier",
@@ -3758,7 +3846,7 @@
     "description": "unlock_unit satellite (large); unit_stat_boost army_power (large)",
     "age": 6,
     "category": "military",
-    "prerequisites": ["spaceflight"],
+    "prerequisites": ["spaceflight", "quantum_computing"],
     "bonuses": [
       {
         "type": "attributeMultiplier",
@@ -3806,7 +3894,7 @@
     "description": "unlock_unit starship (large); unit_stat_boost infantry_hp (large)",
     "age": 6,
     "category": "military",
-    "prerequisites": ["exoskeletons", "spaceflight"],
+    "prerequisites": ["exoskeletons", "particle_beams"],
     "bonuses": [
       {
         "type": "attributeMultiplier",
