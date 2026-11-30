@@ -200,12 +200,21 @@ export const goldForVolume = (volume: ExpNumber, mode: TradeMode): ExpNumber =>
     : volume;
 
 /**
- * The trade multiplier stat: `1 + log₁₀(tradePower + 1)`, so a reserve an order
- * of magnitude deeper is worth one more point of multiplier.
+ * Trade reserve multiplies production by `1 + base × log₁₀(reserve + 1)^exponent`.
  */
-export const calculateTradeMultiplier = (tradePower: ExpNumber): ExpNumber => {
+export const calculateTradeMultiplier = (
+  tradePower: ExpNumber,
+  base = ExpNumber.ONE,
+  exponent = ExpNumber.ONE,
+): ExpNumber => {
   // Keep the logarithm in ExpNumber space; toNumber() would overflow to Infinity
   // for valid values above the JavaScript double range.
   const logarithm = tradePower.add(ExpNumber.ONE).log10();
-  return ExpNumber.ONE.add(ExpNumber.fromNumber(logarithm));
+  const coefficient = ExpNumber.max(ExpNumber.ZERO, base);
+  if (logarithm === 0 || coefficient.isZero) return ExpNumber.ONE;
+  const logValue = ExpNumber.fromNumber(logarithm);
+  const scaledLogarithm = exponent.eq(ExpNumber.ONE)
+    ? logValue
+    : logValue.pow(exponent);
+  return ExpNumber.ONE.add(coefficient.mul(scaledLogarithm));
 };

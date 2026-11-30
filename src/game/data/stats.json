@@ -15,7 +15,13 @@
     "guid": "96c8bd46-342a-5bdf-9ae7-021d96638fd3",
     "key": "workerDiversity",
     "label": "Worker Diversity",
-    "description": "Coefficient for the shared worker-output ceiling. Starts at 0 and increases through attribute bonuses; the ceiling is this value multiplied by the base-10 logarithm of the least-staffed production resource."
+    "description": "Base coefficient for the shared worker-output ceiling. The ceiling bonus is this value multiplied by the base-10 logarithm of the least-staffed production resource raised to Worker Diversity Exponent."
+  },
+  {
+    "guid": "5a85f812-1d48-511c-90e5-33547708e2fe",
+    "key": "workerDiversityExponent",
+    "label": "Worker Diversity Exponent",
+    "description": "Exponent applied to the base-10 logarithm of the least-staffed production resource when calculating the worker-diversity ceiling. Starts at 1."
   },
   {
     "guid": "da0cfd09-b19f-53bf-b33f-cbd06a88957e",
@@ -40,6 +46,18 @@
     "key": "buildingPower",
     "label": "Building power",
     "description": "Global multiplier folded into every production building's own power. Ages and endgame bonuses raise it for all buildings at once."
+  },
+  {
+    "guid": "fbcebcbd-8313-50d2-8168-0af76b2b2ded",
+    "key": "tradeProductionBase",
+    "label": "Trade Production Base",
+    "description": "Base coefficient for the production multiplier gained from the trade reserve. The reserve contributes `base × log₁₀(trade + 1)^exponent`."
+  },
+  {
+    "guid": "e3f787f4-549e-52df-9c60-957fec0114bf",
+    "key": "tradeProductionExponent",
+    "label": "Trade Production Exponent",
+    "description": "Exponent applied to the base-10 logarithm of the trade reserve when calculating its production multiplier. Starts at 1."
   },
   {
     "guid": "ad01f113-0ed4-565f-93ec-852275150dd5",

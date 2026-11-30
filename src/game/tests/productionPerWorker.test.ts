@@ -504,6 +504,68 @@ describe("productionPerWorker attributes", () => {
       );
     });
 
+    it("allows bonuses to target the diversity and trade log exponents", () => {
+      const upgradeId = "test-log-bonus-parameters";
+      const existingIndex = upgradeDefinitions.findIndex(
+        ({ key }) => key === upgradeId,
+      );
+      const testUpgrade = new UpgradeDefinition(
+        upgradeId,
+        "Test Log Bonus Parameters",
+        "Testing configurable logarithmic bonus parameters",
+        [],
+        [
+          {
+            type: "attributeMultiplier",
+            destination: "workerDiversityExponent",
+            value: ExpNumber.fromNumber(2),
+          },
+          {
+            type: "attributeMultiplier",
+            destination: "tradeProductionBase",
+            value: ExpNumber.fromNumber(2),
+          },
+          {
+            type: "attributeMultiplier",
+            destination: "tradeProductionExponent",
+            value: ExpNumber.fromNumber(2),
+          },
+        ],
+        { source: "buildingCount", building: "farm", threshold: 0 },
+      );
+      if (existingIndex >= 0) {
+        upgradeDefinitions[existingIndex] = testUpgrade;
+      } else {
+        upgradeDefinitions.push(testUpgrade);
+      }
+
+      const resources = emptyResourceAmounts();
+      resources.trade = ExpNumber.fromNumber(99);
+      const workers = workersAt(100_000);
+      const baseline = stateWithBonusesAndWorkers(
+        [],
+        workers,
+        ["age1", "age2"],
+        ExpNumber.ONE,
+        resources,
+      );
+      const boosted = stateWithBonusesAndWorkers(
+        [upgradeId],
+        workers,
+        ["age1", "age2"],
+        ExpNumber.ONE,
+        resources,
+      );
+
+      expect(baseline.getWorkerDiversityCeiling().toNumber()).toBe(10);
+      expect(baseline.getTradeMultiplier().toNumber()).toBe(3);
+      expect(boosted.getWorkerDiversityCeiling().toNumber()).toBeCloseTo(
+        50,
+        9,
+      );
+      expect(boosted.getTradeMultiplier().toNumber()).toBeCloseTo(9, 9);
+    });
+
     it("applies diversity as a production multiplier after Age 3", () => {
       const workers = workersAt(100_000);
       const baseline = stateWithBonusesAndWorkers(

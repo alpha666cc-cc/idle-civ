@@ -48,15 +48,21 @@ at 0. Click gain = `(worker production + 1)` × multipliers (drains excluded).
 The four **advanced production** resources (see §3) are worker-assignable at a base
 rate of 0.1/s per worker, and are also produced by their advanced buildings at 1/s each.
 Starting on entering Age 3, worker diversity ramps a shared production multiplier
-toward `workerDiversity × log10(minimum workers across all eight production resources)`.
+toward
+`workerDiversity × log10(minimum workers across all eight production resources)^workerDiversityExponent`.
 The multiplier is 1 if any production resource has no workers; a staffing decrease
 clamps it to the new ceiling immediately, while a later increase must ramp up again.
-`workerDiversity` and `workerDiversity.Speed` are derived attributes in the Stats
-tab and Gamepedia. Standard `attributeFlat` and `attributeMultiplier` bonuses change
-their values: Age 3 starts the coefficient at 2, and later age completions multiply
-both the coefficient and ramp speed. In resource Gamepedia, diversity appears under
-Multiplicative as a whole-production multiplier, scaling worker output, building
-output, and gather clicks.
+`workerDiversity`, `workerDiversityExponent` and `workerDiversity.Speed` are derived
+attributes in the Stats tab and Gamepedia. Standard `attributeFlat` and
+`attributeMultiplier` bonuses change their values: Age 3 starts the coefficient at 2
+and exponent at 1, and later age completions multiply the coefficient and ramp speed.
+The trade reserve multiplies every production rate by
+`1 + tradeProductionBase × log10(trade + 1)^tradeProductionExponent`; all three
+parameters are bonus-targetable derived attributes. Age 4 Global Exploration adds
+`+0.1` worker-diversity exponent, and Age 5 Telegraph adds `+0.1` trade-production
+exponent. In resource Gamepedia, diversity
+appears under Multiplicative as a whole-production multiplier, scaling worker output,
+building output, and gather clicks.
 
 | id           | Family      | Status | Produced by                         | Notes                                                                                                                                                                                                                                  |
 | ------------ | ----------- | ------ | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -64,7 +70,7 @@ output, and gather clicks.
 | `military`   | building    | 🟢     | `barracks`, +1/s each               | gated at 90 citizens; also the primary unit cost; spendable as a trade resource                                                                                                                                                        |
 | `science`    | building    | 🟢     | `university`, +1/s each             | gated on battle `age0_1_first_fire`; funds the research tree                                                                                                                                                                           |
 | `metalwork`  | building    | 🟢     | `smithy`, +1/s each                 | gated at 5 town halls; also an enhancer cost from tier 3 on                                                                                                                                                                            |
-| `trade`      | building    | 🟢     | `market`, +1/s each                 | gated on `age1`; the Trade tab's fuel — a route asks for `reserve × intensity` as a gold value every second, capped by what is held, and never spends the reserve, which also raises every production rate by `1 + log₁₀(reserve + 1)` |
+| `trade`      | building    | 🟢     | `market`, +1/s each                 | gated on `age1`; the Trade tab's fuel — a route asks for `reserve × intensity` as a gold value every second, capped by what is held, and never spends the reserve, which also raises every production rate by `1 + tradeProductionBase × log₁₀(reserve + 1)^tradeProductionExponent` |
 
 Implemented: `click power` and `automated click power` are derived **attributes**
 (`attributes.ts`, `family: "derived"`; own `stat` Gamepedia category + stats tab) — 🟢.

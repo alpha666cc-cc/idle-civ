@@ -53,10 +53,13 @@ export type DerivedAttributeKey =
   | "clickPower"
   | "autoClickRate"
   | "workerDiversity"
+  | "workerDiversityExponent"
   | "workerDiversitySpeed"
   | "buildingCostMultiplier"
   | "wastedResources"
   | "tradeProductionMultiplier"
+  | "tradeProductionBase"
+  | "tradeProductionExponent"
   | "tradeRoutes"
   | "spread"
   | "offlineEfficiency"
@@ -111,7 +114,7 @@ export const productionDefinitions: AttributeDefinition[] = [
     "trade",
     "Trade",
     "amount",
-    "Trade is the reserve the market accumulates and never spends: an open route forwards `reserve × intensity` each second, valued by the banked-trade-to-raw-gold-production ratio, and the reserve also multiplies every production rate by 1 + log₁₀(reserve + 1).",
+    "Trade is the reserve the market accumulates and never spends: an open route forwards `reserve × intensity` each second, valued by the banked-trade-to-raw-gold-production ratio, and the reserve also multiplies every production rate by `1 + tradeProductionBase × log₁₀(reserve + 1)^tradeProductionExponent`.",
     0.1,
   ),
 ];

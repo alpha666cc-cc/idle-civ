@@ -2532,11 +2532,17 @@
     "guid": "8ca6e925-38a9-561a-b300-01fea22812a0",
     "key": "global_exploration",
     "name": "Global Exploration",
-    "description": "offline_cap hours (large); offline_efficiency offline_progress (small)",
+    "description": "offline_cap hours (large); offline_efficiency offline_progress (small); worker_diversity_exponent (small)",
     "age": 4,
     "category": "civilian",
     "prerequisites": ["sailing_rigging"],
-    "bonuses": [],
+    "bonuses": [
+      {
+        "type": "attributeFlat",
+        "destination": "workerDiversityExponent",
+        "value": "0.1"
+      }
+    ],
     "unlocks": [],
     "ignored": []
   },
@@ -2899,11 +2905,17 @@
     "guid": "5a2cda2e-4169-50fd-8536-8a0750b9cccb",
     "key": "telegraph",
     "name": "Telegraph",
-    "description": "offline_efficiency offline_progress (large); offline_cap hours (large)",
+    "description": "offline_efficiency offline_progress (large); offline_cap hours (large); trade_production_exponent (small)",
     "age": 5,
     "category": "civilian",
     "prerequisites": ["industrialization"],
-    "bonuses": [],
+    "bonuses": [
+      {
+        "type": "attributeFlat",
+        "destination": "tradeProductionExponent",
+        "value": "0.1"
+      }
+    ],
     "unlocks": [],
     "ignored": []
   },

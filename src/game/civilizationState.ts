@@ -378,7 +378,10 @@ for (const key of [
   "spread",
   "offlineEfficiency",
   "workerDiversity",
+  "workerDiversityExponent",
   "workerDiversitySpeed",
+  "tradeProductionBase",
+  "tradeProductionExponent",
   "buildingPower",
   ...buildingPowerAttributeDefinitions.map(({ key }) => key),
   ...productionDefinitions.map(({ key }) => `${key}ProductionPerWorker`),
@@ -392,7 +395,12 @@ for (const key of [
       key === "wastedResources"
         ? (state) => state.statistics.wastedResources
         : key === "tradeProductionMultiplier"
-          ? (state) => calculateTradeMultiplier(state.resources.trade)
+          ? (state) =>
+              calculateTradeMultiplier(
+                state.resources.trade,
+                state.getAttributeValue("tradeProductionBase"),
+                state.getAttributeValue("tradeProductionExponent"),
+              )
           : (state) => compoundStatValue(state, key),
     base: () =>
       building?.power ?? ExpNumber.fromNumber(getDerivedAttributeDefault(key)),
@@ -1152,6 +1160,10 @@ export class CivilizationState {
     return this.getAttributeValue("workerDiversitySpeed");
   }
 
+  getWorkerDiversityExponent(): ExpNumber {
+    return this.getAttributeValue("workerDiversityExponent");
+  }
+
   getWorkerDiversityCeiling(
     workers: WorkerAssignments = this.workers,
   ): ExpNumber {
@@ -1167,12 +1179,17 @@ export class CivilizationState {
       ExpNumber.min(minimum, count),
     );
     const logWorkers = minimumWorkers.log10();
+    if (logWorkers <= 0) return ExpNumber.ONE;
     if (!Number.isFinite(logWorkers)) {
       return logWorkers > 0 ? ExpNumber.INFINITY : ExpNumber.ONE;
     }
+    const logarithm = ExpNumber.fromNumber(logWorkers);
+    const exponent = this.getWorkerDiversityExponent();
     return ExpNumber.max(
       ExpNumber.ONE,
-      coefficient.mul(ExpNumber.fromNumber(logWorkers)),
+      coefficient.mul(
+        exponent.eq(ExpNumber.ONE) ? logarithm : logarithm.pow(exponent),
+      ),
     );
   }
 
@@ -4602,10 +4619,14 @@ export class CivilizationState {
 
   /**
    * Get the current trade production multiplier
-   * Formula: 1 + log₁₀(trade + 1)
+   * Formula: `1 + tradeProductionBase × log₁₀(trade + 1)^tradeProductionExponent`
    */
   getTradeMultiplier(): ExpNumber {
-    return calculateTradeMultiplier(this.resources.trade);
+    return calculateTradeMultiplier(
+      this.resources.trade,
+      this.getAttributeValue("tradeProductionBase"),
+      this.getAttributeValue("tradeProductionExponent"),
+    );
   }
 
   /**

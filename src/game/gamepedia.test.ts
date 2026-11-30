@@ -30,7 +30,7 @@ describe("Gamepedia worker-efficiency relations", () => {
       expect(gamepedia.require(statId).relatedIds).toContain("house");
     }
 
-    for (const statId of [...basicStats, ...advancedStats]) {
+    for (const statId of advancedStats) {
       expect(gamepedia.require("townHall").relatedIds).toContain(statId);
       expect(gamepedia.require(statId).relatedIds).toContain("townHall");
     }

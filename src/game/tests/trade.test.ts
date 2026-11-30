@@ -147,6 +147,16 @@ describe("trade multiplier arithmetic", () => {
   it("keeps the zero-trade multiplier at one", () => {
     expect(calculateTradeMultiplier(ExpNumber.ZERO).toNumber()).toBe(1);
   });
+
+  it("keeps a zero trade base neutral for a large exponent", () => {
+    expect(
+      calculateTradeMultiplier(
+        ExpNumber.from("1e400"),
+        ExpNumber.ZERO,
+        ExpNumber.fromNumber(1e308),
+      ).eq(ExpNumber.ONE),
+    ).toBe(true);
+  });
 });
 
 describe("trade route value arithmetic", () => {
