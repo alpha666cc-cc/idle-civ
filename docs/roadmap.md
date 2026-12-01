@@ -140,13 +140,15 @@ active production speed:
 - **Base offline efficiency:** `E_off = 25%–50%` of the active production rate. The
   opening value — and any later progression within that band (upgrades, prestige bonuses)
   — is a Balance-agent decision.
-- **Offline max cap:** credit offline progress for at most **12 hours** of elapsed time,
-  matching the expected overnight pause and preventing multi-day bank-and-skip strategies.
+- **Offline max cap:** the `offlineCap` stat sets the credited time in hours. It starts
+  at **12 hours** and Clockwork Mechanics doubles it; later changes can use the same
+  stat as a bonus target. This retains the overnight default while preventing uncapped
+  multi-day bank-and-skip strategies.
 
 Mechanics when a save is loaded:
 
 1. Compute `elapsed = now − savedAt` (the save model already carries `savedAt`) and clamp
-   it to the 12-hour cap.
+   it to the current `offlineCap` stat.
 2. Credit each resource with `elapsed × computeResourceRate(resource) × E_off`, using the
    same rate formula as the live tick, so citizens keep draining food while the player is
    away. An open Balance question: whether drains should apply at full strength offline or
@@ -285,7 +287,7 @@ The game-length simulation should resolve encounters as they unlock so pacing es
 The length of the first loop is an _emergent property_, not a design parameter. This
 matrix is a **playstyle reference for the Balance agent**, not a plan and not a target.
 It assumes an **active-time-dominant** player who spends only a few minutes per session
-and otherwise lets the game sit (the 12-hour offline cap from the Milestone 3
+and otherwise lets the game sit (the base 12-hour offline cap from the Milestone 3
 `E_off` mechanic is why the idle split works like this).
 
 | Age              | Population window              | Active play per age | Idle/real-wait per age                                   | Night pauses        | Cumulative real-world |
@@ -303,7 +305,8 @@ Reading the matrix:
 - Active time per age grows by **10 minutes after Age 3**, holding total real-world time
   near 7 days. This is the one tuning dial for play pace; everything else follows.
 - The idle columns assume the Milestone 3 **offline efficiency `E_off` (25–50%)** and the
-  **12-hour offline cap** — change `E_off` and the idle column collapses or stretches, and
+  **base 12-hour offline cap** — change `E_off` or the `offlineCap` stat and the idle
+  column collapses or stretches, and
   the total loop length changes accordingly. So `E_off` is the _second_ pacing dial.
 - The population windows here are the **age boundaries from the roadmap's 7-age model**, not
   the per-battle `popMin`/`popMax` windows from `temp/campaign_v2.json` (those are a separate

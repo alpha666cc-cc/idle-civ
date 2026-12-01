@@ -87,7 +87,6 @@ import {
   unitStatTargetLabel,
 } from "./game/units";
 import {
-  MAX_OFFLINE_MS,
   SaveFormatError,
   calculateOfflineGain,
   cappedOfflineMs,
@@ -1219,6 +1218,7 @@ function App() {
           nextState.getProductionRates(),
           elapsedMs,
           nextState.getOfflineEfficiency(),
+          nextState.getOfflineCapMs(),
         )
       : {};
     const hasGains = Object.keys(gains).length > 0;
@@ -1240,12 +1240,16 @@ function App() {
     if (restored) {
       devRunIdRef.current = restored.runId;
       const offlineDetail = hasGains
-        ? `offline ${formatDuration(cappedOfflineMs(elapsedMs))}; gained ${Object.keys(
+        ? `offline ${formatDuration(
+            cappedOfflineMs(elapsedMs, nextState.getOfflineCapMs()),
+          )}; gained ${Object.keys(
             gains,
           )
             .map((key) => `${key} ${fmt(gains[key])}`)
             .join(", ")}`
-        : `offline ${formatDuration(cappedOfflineMs(elapsedMs))}; no offline gain`;
+        : `offline ${formatDuration(
+            cappedOfflineMs(elapsedMs, nextState.getOfflineCapMs()),
+          )}; no offline gain`;
       const loaded = appendDevLogEvent(
         restored,
         buildDevLogEvent(
@@ -1527,7 +1531,10 @@ function App() {
       .join(", ");
     setNotice(
       `Welcome back after ${formatDuration(
-        cappedOfflineMs(pendingLoad.elapsedMs),
+        cappedOfflineMs(
+          pendingLoad.elapsedMs,
+          pendingLoad.state.getOfflineCapMs(),
+        ),
       )} — credited ${credited}.`,
     );
     setPendingLoad(null);
@@ -3263,10 +3270,19 @@ function App() {
             <p className="offline-copy">
               The save from <strong>{pendingLoad.source}</strong> is{" "}
               {formatDuration(pendingLoad.elapsedMs)} old. Settlers kept working
-              for {formatDuration(cappedOfflineMs(pendingLoad.elapsedMs))} at
+              for{" "}
+              {formatDuration(
+                cappedOfflineMs(
+                  pendingLoad.elapsedMs,
+                  pendingLoad.state.getOfflineCapMs(),
+                ),
+              )}{" "}
+              at
               25% of live output
-              {pendingLoad.elapsedMs > MAX_OFFLINE_MS
-                ? " (capped at 12 hours)"
+              {pendingLoad.elapsedMs > pendingLoad.state.getOfflineCapMs()
+                ? ` (capped at ${formatDuration(
+                    pendingLoad.state.getOfflineCapMs(),
+                  )})`
                 : ""}
               . Collect to credit it, or Skip to load the save as it was.
             </p>

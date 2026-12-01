@@ -11,6 +11,7 @@
   "tradeProductionExponent": 1,
   "tradeRoutes": 1,
   "spread": 10,
+  "offlineCap": 12,
   "offlineEfficiency": 0.25,
   "foodProductionPerWorker": 1,
   "woodProductionPerWorker": 1,

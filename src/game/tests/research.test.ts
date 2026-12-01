@@ -42,6 +42,7 @@ const stateWith = (
     townHall: 1,
     people,
   },
+  boughtResearch: string[] = [],
 ): CivilizationState =>
   new CivilizationState(
     {
@@ -63,7 +64,7 @@ const stateWith = (
     false,
     false,
     false,
-    [],
+    boughtResearch,
   );
 
 describe("age progression", () => {
@@ -117,6 +118,22 @@ const buyPrerequisiteClosure = (
 };
 
 describe("research data integrity", () => {
+  it("doubles the offline time cap with Clockwork Mechanics", () => {
+    const state = stateWith(
+      0,
+      [],
+      {},
+      1,
+      [],
+      [],
+      undefined,
+      ["clockwork_mechanics"],
+    );
+
+    expect(state.getAttributeValue("offlineCap").toNumber()).toBe(24);
+    expect(state.getOfflineCapMs()).toBe(24 * 3_600_000);
+  });
+
   it("keeps every age's research exponent finite and positive", () => {
     for (const age of ageDefinitions) {
       expect(Number.isFinite(age.research.exponent), age.key).toBe(true);

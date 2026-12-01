@@ -376,6 +376,7 @@ for (const key of [
   "tradeProductionMultiplier",
   "tradeRoutes",
   "spread",
+  "offlineCap",
   "offlineEfficiency",
   "workerDiversity",
   "workerDiversityExponent",
@@ -1074,6 +1075,18 @@ export class CivilizationState {
   /** Offline efficiency after achievement bonuses, as a fraction of live gain. */
   getOfflineEfficiency(): number {
     return Math.max(0, this.getAttributeValue("offlineEfficiency").toNumber());
+  }
+
+  /** Maximum offline production time, with `offlineCap` expressed in hours. */
+  getOfflineCapMs(): number {
+    const hours = this.getAttributeValue("offlineCap").toNumber();
+    if (!Number.isFinite(hours)) {
+      return hours > 0 ? Number.MAX_SAFE_INTEGER : 0;
+    }
+    return Math.max(
+      0,
+      Math.min(hours, Number.MAX_SAFE_INTEGER / 3_600_000) * 3_600_000,
+    );
   }
 
   /**

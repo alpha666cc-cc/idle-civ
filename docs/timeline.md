@@ -144,8 +144,8 @@
   stable RFC-4122 v5 guid written by `tools/gen/guids.mjs`
   (`src/game/dataIds.ts`). Saves embed a `referencedGuids` snapshot so content
   renames can be migrated instead of silently dropping a player's progress.
-- **Offline progress:** `E_off = 25%` efficiency, capped at 12 hours
-  (`OFFLINE_EFFICIENCY`, `MAX_OFFLINE_MS`); a reload/import shows an
+- **Offline progress:** `E_off = 25%` efficiency, capped by the `offlineCap` stat
+  (base 12 hours; doubled by Clockwork Mechanics); a reload/import shows an
   offline-gain panel; Dev Tools import can skip the gain. Shared contract
   vectors in `tools/simulation/tests/offlineGainVectors.json` are asserted by a
   cross-language test (`tools/simulation/tests/offline_gain_test.py`, run with

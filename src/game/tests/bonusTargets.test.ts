@@ -71,6 +71,7 @@ describe("bonus destination paths", () => {
     expect(isValidBonusDestination("Civilbuildings")).toBe(true);
     expect(isValidBonusDestination("workerDiversity")).toBe(true);
     expect(isValidBonusDestination("workerDiversity.Speed")).toBe(true);
+    expect(isValidBonusDestination("offlineCap")).toBe(true);
     expect(() => parseBonusType("workerDiversity")).toThrow(
       "Unknown bonus type: workerDiversity",
     );

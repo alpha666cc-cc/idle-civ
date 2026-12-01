@@ -459,6 +459,10 @@
     "column": 36,
     "row": 3
   },
+  "rock_blasting": {
+    "column": 37,
+    "row": 2
+  },
   "star_fortresses": {
     "column": 34,
     "row": 2

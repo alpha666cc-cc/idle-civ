@@ -160,6 +160,11 @@
         "type": "attributeMultiplier",
         "destination": "workerDiversity.Speed",
         "value": 2
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "productionBuilding.power",
+        "value": 1.05
       }
     ]
   },
@@ -170,7 +175,7 @@
     "description": "Artillery and exploration. The world grows smaller as empires reach across the sea.",
     "buildingThreshold": 1.5e7,
     "unlocks": [],
-    "research": { "base": "1e27", "factor": 200000, "exponent": 0.5 },
+    "research": { "base": "2e87", "factor": 5, "exponent": 1.1 },
     "bonuses": [
       {
         "type": "attributeMultiplier",

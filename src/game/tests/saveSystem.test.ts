@@ -825,6 +825,18 @@ describe("offline production", () => {
     expect(day.food.toString()).toBe(half.food.toString());
   });
 
+  it("uses a stat-provided offline cap", () => {
+    const doubleCap = MAX_OFFLINE_MS * 2;
+    expect(cappedOfflineMs(doubleCap * 2, doubleCap)).toBe(doubleCap);
+    const gain = calculateOfflineGain(
+      rates,
+      24 * 3_600_000,
+      OFFLINE_EFFICIENCY,
+      doubleCap,
+    );
+    expect(gain.food.toNumber()).toBeCloseTo(10 * 24 * 3600 * 0.25, 6);
+  });
+
   it("scales a huge rate without overflowing", () => {
     const gain = calculateOfflineGain(
       { food: ExpNumber.fromNumber(1e300) },

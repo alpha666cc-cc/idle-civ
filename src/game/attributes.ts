@@ -62,6 +62,7 @@ export type DerivedAttributeKey =
   | "tradeProductionExponent"
   | "tradeRoutes"
   | "spread"
+  | "offlineCap"
   | "offlineEfficiency"
   | "foodProductionPerWorker"
   | "woodProductionPerWorker"

@@ -70,5 +70,11 @@
     "key": "spread",
     "label": "Trade spread",
     "description": "The purchase-side multiplier on the mid price. Lower spread means trade routes buy more goods for the same gold."
+  },
+  {
+    "guid": "8757f8f0-5fb8-5068-9cc6-a8efdd1f8139",
+    "key": "offlineCap",
+    "label": "Offline time cap",
+    "description": "Maximum time credited for offline production, in hours. Starts at 12 hours."
   }
 ]

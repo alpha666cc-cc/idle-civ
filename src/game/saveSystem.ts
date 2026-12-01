@@ -755,16 +755,17 @@ export const remapSaveIds = (
  * Offline production for a gap of `elapsedMs`, from the live per-resource rates.
  * Rates are `ExpNumber` (a resource can produce 1e30/s) and the whole gain stays
  * in `ExpNumber`, so a long absence cannot overflow a double. The gap is capped
- * at `MAX_OFFLINE_MS` (12 h) and paid at `OFFLINE_EFFICIENCY` (25%).
+ * at `maxOfflineMs` (12 h by default) and paid at `efficiency` (25% by default).
  */
 export const calculateOfflineGain = (
   rates: Partial<Record<ResourceKey, ExpNumber>>,
   elapsedMs: number,
   efficiency = OFFLINE_EFFICIENCY,
+  maxOfflineMs = MAX_OFFLINE_MS,
 ): Record<string, ExpNumber> => {
   const gain: Record<string, ExpNumber> = {};
   if (!Number.isFinite(elapsedMs) || elapsedMs <= 0) return gain;
-  const cappedMs = Math.min(elapsedMs, MAX_OFFLINE_MS);
+  const cappedMs = Math.min(elapsedMs, Math.max(0, maxOfflineMs));
   const seconds = ExpNumber.fromNumber(cappedMs / 1000);
   const factor = ExpNumber.fromNumber(efficiency);
 
@@ -777,9 +778,11 @@ export const calculateOfflineGain = (
   return gain;
 };
 
-/** Total offline time a gap represents after the 12-hour cap, in ms. */
-export const cappedOfflineMs = (elapsedMs: number): number =>
-  Math.max(0, Math.min(elapsedMs, MAX_OFFLINE_MS));
+/** Total offline time a gap represents after the active cap, in ms. */
+export const cappedOfflineMs = (
+  elapsedMs: number,
+  maxOfflineMs = MAX_OFFLINE_MS,
+): number => Math.max(0, Math.min(elapsedMs, Math.max(0, maxOfflineMs)));
 const serializeFactor = ([source, value]: ResourceFactor): [string, string] => [
   typeof source === "string" ? source : source.id,
   value.toString(),

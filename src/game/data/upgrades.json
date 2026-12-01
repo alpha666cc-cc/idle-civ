@@ -243,19 +243,19 @@
     "costs": [
       {
         "resource": "food",
-        "base": "1.97355140436919e39758",
+        "base": "5e117",
         "factor": 1,
         "exponent": 0.5
       },
       {
         "resource": "wood",
-        "base": "2.63140187246763e39757",
+        "base": "1e108",
         "factor": 1,
         "exponent": 0.5
       },
       {
         "resource": "metalwork",
-        "base": "1e3",
+        "base": "100e96",
         "factor": 1,
         "exponent": 0.5
       }
@@ -629,19 +629,19 @@
     "costs": [
       {
         "resource": "wood",
-        "base": "2.63140187246763e39757",
+        "base": "500e105",
         "factor": 1,
         "exponent": 0.5
       },
       {
         "resource": "stone",
-        "base": "2.63140187246763e39757",
+        "base": "500e105",
         "factor": 1,
         "exponent": 0.5
       },
       {
         "resource": "metalwork",
-        "base": "1e3",
+        "base": "100e96",
         "factor": 1,
         "exponent": 0.5
       }
@@ -680,19 +680,19 @@
     "costs": [
       {
         "resource": "wood",
-        "base": "3.42492297861471e397539",
+        "base": "500e150",
         "factor": 1,
         "exponent": 0.5
       },
       {
         "resource": "stone",
-        "base": "3.42492297861471e397539",
+        "base": "500e150",
         "factor": 1,
         "exponent": 0.5
       },
       {
         "resource": "metalwork",
-        "base": "1e3",
+        "base": "100e136",
         "factor": 1,
         "exponent": 0.5
       }
@@ -985,13 +985,13 @@
     "costs": [
       {
         "resource": "stone",
-        "base": "2.63140187246763e39757",
+        "base": "500e105",
         "factor": 1,
         "exponent": 0.5
       },
       {
         "resource": "metalwork",
-        "base": "1e3",
+        "base": "100e96",
         "factor": 1,
         "exponent": 0.5
       }
@@ -1030,7 +1030,7 @@
     "costs": [
       {
         "resource": "stone",
-        "base": "3.42492297861471e397539",
+        "base": "500e150",
         "factor": 1,
         "exponent": 0.5
       },
@@ -1353,19 +1353,19 @@
     "costs": [
       {
         "resource": "wood",
-        "base": "2.63140187246763e39757",
+        "base": "10e120",
         "factor": 1,
         "exponent": 0.5
       },
       {
         "resource": "stone",
-        "base": "2.63140187246763e39757",
+        "base": "10e120",
         "factor": 1,
         "exponent": 0.5
       },
       {
         "resource": "metalwork",
-        "base": "1e3",
+        "base": "500e96",
         "factor": 1,
         "exponent": 0.5
       }

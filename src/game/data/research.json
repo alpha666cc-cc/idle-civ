@@ -2372,6 +2372,11 @@
         "type": "attributeMultiplier",
         "destination": "science",
         "value": "2"
+      },
+      {
+        "type": "attributeFlat",
+        "destination": "workerDiversityExponent",
+        "value": "0.5"
       }
     ],
     "unlocks": [],
@@ -2388,13 +2393,13 @@
     "bonuses": [
       {
         "type": "attributeMultiplier",
-        "destination": "allProduction",
-        "value": "2"
+        "destination": "advancedProductionPerWorker",
+        "value": "4"
       },
       {
         "type": "costReductionPercent",
         "destination": "allBuildings.costs.all",
-        "value": "0.5"
+        "value": "0.75"
       }
     ],
     "unlocks": [],
@@ -2412,12 +2417,12 @@
       {
         "type": "attributeMultiplier",
         "destination": "metalwork",
-        "value": "100"
+        "value": "300"
       },
       {
         "type": "costReductionPercent",
         "destination": "allBuildings.costs.all",
-        "value": "0.5"
+        "value": "0.75"
       }
     ],
     "unlocks": [],
@@ -2436,6 +2441,11 @@
         "type": "attributeMultiplier",
         "destination": "allProduction",
         "value": "2"
+      },
+      {
+        "type": "costReductionPercent",
+        "destination": "allBuildings.costs.all",
+        "value": "0.90"
       }
     ],
     "unlocks": [],
@@ -2453,6 +2463,11 @@
       {
         "type": "attributeMultiplier",
         "destination": "gold",
+        "value": "2"
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "Market.capacity",
         "value": "2"
       }
     ],
@@ -2509,19 +2524,24 @@
     "guid": "1b65c06d-a734-598b-90b6-87785ad21c95",
     "key": "clockwork_mechanics",
     "name": "Clockwork Mechanics",
-    "description": "click_power auto_click (small); global_production all (small)",
+    "description": "click_power auto_click (small); global_production all (small); offline_cap ×2",
     "age": 4,
     "category": "civilian",
     "prerequisites": ["scientific_method"],
     "bonuses": [
       {
-        "type": "attributeFlat",
-        "destination": "autoClickRate",
-        "value": "0.5"
+        "type": "attributeMultiplier",
+        "destination": "workerDiversity.Speed",
+        "value": "4"
       },
       {
         "type": "attributeMultiplier",
         "destination": "allProduction",
+        "value": "2"
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "offlineCap",
         "value": "2"
       }
     ],
@@ -2539,8 +2559,13 @@
     "bonuses": [
       {
         "type": "attributeFlat",
-        "destination": "workerDiversityExponent",
-        "value": "0.1"
+        "destination": "tradeProductionExponent",
+        "value": "0.2"
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "University.capacity",
+        "value": "2"
       }
     ],
     "unlocks": [],
@@ -2554,7 +2579,13 @@
     "age": 4,
     "category": "military",
     "prerequisites": ["early_black_powder", "steel_crossbows", "humanism"],
-    "bonuses": [],
+    "bonuses": [
+      {
+        "type": "attributeMultiplier",
+        "destination": "Smithy.capacity",
+        "value": "2"
+      }
+    ],
     "unlocks": ["musketeer"],
     "conversions": [
       {
@@ -2577,7 +2608,12 @@
       {
         "type": "attributeMultiplier",
         "destination": "tag.infantry.hp",
-        "value": "1.25"
+        "value": "2"
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "military",
+        "value": "100"
       }
     ],
     "unlocks": ["pikeman_ren"],
@@ -2651,6 +2687,11 @@
         "type": "attributeMultiplier",
         "destination": "tag.naval.attack",
         "value": "1.25"
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "wood",
+        "value": "200"
       }
     ],
     "unlocks": ["galleon"],
@@ -2712,12 +2753,40 @@
       {
         "type": "attributeMultiplier",
         "destination": "tag.ranged.attack",
-        "value": "1.5"
+        "value": "2"
       },
       {
         "type": "costReductionPercent",
         "destination": "tag.ranged.costs.all",
-        "value": "0.5"
+        "value": "0.9"
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "barracks.capacity",
+        "value": "2"
+      }
+    ],
+    "unlocks": [],
+    "ignored": []
+  },
+  {
+    "guid": "f5476d0a-20cc-5aaf-a94c-c82b68a16f47",
+    "key": "rock_blasting",
+    "name": "Rock Blasting",
+    "description": "production_multiplier stone (large); production_multiplier metalwork (medium)",
+    "age": 4,
+    "category": "civilian",
+    "prerequisites": ["gunpowder_standardization"],
+    "bonuses": [
+      {
+        "type": "attributeMultiplier",
+        "destination": "stone",
+        "value": "250"
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "metalwork",
+        "value": "50"
       }
     ],
     "unlocks": [],
@@ -2739,12 +2808,17 @@
       {
         "type": "attributeMultiplier",
         "destination": "unitAll.hp",
-        "value": "1.25"
+        "value": "1.5"
       },
       {
         "type": "costReductionPercent",
         "destination": "allUnits.costs.all",
-        "value": "0.5"
+        "value": "0.75"
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "military",
+        "value": "100"
       }
     ],
     "unlocks": [],
@@ -3049,6 +3123,11 @@
       {
         "type": "attributeMultiplier",
         "destination": "tag.ranged.attack",
+        "value": "1.5"
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "tag.cavalry.attack",
         "value": "1.5"
       }
     ],
@@ -3462,7 +3541,7 @@
     "description": "special_ability colony_ship (large); global_production all (large)",
     "age": 6,
     "category": "civilian",
-    "prerequisites": ["renewable_energy","rocket_artillery"],
+    "prerequisites": ["renewable_energy", "rocket_artillery"],
     "bonuses": [
       {
         "type": "attributeMultiplier",
@@ -3822,7 +3901,7 @@
     "description": "unlock_unit special_forces (large); unit_stat_boost infantry_hp (large)",
     "age": 6,
     "category": "military",
-    "prerequisites": ["nuclear_propulsion","helicopter_rotor_systems"],
+    "prerequisites": ["nuclear_propulsion", "helicopter_rotor_systems"],
     "bonuses": [
       {
         "type": "attributeMultiplier",

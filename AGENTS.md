@@ -117,6 +117,10 @@ production(gold)` units — a tenth of that when buying, the spread. **Both legs
 4. **Stable IDs, never display names, as identifiers.** IDs are camelCase
    (`lumberYard`, `goldMine`, `townHall`). Saves, achievements, statistics and
    Gamepedia references will all key off them, so renaming an ID is a breaking change.
+   Every GUID in `src/game/data/*.json` must be a deterministic RFC 4122 UUID v5.
+   After adding content, run `node tools/gen/guids.mjs` to generate missing GUIDs;
+   never invent random GUIDs or use another UUID version, and preserve existing GUIDs
+   when renaming content.
 5. **Do not add per-content conditionals to the engine.** No `if (buildingKey === "farm")`
    in new simulation code. Definitions carry data + effects; the engine reads them.
    (A handful of legacy special cases exist — see §9 — do not add more.) New effects
