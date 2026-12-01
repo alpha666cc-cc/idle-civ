@@ -43,11 +43,13 @@ const stateWith = (
     people,
   },
   boughtResearch: string[] = [],
+  peopleCapacity = ExpNumber.ZERO,
 ): CivilizationState =>
   new CivilizationState(
     {
       ...emptyResourceAmounts(),
       science: ExpNumber.fromNumber(science),
+      peopleCapacity,
     },
     emptyWorkerAssignments(),
     builtBuildings,
@@ -637,6 +639,24 @@ describe("research buying", () => {
       factors.some(([source]) => source === first.key),
       `expected ${first.key} among food multipliers`,
     ).toBe(true);
+  });
+
+  it("applies People.capacity research multipliers to maximum population", () => {
+    const state = stateWith(
+      0,
+      [],
+      {},
+      20,
+      [],
+      [],
+      { townHall: 1, people: 20 },
+      ["humanism"],
+      ExpNumber.fromNumber(40),
+    );
+
+    expect(state.getBuildingMax("people").toNumber()).toBe(100);
+    expect(state.maximumPopulation.toNumber()).toBe(100);
+    expect(state.housingCapacity.toNumber()).toBe(100);
   });
 
   it("is idempotent and refuses an unaffordable purchase", () => {

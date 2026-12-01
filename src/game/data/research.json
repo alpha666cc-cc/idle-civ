@@ -2400,6 +2400,11 @@
         "type": "costReductionPercent",
         "destination": "allBuildings.costs.all",
         "value": "0.75"
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "People.capacity",
+        "value": "2.5"
       }
     ],
     "unlocks": [],
@@ -2489,9 +2494,9 @@
         "value": "100"
       },
       {
-        "type": "costReductionPercent",
-        "destination": "allBuildings.costs.all",
-        "value": "0.5"
+        "type": "attributeMultiplier",
+        "destination": "House.capacity",
+        "value": "2"
       }
     ],
     "unlocks": [],
@@ -3023,7 +3028,7 @@
       {
         "type": "attributeMultiplier",
         "destination": "food",
-        "value": "100"
+        "value": "1000"
       },
       {
         "type": "costReductionPercent",

@@ -551,11 +551,11 @@ export class CivilizationState {
   }
 
   get maximumPopulation(): ExpNumber {
-    return capacitySlotCount(this.resources.peopleCapacity);
+    return capacitySlotCount(this.getEffectiveBuildingCapacity("people"));
   }
 
   get housingCapacity(): ExpNumber {
-    return this.resources.peopleCapacity;
+    return this.getEffectiveBuildingCapacity("people");
   }
 
   get assignedWorkers(): number {
@@ -1818,12 +1818,12 @@ export class CivilizationState {
   getBuildingMax(buildingKey: string): ExpNumber {
     const building = buildingDefinitions.find(({ key }) => key === buildingKey);
     if (!building) return ExpNumber.ZERO;
-    const capacity = capacityKey(building.key);
-    // Effective capacity: the stored base amount plus capacity provided by other buildings,
-    // then multiplied by every capacity multiplier in force (§13.7 decision 3).
-    let max = this.resources[capacity];
+    return capacitySlotCount(this.getEffectiveBuildingCapacity(building.key));
+  }
 
-    // Apply capacity multipliers
+  private getEffectiveBuildingCapacity(buildingKey: BuildingKey): ExpNumber {
+    const capacity = capacityKey(buildingKey);
+    let max = this.resources[capacity];
     const bonusesByDest = this.activeBonusesByDestination();
     const capacityBonuses = bonusesByDest.get(capacity) ?? [];
     for (const [, bonus] of capacityBonuses) {
@@ -1831,7 +1831,7 @@ export class CivilizationState {
         max = max.mul(bonus.value);
       }
     }
-    return capacitySlotCount(max);
+    return max;
   }
 
   /** Shared production/stat recap; the base remains distinct from bonus additions. */

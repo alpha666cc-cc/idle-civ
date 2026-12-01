@@ -149,7 +149,7 @@
       {
         "type": "costReductionFactor",
         "destination": "allBuildings.costs.gold.factor",
-        "value": 1.07
+        "value": 1.085
       },
       {
         "type": "attributeMultiplier",
@@ -175,7 +175,7 @@
     "description": "Artillery and exploration. The world grows smaller as empires reach across the sea.",
     "buildingThreshold": 1.5e7,
     "unlocks": [],
-    "research": { "base": "2e87", "factor": 5, "exponent": 1.1 },
+    "research": { "base": "2e87", "factor": 5, "exponent": 1.05 },
     "bonuses": [
       {
         "type": "attributeMultiplier",

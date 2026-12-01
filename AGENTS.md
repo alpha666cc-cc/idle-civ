@@ -364,7 +364,8 @@ id lists `boughtUpgrades`, `defeatedEncounters`, `enteredAges`, `earnedAchieveme
 and `statistics` (`src/game/statistics.ts`).
 
 Getters: `population` (= `resources.population`), `maximumPopulation` /
-`housingCapacity` (= `peopleCapacity`), `assignedWorkers`, `availableWorkers`.
+`housingCapacity` (= effective `peopleCapacity`, including attribute multipliers),
+`assignedWorkers`, `availableWorkers`.
 
 | Method                                              | Behaviour                                                                                                                                                                                                 |
 | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
