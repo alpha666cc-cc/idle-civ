@@ -190,8 +190,25 @@ describe("unit counts stay whole numbers", () => {
     }
   });
 
+  it("finds paid unit MAX beyond one million when resources cover it", () => {
+    const count = 1_000_001;
+    const costs = richState().getUnitCost("warrior", count);
+    const resources = emptyResourceAmounts();
+    for (const { resource, base } of costs) {
+      resources[resource] = base;
+    }
+    const paidState = new CivilizationState(
+      resources,
+      emptyWorkerAssignments(),
+      { townHall: 1 },
+      emptyResourceFactors(),
+    );
+
+    expect(paidState.getMaxAffordableUnits("warrior", true)).toBe(count);
+  });
+
   /** Same settlement, but recruiting is free — lets a test reach a large count. */
-  const freeRecruitState = (): CivilizationState =>
+  const freeRecruitState = (enteredAges: string[] = []): CivilizationState =>
     new CivilizationState(
       {
         ...emptyResourceAmounts(),
@@ -205,7 +222,7 @@ describe("unit counts stay whole numbers", () => {
       0,
       [],
       [],
-      [],
+      enteredAges,
       [],
       emptyStatistics(),
       {},
@@ -215,6 +232,33 @@ describe("unit counts stay whole numbers", () => {
       false,
       [],
     );
+
+  it("scales free-unit MAX by the current age starting at age 3", () => {
+    expect(freeRecruitState().getMaxAffordableUnits("warrior", true)).toBe(
+      1_000_000,
+    );
+    expect(
+      freeRecruitState(["age0", "age1", "age2"]).getMaxAffordableUnits(
+        "warrior",
+        true,
+      ),
+    ).toBe(10_000_000);
+    expect(
+      freeRecruitState(["age0", "age1", "age2", "age3"]).getMaxAffordableUnits(
+        "warrior",
+        true,
+      ),
+    ).toBe(100_000_000);
+  });
+
+  it("does not apply the MAX probe cap to an explicit free-unit quantity", () => {
+    const state = freeRecruitState();
+    expect(state.getMaxAffordableUnits("warrior", false)).toBe(
+      Number.MAX_SAFE_INTEGER,
+    );
+    expect(state.buyUnit("warrior", 5_000_000).getUnitCount("warrior").toNumber())
+      .toBe(5_000_000);
+  });
 
   it("snaps the accumulated count back onto the integer lattice", () => {
     // `ExpNumber.add` drifts: adding one recruit to 1219 is evaluated as

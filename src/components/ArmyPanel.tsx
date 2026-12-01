@@ -292,7 +292,10 @@ export default function ArmyPanel({
           </p>
         )}
         {roster.map((unit) => {
-          const maxAffordable = gameState.getMaxAffordableUnits(unit.key);
+          const maxAffordable = gameState.getMaxAffordableUnits(
+            unit.key,
+            multiplier === "Max",
+          );
           const wanted = purchaseQuantity(multiplier, maxAffordable);
           const cost = gameState.getUnitCost(unit.key, wanted);
           const reason = gameState.getUnitFailureReason(unit.key, wanted);

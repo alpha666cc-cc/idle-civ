@@ -3154,11 +3154,24 @@ export class CivilizationState {
   }
 
   /** Buy-MAX for units (no capacity cap): the shared O(log n) probe. */
-  getMaxAffordableUnits(unitId: string): number {
+  getMaxAffordableUnits(unitId: string, isMaxPurchase = true): number {
     if (!this.isUnitAvailable(unitId)) return 0;
+    if (this.freeUnits && !isMaxPurchase) return Number.MAX_SAFE_INTEGER;
+
+    const currentAge = this.getCurrentAge();
+    const currentAgeIndex = currentAge
+      ? ageDefinitions.findIndex(({ key }) => key === currentAge.key)
+      : -1;
+    const purchaseLimit =
+      this.freeUnits && isMaxPurchase && currentAgeIndex >= 3
+        ? maximumUnitPurchase * 10 ** (currentAgeIndex - 2)
+        : this.freeUnits
+          ? maximumUnitPurchase
+          : Number.MAX_SAFE_INTEGER;
+
     return maxAffordableCount(
       (n) => this.hasResourcesForUnit(unitId, n),
-      maximumUnitPurchase,
+      purchaseLimit,
     );
   }
 

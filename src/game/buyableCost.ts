@@ -9,7 +9,7 @@ export type CostParameters = {
   readonly reductions: CostReductions;
 };
 
-const maximumUnitPurchase = 1_000_000;
+const maximumCount = Number.MAX_SAFE_INTEGER;
 const flatClampWindow = 256;
 
 const linearSlope = (unitBase: ExpNumber, unitFactor: ExpNumber): ExpNumber =>
@@ -47,12 +47,12 @@ const crossoverToExponentCurve = (
   let high = 1;
   // The marginal curve crosses the linear floor once; bracket it before
   // binary-searching rather than rescanning the prefix for every price probe.
-  while (high < maximumUnitPurchase && staysOnLinearFloor(high)) {
+  while (high < maximumCount && staysOnLinearFloor(high)) {
     low = high;
-    high = Math.min(high * 2, maximumUnitPurchase);
+    high = Math.min(high * 2, maximumCount);
   }
-  if (high === maximumUnitPurchase && staysOnLinearFloor(high)) {
-    return maximumUnitPurchase - 1;
+  if (high === maximumCount && staysOnLinearFloor(high)) {
+    return maximumCount;
   }
 
   while (low + 1 < high) {

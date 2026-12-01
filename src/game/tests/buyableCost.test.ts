@@ -14,12 +14,12 @@ const findLinearCrossoverByScan = (
     factor ** (count ** exponent - 1);
   const linear = (count: number): number =>
     1 + (factor * (count - 1)) / 25;
+  const staysOnLinearFloor = (count: number): boolean =>
+    curve(count) - curve(count - 1) <= linear(count);
   let count = 1;
-  while (
-    count < maximumUnitPurchase &&
-    curve(count) - curve(count - 1) <= linear(count)
-  ) {
-    count += 1;
+  while (count < maximumUnitPurchase && staysOnLinearFloor(count)) count += 1;
+  if (count === maximumUnitPurchase && staysOnLinearFloor(count)) {
+    return Number.MAX_SAFE_INTEGER;
   }
   return count - 1;
 };
@@ -74,8 +74,11 @@ describe("buyable cost curve crossover", () => {
       const unitBase = ExpNumber.fromNumber(100);
       const unitFactor = ExpNumber.fromNumber(factor);
       const crossover = findLinearCrossoverByScan(factor, exponent);
-      const owned = Math.max(0, crossover - 1);
-      const count = Math.min(2, maximumUnitPurchase - owned);
+      const owned =
+        crossover === Number.MAX_SAFE_INTEGER
+          ? maximumUnitPurchase - 1
+          : Math.max(0, crossover - 1);
+      const count = 2;
       const cost: BuildingCost = {
         resource: "food",
         base: unitBase,
@@ -109,6 +112,41 @@ describe("buyable cost curve crossover", () => {
       ).toBe(true);
     },
   );
+
+  it("keeps the linear floor beyond one million when the curve stays below it", () => {
+    const unitBase = ExpNumber.fromNumber(100);
+    const unitFactor = ExpNumber.fromNumber(1.01);
+    const count = 1_000_001;
+    const cost: BuildingCost = {
+      resource: "food",
+      base: unitBase,
+      factor: 1.01,
+      exponent: 0.5,
+    };
+    const parameters: CostParameters = {
+      cost,
+      unitBase,
+      unitFactor,
+      reductions,
+    };
+    const slope = unitBase.mul(unitFactor).div(ExpNumber.fromNumber(25));
+    const expected = unitBase
+      .mul(ExpNumber.fromNumber(count))
+      .add(
+        slope.mul(
+          ExpNumber.fromNumber((count * (count - 1)) / 2),
+        ),
+      )
+      .ceil();
+
+    const actual = calculateCostSeries(
+      [parameters],
+      ExpNumber.ZERO,
+      count,
+    )[0].base;
+
+    expect(actual.div(expected).toNumber()).toBeCloseTo(1, 12);
+  });
 
   it("prices counts above the JavaScript safe-integer range", () => {
     const unitBase = ExpNumber.fromNumber(10);
