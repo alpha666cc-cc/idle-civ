@@ -674,6 +674,13 @@ describe("battle orders", () => {
       order: orders[stack.unitId],
     }));
 
+  it("loads encounter enemy targeting orders", () => {
+    const enemy = state.getEnemyStacks("age4_1_pavia");
+    expect(enemy.find(({ unitId }) => unitId === "cannon")?.order).toBe(
+      "focus_counter",
+    );
+  });
+
   /** A two-stack fight where the order can visibly change who is shot at. */
   const focusedBattle = (orders: Partial<Record<string, BattleOrder>>) =>
     simulateBattle(

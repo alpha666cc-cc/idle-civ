@@ -39,7 +39,7 @@ const isTargetingCapabilityId = (
 ): id is TargetingCapabilityId =>
   id === "target_domain" || id === "tag_focus";
 
-const isOrderId = (id: string): id is OrderId =>
+export const isOrderId = (id: string): id is OrderId =>
   id === "focus_weak" ||
   id === "focus_strong" ||
   id === "focus_counter" ||

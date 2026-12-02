@@ -3,6 +3,8 @@ import { parseBonus, type Bonus, isValidBonusDestination } from "./bonus";
 import { GameObject } from "./gameObject";
 import { findUnitDefinition } from "./units";
 import { type FormationId } from "./formations";
+import { isOrderId } from "./orders";
+import { type BattleOrder } from "./battle";
 
 /** One enemy stack: how many of a unit stand against the player. */
 export type EnemyStack = {
@@ -12,6 +14,8 @@ export type EnemyStack = {
   readonly label?: string;
   /** Formation for this unit type (Age 2+). Defaults to standard if not set. */
   readonly formation?: FormationId;
+  /** Targeting order for this enemy stack. Defaults to focus_weak. */
+  readonly order?: BattleOrder;
 };
 
 /**
@@ -77,6 +81,8 @@ type EncounterData = {
     count: number;
     label?: string;
     formation?: FormationId;
+    order?: BattleOrder;
+    orders?: BattleOrder;
   }[];
   enemyBoosts?: { type: string; destination: string; value: number }[];
   bonuses: { type: string; destination: string; value: number }[];
@@ -103,12 +109,21 @@ const toEncounterDefinition = (data: EncounterData): EncounterDefinition =>
     data.age,
     data.year,
     data.isBoss,
-    data.enemyArmy.map(({ unitId, count, label, formation }) => ({
-      unitId,
-      count,
-      label,
-      formation,
-    })),
+    data.enemyArmy.map(({ unitId, count, label, formation, order, orders }) => {
+      const rawOrder = order ?? orders ?? "focus_weak";
+      if (!isOrderId(rawOrder)) {
+        throw new Error(
+          `Unknown enemy battle order "${rawOrder}" on ${data.key}/${unitId}`,
+        );
+      }
+      return {
+        unitId,
+        count,
+        label,
+        formation,
+        order: rawOrder,
+      };
+    }),
     (data.enemyBoosts ?? []).map(toBonus),
     data.bonuses.map(toBonus),
     data.unlocks,

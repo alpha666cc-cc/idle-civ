@@ -3646,7 +3646,7 @@ export class CivilizationState {
     ];
     const boosts = [...researchBonusesForIds(researchIds)];
     const stacks: ArmyStack[] = [];
-    for (const { unitId, count, formation } of encounter.enemyArmy) {
+    for (const { unitId, count, formation, order } of encounter.enemyArmy) {
       const unit = findUnitDefinition(unitId);
       if (!unit) continue;
       const stats = this.unitStatsFromFactors(
@@ -3658,6 +3658,7 @@ export class CivilizationState {
         count: ExpNumber.fromNumber(count),
         stats,
         formation,
+        order,
       });
     }
     return stacks;

@@ -751,25 +751,25 @@
     "enemyArmy": [
       {
         "unitId": "knight",
-        "count": 6e8,
+        "count": 4e8,
         "label": "Imperial cavalry",
         "formation": "rush"
       },
       {
         "unitId": "cuirassier",
-        "count": 2e8,
+        "count": 1e8,
         "label": "Armoured horse",
         "formation": "rush"
       },
       {
         "unitId": "musketeer",
-        "count": 6e8,
+        "count": 4e8,
         "label": "Arquebusiers",
         "formation": "backline"
       },
       {
         "unitId": "pikeman_ren",
-        "count": 3e8,
+        "count": 2e8,
         "label": "Pike blocks",
         "formation": "pike_square"
       },
@@ -777,17 +777,18 @@
         "unitId": "cannon",
         "count": 1e8,
         "label": "Field guns",
-        "formation": "backline"
+        "formation": "backline",
+        "order": "focus_counter"
       },
       {
         "unitId": "dragoon_ren",
-        "count": 2e8,
+        "count": 1e8,
         "label": "Mounted shot",
         "formation": "rush"
       },
       {
         "unitId": "galleon",
-        "count": 8e7,
+        "count": 4e7,
         "label": "River transports",
         "formation": "backline"
       }
@@ -818,43 +819,43 @@
     "enemyArmy": [
       {
         "unitId": "war_galley_iron",
-        "count": 1.1e6,
+        "count": 2.024e8,
         "label": "Oared galleys",
         "formation": "frontline"
       },
       {
         "unitId": "privateer",
-        "count": 900000,
+        "count": 1.656e8,
         "label": "Fast raiders",
         "formation": "rush"
       },
       {
         "unitId": "galleon",
-        "count": 1.1e6,
+        "count": 2.024e8,
         "label": "Gun galleons",
         "formation": "backline"
       },
       {
         "unitId": "frigate_sail",
-        "count": 800000,
+        "count": 1.472e8,
         "label": "Sailing frigates",
         "formation": "skirmish"
       },
       {
         "unitId": "caravel",
-        "count": 600000,
+        "count": 1.104e8,
         "label": "Caravels",
         "formation": "rush"
       },
       {
         "unitId": "longship",
-        "count": 500000,
+        "count": 9.2e7,
         "label": "Oared escorts",
         "formation": "frontline"
       },
       {
         "unitId": "cannon",
-        "count": 400000,
+        "count": 7.36e7,
         "label": "Coastal batteries",
         "formation": "backline"
       }

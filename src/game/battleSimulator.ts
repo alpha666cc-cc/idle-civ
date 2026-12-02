@@ -893,8 +893,17 @@ export const solveMinimumArmy = (
   // seed, so it can never make the answer dearer than it already was.
   const seeds: SimulatorArmy[] = [];
   const two = ExpNumber.fromNumber(2);
+  const enemyDomains = encounter.enemyArmy
+    .map(({ unitId }) => findUnitDefinition(unitId)?.domain)
+    .filter((domain) => domain !== undefined);
   for (const [unitIndex, unit] of candidates.entries()) {
-    if (!findUnitDefinition(unit.key)) continue;
+    const definition = findUnitDefinition(unit.key);
+    if (!definition) continue;
+    if (
+      enemyDomains.some((domain) => !definition.canHit.includes(domain))
+    ) {
+      continue;
+    }
     const maximumSoloCount = countCeiling?.get(unit.key) ?? maximumProbe;
     if (maximumSoloCount.lt(ExpNumber.ONE)) continue;
     searchStage =
@@ -1051,6 +1060,7 @@ export const solveMinimumArmy = (
             let found = false;
             while (add.lte(maximumAddition)) {
               const trial = withCount(base, other, currentOtherCount.add(add));
+              if (!compositionCost(trial, context).lt(currentCost)) break;
               if (wins(trial)) {
                 found = true;
                 break;

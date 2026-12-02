@@ -125,6 +125,37 @@ describe("battle simulator current army", () => {
     expect(result?.orders.size).toBeGreaterThanOrEqual(0);
   });
 
+  it("skips solo recruit searches that cannot hit every enemy domain", () => {
+    const galleon = findUnitDefinition("galleon");
+    if (!galleon) throw new Error("The galleon definition is missing.");
+    let incompatibleSoloProbes = 0;
+    const wins = (total: SimulatorTotalArmy) => {
+      const warriorCount = total.get("warrior") ?? ExpNumber.ZERO;
+      const galleonCount = total.get("galleon") ?? ExpNumber.ZERO;
+      if (warriorCount.gt(ExpNumber.ZERO) && galleonCount.isZero) {
+        incompatibleSoloProbes += 1;
+      }
+      return galleonCount.gte(ExpNumber.ONE);
+    };
+
+    const result = solveMinimumArmy(
+      "age4_2_lepanto",
+      [warrior, galleon],
+      {
+        ...context(),
+        wins,
+        winsWithFormations: wins,
+        winsWithFormationsAndOrders: wins,
+      },
+      true,
+    );
+
+    expect(warrior.canHit).not.toContain("naval");
+    expect(galleon.canHit).toContain("naval");
+    expect(incompatibleSoloProbes).toBe(0);
+    expect(result?.composition.get("galleon")?.toNumber()).toBe(1);
+  });
+
   it("passes only new unit types to the research cost evaluator", () => {
     const owned = new Map([["warrior", ExpNumber.fromNumber(4)]]);
     const result = solveMinimumArmy(
