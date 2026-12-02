@@ -61,9 +61,45 @@ export type CostParameterTarget = {
 
 /** Group targets for cost reductions */
 export type BuildingCostGroup =
+  | "productionBuildings" // basic and advanced production buildings
   | "basicProductionBuildings" // farm, lumberYard, quarry, goldMine
   | "advancedProductionBuildings" // barracks, university, smithy, market
   | "civilBuildings"; // house and townHall
+
+const basicProductionBuildingKeys: readonly BuildingKey[] = [
+  "farm",
+  "lumberYard",
+  "quarry",
+  "goldMine",
+];
+const advancedProductionBuildingKeys: readonly BuildingKey[] = [
+  "barracks",
+  "university",
+  "smithy",
+  "market",
+];
+
+const buildingGroupMembers: Record<
+  BuildingCostGroup,
+  readonly BuildingKey[]
+> = {
+  productionBuildings: [
+    ...basicProductionBuildingKeys,
+    ...advancedProductionBuildingKeys,
+  ],
+  basicProductionBuildings: basicProductionBuildingKeys,
+  advancedProductionBuildings: advancedProductionBuildingKeys,
+  civilBuildings: ["house", "townHall"],
+};
+
+export const isBuildingCostGroup = (
+  group: string,
+): group is BuildingCostGroup =>
+  Object.prototype.hasOwnProperty.call(buildingGroupMembers, group);
+
+export const buildingKeysForCostGroup = (
+  group: BuildingCostGroup,
+): readonly BuildingKey[] => buildingGroupMembers[group];
 
 export type Bonus = {
   readonly type: BonusType;
@@ -146,6 +182,8 @@ const canonicalId = (value: string): string => {
     allbuildings: "allBuildings",
     allunits: "allUnits",
     civilbuildings: "civilBuildings",
+    productionbuildings: "productionBuildings",
+    basicproductionbuilding: "basicProductionBuildings",
     basicproductionbuildings: "basicProductionBuildings",
     advancedproductionbuildings: "advancedProductionBuildings",
     basicproduction: "basicProduction",
@@ -203,6 +241,7 @@ export const parseCostParameterTarget = (
     "all",
     "allBuildings",
     "allUnits",
+    "productionBuildings",
     "civilBuildings",
     "basicProductionBuildings",
     "advancedProductionBuildings",
@@ -238,15 +277,12 @@ export const costTargetMatchesBuyable = (
       return buildingDefinitions.some(({ key }) => key === buyableId);
     case "allUnits":
       return findUnitDefinition(buyableId) !== undefined;
+    case "productionBuildings":
     case "civilBuildings":
-      return buyableId === "house" || buyableId === "townHall";
     case "basicProductionBuildings":
-      return ["farm", "lumberYard", "quarry", "goldMine"].includes(
-        buyableId,
-      );
     case "advancedProductionBuildings":
-      return ["barracks", "university", "smithy", "market"].includes(
-        buyableId,
+      return buildingKeysForCostGroup(target.buyable).some(
+        (key) => key === buyableId,
       );
     default:
       if (target.buyable.startsWith("tag.")) {
@@ -284,6 +320,7 @@ export const normalizeBonusDestination = (destination: string): string => {
   if (power) {
     const owner = canonicalBuyable(power[1]);
     if (owner.toLowerCase() === "productionbuilding") return "buildingPower";
+    if (isBuildingCostGroup(owner)) return `${owner}.power`;
     const buildingPower = `${owner}Power`;
     if (findAttributeDefinition(buildingPower)) return buildingPower;
   }
@@ -291,6 +328,7 @@ export const normalizeBonusDestination = (destination: string): string => {
   const capacity = /^([^.]+)\.capacity$/i.exec(destination);
   if (capacity) {
     const owner = canonicalBuyable(capacity[1]);
+    if (isBuildingCostGroup(owner)) return `${owner}.capacity`;
     const capacityKey = `${owner}Capacity`;
     if (findAttributeDefinition(capacityKey)) return capacityKey;
   }
@@ -321,9 +359,37 @@ export const normalizeBonusDestination = (destination: string): string => {
   return canonicalId(destination);
 };
 
+/** Expands group aliases to the concrete capacity or power attributes they select. */
+export const expandBuildingAttributeDestination = (
+  destination: string,
+): string[] => {
+  const normalized = normalizeBonusDestination(destination);
+  const match = /^([^.]+)\.(capacity|power)$/i.exec(normalized);
+  if (!match) return [normalized];
+
+  const owner = canonicalBuyable(match[1]);
+  if (!isBuildingCostGroup(owner)) return [normalized];
+
+  return buildingGroupMembers[owner].map((buildingKey) =>
+    match[2].toLowerCase() === "capacity"
+      ? `${buildingKey}Capacity`
+      : `${buildingKey}Power`,
+  );
+};
+
 export const isValidBonusDestination = (destination: string): boolean => {
   const normalized = normalizeBonusDestination(destination);
   if (parseCostParameterTarget(normalized)) return true;
+
+  const buildingAttributeGroup = /^([^.]+)\.(capacity|power)$/i.exec(
+    normalized,
+  );
+  if (
+    buildingAttributeGroup &&
+    isBuildingCostGroup(buildingAttributeGroup[1])
+  ) {
+    return true;
+  }
 
   // Group targets for production
   if (

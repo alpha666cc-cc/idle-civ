@@ -21,7 +21,13 @@ import {
   productionDefinitions,
   type AttributeDefinition,
 } from "./attributes";
-import { normalizeBonusDestination, parseCostParameterTarget } from "./bonus";
+import {
+  buildingKeysForCostGroup,
+  expandBuildingAttributeDestination,
+  isBuildingCostGroup,
+  normalizeBonusDestination,
+  parseCostParameterTarget,
+} from "./bonus";
 import { formationDefinitions } from "./formations";
 import { orderDefinitions } from "./orders";
 
@@ -75,6 +81,14 @@ const bonusDestinationRelatedIds = (destination: string): string[] => {
   const normalized = normalizeBonusDestination(destination);
   const target = parseCostParameterTarget(normalized);
   if (!target) {
+    const expandedAttributes =
+      expandBuildingAttributeDestination(normalized);
+    if (
+      expandedAttributes.length > 1 ||
+      expandedAttributes[0] !== normalized
+    ) {
+      return expandedAttributes;
+    }
     if (normalized === "allProductionPerWorker") {
       return productionDefinitions.map(({ key }) => `${key}ProductionPerWorker`);
     }
@@ -96,14 +110,12 @@ const bonusDestinationRelatedIds = (destination: string): string[] => {
         .filter((unit) => unitMatchesStatTarget(unit, unitStatTarget))
         .map(({ key }) => key);
     }
-    if (normalized === "civilBuildings") return ["house", "townHall"];
+    if (isBuildingCostGroup(normalized)) {
+      return [...buildingKeysForCostGroup(normalized)];
+    }
     if (normalized === "allBuildings")
       return buildingDefinitions.map(({ key }) => key);
     if (normalized === "allUnits") return unitDefinitions.map(({ key }) => key);
-    if (normalized === "basicProductionBuildings")
-      return ["farm", "lumberYard", "quarry", "goldMine"];
-    if (normalized === "advancedProductionBuildings")
-      return ["barracks", "university", "smithy", "market"];
     return [normalized.split(".")[0]];
   }
 
@@ -119,28 +131,24 @@ const bonusDestinationRelatedIds = (destination: string): string[] => {
         ? buildingDefinitions.map(({ key }) => key)
         : target.buyable === "allUnits"
           ? unitDefinitions.map(({ key }) => key)
-          : target.buyable === "civilBuildings"
-            ? ["house", "townHall"]
-            : target.buyable === "basicProductionBuildings"
-              ? ["farm", "lumberYard", "quarry", "goldMine"]
-              : target.buyable === "advancedProductionBuildings"
-                ? ["barracks", "university", "smithy", "market"]
-                : target.buyable === "research"
-                  ? researchDefinitions.map(({ key }) => key)
-                  : target.buyable.startsWith("tag.")
-                    ? unitDefinitions
-                        .filter(({ tags }) =>
-                          tags.includes(target.buyable.slice("tag.".length)),
-                        )
-                        .map(({ key }) => key)
-                    : target.buyable.startsWith("domain.")
-                      ? unitDefinitions
-                          .filter(
-                            ({ domain }) =>
-                              domain === target.buyable.slice("domain.".length),
-                          )
-                          .map(({ key }) => key)
-                      : [target.buyable];
+          : isBuildingCostGroup(target.buyable)
+            ? [...buildingKeysForCostGroup(target.buyable)]
+            : target.buyable === "research"
+              ? researchDefinitions.map(({ key }) => key)
+              : target.buyable.startsWith("tag.")
+                ? unitDefinitions
+                    .filter(({ tags }) =>
+                      tags.includes(target.buyable.slice("tag.".length)),
+                    )
+                    .map(({ key }) => key)
+                : target.buyable.startsWith("domain.")
+                  ? unitDefinitions
+                      .filter(
+                        ({ domain }) =>
+                          domain === target.buyable.slice("domain.".length),
+                      )
+                      .map(({ key }) => key)
+                  : [target.buyable];
   return [...owners, ...(target.resource === "all" ? [] : [target.resource])];
 };
 

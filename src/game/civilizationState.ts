@@ -54,6 +54,7 @@ import {
 import {
   costTargetMatchesBuyable,
   collectCostReductions,
+  expandBuildingAttributeDestination,
   parseBonus,
   parseCostParameterTarget,
   type Bonus,
@@ -2988,11 +2989,18 @@ export class CivilizationState {
     const bonuses = this.activeBonuses(includeBuilding);
     const byDestination = new Map<string, [sourceId: string, bonus: Bonus][]>();
     for (const [sourceId, bonus] of bonuses) {
-      const dest = String(bonus.destination);
-      if (!byDestination.has(dest)) {
-        byDestination.set(dest, []);
+      const destinations = expandBuildingAttributeDestination(
+        String(bonus.destination),
+      );
+      for (const dest of destinations) {
+        if (!byDestination.has(dest)) {
+          byDestination.set(dest, []);
+        }
+        byDestination.get(dest)!.push([
+          sourceId,
+          dest === bonus.destination ? bonus : { ...bonus, destination: dest },
+        ]);
       }
-      byDestination.get(dest)!.push([sourceId, bonus]);
     }
     return byDestination;
   }

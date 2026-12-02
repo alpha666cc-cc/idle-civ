@@ -1122,10 +1122,16 @@ Cost targets are dot-separated, case-insensitive paths normalized to stable IDs:
 `Market.costs.all` selects all market cost rows, `Farm.costs.wood` selects only the
 farm's wood row, `allunits.costs.wood.factor` selects the wood growth factor on every
 unit, and `all.costs.all.exponent` selects every buyable cost exponent. A field suffix (`base`, `factor` or `exponent`) is required when `attributeFlat` targets a
-cost path. `Civilbuildings` selects `house` and `townHall`;
+cost path. `productionBuildings.costs.all` selects costs for the basic and
+advanced production buildings. `Civilbuildings` selects `house` and `townHall`;
 `Market.power` selects `marketPower`; `Wood.worker` and
 `Wood.worker.efficiency` select `woodProductionPerWorker`; `productionBuilding.power`
-selects the shared `buildingPower` multiplier.
+selects the shared `buildingPower` multiplier. Group `.capacity` and `.power` paths expand to each member's existing attribute:
+`ProductionBuildings` covers basic and advanced production buildings,
+`civilBuildings` covers `house` and `townHall`, and
+`basicProductionBuilding` (also `basicProductionBuildings`) /
+`advancedProductionBuildings` select their respective groups. These paths are
+aliases only; each expanded target keeps its existing behavior.
 
 Keep the path namespaces distinct: `.power` selects a building-power attribute.
 `factor` and `exponent` are cost fields only when scoped beneath

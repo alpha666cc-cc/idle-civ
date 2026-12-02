@@ -751,43 +751,43 @@
     "enemyArmy": [
       {
         "unitId": "knight",
-        "count": 480000,
+        "count": 6e8,
         "label": "Imperial cavalry",
         "formation": "rush"
       },
       {
         "unitId": "cuirassier",
-        "count": 360000,
+        "count": 2e8,
         "label": "Armoured horse",
         "formation": "rush"
       },
       {
         "unitId": "musketeer",
-        "count": 440000,
+        "count": 6e8,
         "label": "Arquebusiers",
         "formation": "backline"
       },
       {
         "unitId": "pikeman_ren",
-        "count": 480000,
+        "count": 3e8,
         "label": "Pike blocks",
         "formation": "pike_square"
       },
       {
         "unitId": "cannon",
-        "count": 240000,
+        "count": 1e8,
         "label": "Field guns",
         "formation": "backline"
       },
       {
         "unitId": "dragoon_ren",
-        "count": 280000,
+        "count": 2e8,
         "label": "Mounted shot",
         "formation": "rush"
       },
       {
         "unitId": "galleon",
-        "count": 120000,
+        "count": 8e7,
         "label": "River transports",
         "formation": "backline"
       }
@@ -795,8 +795,13 @@
     "bonuses": [
       {
         "type": "attributeMultiplier",
-        "destination": "military",
-        "value": 1.05
+        "destination": "advancedProductionBuildings.capacity",
+        "value": 1.25
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "allProduction",
+        "value": 1000
       }
     ],
     "unlocks": []
@@ -856,9 +861,14 @@
     ],
     "bonuses": [
       {
-        "type": "attributeMultiplier",
-        "destination": "military",
-        "value": 1.05
+        "type": "costReductionFactor",
+        "destination": "allBuildings.costs.all.factor",
+        "value": 0.87
+      },
+      {
+        "type": "costReductionFactor",
+        "destination": "TownHall.costs.all.factor",
+        "value": 1.15
       }
     ],
     "unlocks": []
@@ -924,19 +934,14 @@
     ],
     "bonuses": [
       {
-        "type": "attributeMultiplier",
-        "destination": "military",
-        "value": 1.1
+        "type": "costReductionFactor",
+        "destination": "allBuildings.costs.all.factor",
+        "value": 0.87
       },
       {
-        "type": "attributeMultiplier",
-        "destination": "unitAll.hp",
-        "value": 1.05
-      },
-      {
-        "type": "attributeMultiplier",
-        "destination": "unitAll.attack",
-        "value": 1.05
+        "type": "costReductionFactor",
+        "destination": "TownHall.costs.all.factor",
+        "value": 1.14
       }
     ],
     "unlocks": []

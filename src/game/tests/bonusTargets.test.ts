@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   costTargetMatchesBuyable,
+  expandBuildingAttributeDestination,
   isValidBonusDestination,
   normalizeBonusDestination,
   parseBonus,
@@ -8,7 +9,10 @@ import {
   parseBonusType,
 } from "../bonus";
 import { buildingDefinitions } from "../buildings";
+import { CivilizationState } from "../civilizationState";
 import { attributeDefinitions, type AttributeKey } from "../attributes";
+import { encounterDefinitions } from "../encounters";
+import { gamepedia } from "../gamepedia";
 
 describe("bonus destination paths", () => {
   it("normalizes the requested target families to stable ids", () => {
@@ -67,6 +71,139 @@ describe("bonus destination paths", () => {
     ).toBe("buildingPower");
   });
 
+  it("normalizes and validates building-group capacity and power paths", () => {
+    const aliases = [
+      ["ProductionBuildings", "productionBuildings"],
+      ["civilBuildings", "civilBuildings"],
+      ["basicProductionBuilding", "basicProductionBuildings"],
+      ["basicProductionBuildings", "basicProductionBuildings"],
+      ["advancedProductionBuildings", "advancedProductionBuildings"],
+    ] as const;
+
+    for (const [alias, group] of aliases) {
+      for (const attribute of ["capacity", "power"]) {
+        const destination = `${alias}.${attribute}`;
+        expect(normalizeBonusDestination(destination)).toBe(
+          `${group}.${attribute}`,
+        );
+        expect(isValidBonusDestination(destination)).toBe(true);
+      }
+    }
+
+    expect(
+      expandBuildingAttributeDestination("productionBuildings.capacity"),
+    ).toEqual([
+      "farmCapacity",
+      "lumberYardCapacity",
+      "quarryCapacity",
+      "goldMineCapacity",
+      "barracksCapacity",
+      "universityCapacity",
+      "smithyCapacity",
+      "marketCapacity",
+    ]);
+    expect(
+      expandBuildingAttributeDestination("civilBuildings.power"),
+    ).toEqual(["housePower", "townHallPower"]);
+    expect(
+      expandBuildingAttributeDestination("basicProductionBuilding.capacity"),
+    ).toEqual([
+      "farmCapacity",
+      "lumberYardCapacity",
+      "quarryCapacity",
+      "goldMineCapacity",
+    ]);
+    expect(
+      expandBuildingAttributeDestination("advancedProductionBuildings.power"),
+    ).toEqual([
+      "barracksPower",
+      "universityPower",
+      "smithyPower",
+      "marketPower",
+    ]);
+    expect(normalizeBonusDestination("productionBuilding.power")).toBe(
+      "buildingPower",
+    );
+  });
+
+  it("applies an advanced-production capacity group bonus to every member", () => {
+    const encounter = encounterDefinitions.find(({ bonuses }) =>
+      bonuses.some(
+        ({ destination }) =>
+          destination === "advancedProductionBuildings.capacity",
+      ),
+    );
+    expect(encounter).toBeDefined();
+    if (!encounter) return;
+
+    const before = new CivilizationState();
+    const after = before.defeatEncounter(encounter.key);
+    for (const building of [
+      "barracks",
+      "university",
+      "smithy",
+      "market",
+    ] as const) {
+      expect(after.getBuildingMax(building).toNumber()).toBeCloseTo(
+        before.getBuildingMax(building).toNumber() * 2,
+        9,
+      );
+    }
+  });
+
+  it("links grouped capacity bonuses to each concrete capacity page", () => {
+    const encounter = encounterDefinitions.find(({ bonuses }) =>
+      bonuses.some(
+        ({ destination }) =>
+          destination === "advancedProductionBuildings.capacity",
+      ),
+    );
+    expect(encounter).toBeDefined();
+    if (!encounter) return;
+
+    expect(gamepedia.require(encounter.key).relatedIds).toEqual(
+      expect.arrayContaining([
+        "barracksCapacity",
+        "universityCapacity",
+        "smithyCapacity",
+        "marketCapacity",
+      ]),
+    );
+  });
+
+  it("applies a production-building power group bonus to each member", () => {
+    const encounter = encounterDefinitions.find(({ bonuses }) =>
+      bonuses.some(
+        ({ destination }) =>
+          destination === "advancedProductionBuildings.capacity",
+      ),
+    );
+    expect(encounter).toBeDefined();
+    if (!encounter) return;
+
+    const originalBonusCount = encounter.bonuses.length;
+    encounter.bonuses.push(
+      parseBonus("attributeMultiplier", "ProductionBuildings.power", 2),
+    );
+    try {
+      const state = new CivilizationState().defeatEncounter(encounter.key);
+      for (const building of [
+        "farm",
+        "lumberYard",
+        "quarry",
+        "goldMine",
+        "barracks",
+        "university",
+        "smithy",
+        "market",
+      ] as const) {
+        expect(state.getAttributeValue(`${building}Power`).toNumber()).toBe(2);
+      }
+    } finally {
+      encounter.bonuses.length = originalBonusCount;
+    }
+  });
+
   it("validates cost targets, groups, and field-scoped additions", () => {
     expect(isValidBonusDestination("Civilbuildings")).toBe(true);
     expect(isValidBonusDestination("workerDiversity")).toBe(true);
@@ -80,6 +217,23 @@ describe("bonus destination paths", () => {
     expect(
       isValidBonusDestination("advancedProductionBuildings.costs.all.factor"),
     ).toBe(true);
+    const productionBuildingCosts = parseCostParameterTarget(
+      "productionBuildings.costs.all.factor",
+    );
+    expect(productionBuildingCosts).toEqual({
+      buyable: "productionBuildings",
+      resource: "all",
+      field: "factor",
+    });
+    expect(
+      costTargetMatchesBuyable(productionBuildingCosts!, "farm"),
+    ).toBe(true);
+    expect(
+      costTargetMatchesBuyable(productionBuildingCosts!, "market"),
+    ).toBe(true);
+    expect(
+      costTargetMatchesBuyable(productionBuildingCosts!, "house"),
+    ).toBe(false);
     expect(isValidBonusDestination("domain.ground.costs.all.factor")).toBe(
       true,
     );

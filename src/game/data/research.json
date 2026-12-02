@@ -1366,7 +1366,7 @@
       },
       {
         "type": "attributeMultiplier",
-        "destination": "advancedProductionPerWorker",
+        "destination": "advancedProduction.worker.efficiency",
         "value": 3
       }
     ],
@@ -1702,7 +1702,7 @@
       },
       {
         "type": "attributeMultiplier",
-        "destination": "basicProductionPerWorker",
+        "destination": "basicProduction.worker.efficiency",
         "value": "1.5"
       }
     ],
@@ -1725,7 +1725,7 @@
       },
       {
         "type": "attributeMultiplier",
-        "destination": "advancedProductionPerWorker",
+        "destination": "advancedProduction.worker.efficiency",
         "value": "3"
       }
     ],
@@ -1845,7 +1845,7 @@
       },
       {
         "type": "attributeMultiplier",
-        "destination": "advancedProductionPerWorker",
+        "destination": "advancedProduction.worker.efficiency",
         "value": "2"
       },
       {
@@ -1878,7 +1878,7 @@
       },
       {
         "type": "attributeMultiplier",
-        "destination": "advancedProductionPerWorker",
+        "destination": "advancedProduction.worker.efficiency",
         "value": "2"
       }
     ],
@@ -1979,7 +1979,7 @@
       },
       {
         "type": "attributeMultiplier",
-        "destination": "basicProductionPerWorker",
+        "destination": "basicProduction.worker.efficiency",
         "value": "2"
       }
     ],
@@ -2351,9 +2351,9 @@
         "value": "100"
       },
       {
-        "type": "costReductionPercent",
-        "destination": "allBuildings.costs.all",
-        "value": "0.5"
+        "type": "costReductionFactor",
+        "destination": "advancedProductionBuildings.costs.all.factor",
+        "value": "0.85"
       }
     ],
     "unlocks": [],
@@ -2393,7 +2393,7 @@
     "bonuses": [
       {
         "type": "attributeMultiplier",
-        "destination": "advancedProductionPerWorker",
+        "destination": "advancedProduction.worker.efficiency",
         "value": "4"
       },
       {
@@ -2404,7 +2404,7 @@
       {
         "type": "attributeMultiplier",
         "destination": "People.capacity",
-        "value": "2.5"
+        "value": "2"
       }
     ],
     "unlocks": [],
@@ -2450,7 +2450,7 @@
       {
         "type": "costReductionPercent",
         "destination": "allBuildings.costs.all",
-        "value": "0.90"
+        "value": "0.95"
       }
     ],
     "unlocks": [],
@@ -2474,6 +2474,16 @@
         "type": "attributeMultiplier",
         "destination": "Market.capacity",
         "value": "2"
+      },
+      {
+        "type": "costReductionFactor",
+        "destination": "house.costs.all.factor",
+        "value": "0.85"
+      },
+      {
+        "type": "costReductionFactor",
+        "destination": "people.costs.all.factor",
+        "value": "0.85"
       }
     ],
     "unlocks": [],
@@ -2491,12 +2501,12 @@
       {
         "type": "attributeMultiplier",
         "destination": "food",
-        "value": "100"
+        "value": "1000"
       },
       {
         "type": "attributeMultiplier",
         "destination": "House.capacity",
-        "value": "2"
+        "value": "2.5"
       }
     ],
     "unlocks": [],
@@ -2519,7 +2529,7 @@
       {
         "type": "costReductionFactor",
         "destination": "basicProductionBuildings.costs.all.factor",
-        "value": 0.9
+        "value": 0.85
       }
     ],
     "unlocks": [],
@@ -2638,6 +2648,11 @@
         "type": "attributeMultiplier",
         "destination": "tag.ranged.attack",
         "value": "1.25"
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "food",
+        "value": "1000"
       }
     ],
     "unlocks": ["dragoon_ren"],
@@ -2656,6 +2671,11 @@
         "type": "attributeMultiplier",
         "destination": "unitAll.attack",
         "value": "1.25"
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "basicProduction.worker.efficiency",
+        "value": "5"
       }
     ],
     "unlocks": ["cuirassier"],
@@ -2741,6 +2761,11 @@
         "type": "attributeMultiplier",
         "destination": "tag.naval.attack",
         "value": "1.25"
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "allProduction",
+        "value": "100"
       }
     ],
     "unlocks": ["privateer"],
@@ -2792,6 +2817,11 @@
         "type": "attributeMultiplier",
         "destination": "metalwork",
         "value": "50"
+      },
+      {
+        "type": "costReductionFactor",
+        "destination": "basicProductionBuildings.costs.all.factor",
+        "value": "0.85"
       }
     ],
     "unlocks": [],
@@ -2842,6 +2872,16 @@
         "type": "attributeMultiplier",
         "destination": "tag.naval.attack",
         "value": "1.25"
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "TownHall.power",
+        "value": "2"
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "advancedProduction.worker.efficiency",
+        "value": "5"
       }
     ],
     "unlocks": [],
@@ -3034,6 +3074,11 @@
         "type": "costReductionPercent",
         "destination": "allBuildings.costs.all",
         "value": "0.01"
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "gold",
+        "value": "100"
       }
     ],
     "unlocks": [],
