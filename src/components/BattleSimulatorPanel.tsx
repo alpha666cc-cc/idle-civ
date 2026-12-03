@@ -20,6 +20,7 @@ const formationEffectSummary = (formationId: string): string => {
   const statNames: Record<string, string> = {
     "unitAll.hp": "HP",
     "unitAll.attack": "attack",
+    "unitAll.armor": "armor",
     "unitAll.accuracy": "accuracy",
     "unitAll.range": "range",
   };

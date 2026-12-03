@@ -87,6 +87,7 @@ def effective_battle_stats(stats: dict[str, Any], formation_id: str, problem: di
     new_stats = dict(stats)
     new_stats["hp"] = _apply_bonus_exp(stats["hp"], bonus_map.get("unitAll.hp"))
     new_stats["attack"] = _apply_bonus_exp(stats["attack"], bonus_map.get("unitAll.attack"))
+    new_stats["armor"] =  max(0.0, _apply_bonus_number(stats["armor"], bonus_map.get("unitAll.armor")))
     new_stats["accuracy"] = _apply_bonus_number(stats["accuracy"], bonus_map.get("unitAll.accuracy"))
     new_stats["range"] = _apply_bonus_number(stats["range"], bonus_map.get("unitAll.range"))
     cavalry_bonus = bonus_map.get("tag.cavalry.attack")

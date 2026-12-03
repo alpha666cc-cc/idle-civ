@@ -181,6 +181,7 @@ export const getEffectiveBattleStats = (
     ...stats,
     hp: applyBonus(stats.hp, "unitAll.hp"),
     attack: applyBonus(stats.attack, "unitAll.attack"),
+    armor: Math.max(0, applyBonusToNumber(stats.armor, "unitAll.armor")),
     accuracy: applyBonusToNumber(stats.accuracy, "unitAll.accuracy"),
     range: applyBonusToNumber(stats.range, "unitAll.range"),
   };
@@ -420,9 +421,7 @@ const pickTargetByOrder = (
     : [];
   if (domainTargets.length > 0) return weakestFirst(domainTargets);
   if (targetTag) {
-    const tagTargets = foes.filter((foe) =>
-      foe.tags.includes(targetTag),
-    );
+    const tagTargets = foes.filter((foe) => foe.tags.includes(targetTag));
     if (tagTargets.length > 0) return weakestFirst(tagTargets);
   }
 
@@ -461,17 +460,14 @@ const applyScreening = (
   );
   const livingAllies = targetAllies.filter((ally) => {
     return (
-      ally.unitId !== target.unitId &&
-      livingCount(ally).gt(ExpNumber.ZERO)
+      ally.unitId !== target.unitId && livingCount(ally).gt(ExpNumber.ZERO)
     );
   });
-  const normalScreens =
-    protectedTarget
-      ? livingAllies.filter(
-          (ally) =>
-            ally.domain === "ground" && ally.tags.includes("infantry"),
-        )
-      : [];
+  const normalScreens = protectedTarget
+    ? livingAllies.filter(
+        (ally) => ally.domain === "ground" && ally.tags.includes("infantry"),
+      )
+    : [];
   const protectScreens = livingAllies.filter(
     (ally) => ally.order === "protect_ranged",
   );
@@ -503,10 +499,7 @@ const applyScreening = (
     const reduced = damage
       .mul(ExpNumber.fromNumber(allocatedShare))
       .mul(ExpNumber.fromNumber(screenMultiplier));
-    fighter.hpPool = ExpNumber.max(
-      ExpNumber.ZERO,
-      fighter.hpPool.sub(reduced),
-    );
+    fighter.hpPool = ExpNumber.max(ExpNumber.ZERO, fighter.hpPool.sub(reduced));
   }
   // The target takes the rest of the damage, which is the original minus what was screened(matchup excluded).
   return damage.sub(shared);
