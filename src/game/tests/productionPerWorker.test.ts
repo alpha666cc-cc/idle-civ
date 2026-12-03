@@ -559,11 +559,17 @@ describe("productionPerWorker attributes", () => {
 
       expect(baseline.getWorkerDiversityCeiling().toNumber()).toBe(10);
       expect(baseline.getTradeMultiplier().toNumber()).toBe(3);
+      expect(
+        baseline.getModifierSummary("food").multiplier.toNumber(),
+      ).toBe(3);
       expect(boosted.getWorkerDiversityCeiling().toNumber()).toBeCloseTo(
         50,
         9,
       );
       expect(boosted.getTradeMultiplier().toNumber()).toBeCloseTo(9, 9);
+      expect(
+        boosted.getModifierSummary("food").multiplier.toNumber(),
+      ).toBeCloseTo(9, 9);
     });
 
     it("applies diversity as a production multiplier after Age 3", () => {

@@ -1348,7 +1348,7 @@
     "bonusVs": ["cavalry"],
     "hp": 500000,
     "attack": 250000,
-    "armor": 0.4,
+    "armor": 0.5,
     "range": 3,
     "speed": 4,
     "accuracy": 0.8,
@@ -1357,14 +1357,14 @@
     "costs": [
       {
         "resource": "military",
-        "base": 1e70,
-        "factor": 1.07,
+        "base": 1e69,
+        "factor": 1.065,
         "exponent": 0.5
       },
       {
         "resource": "metalwork",
-        "base": 1e71,
-        "factor": 1.07,
+        "base": 1e70,
+        "factor": 1.065,
         "exponent": 0.5
       }
     ]
@@ -1380,7 +1380,7 @@
     "canHit": ["ground", "air"],
     "bonusVs": ["infantry"],
     "hp": 10000000,
-    "attack": 250000,
+    "attack": 350000,
     "armor": 0.25,
     "range": 6,
     "speed": 8,
@@ -1390,13 +1390,13 @@
     "costs": [
       {
         "resource": "military",
-        "base": 1e71,
+        "base": 1e70,
         "factor": 1.08,
         "exponent": 0.5
       },
       {
         "resource": "metalwork",
-        "base": 1e72,
+        "base": 1e71,
         "factor": 1.08,
         "exponent": 0.5
       }
@@ -1423,14 +1423,14 @@
     "costs": [
       {
         "resource": "military",
-        "base": 1.2e71,
-        "factor": 1.09,
+        "base": 1e71,
+        "factor": 1.085,
         "exponent": 0.5
       },
       {
         "resource": "metalwork",
-        "base": 1.2e72,
-        "factor": 1.09,
+        "base": 1e72,
+        "factor": 1.085,
         "exponent": 0.5
       }
     ]
@@ -1556,8 +1556,8 @@
     "tags": ["naval"],
     "canHit": ["naval", "ground"],
     "bonusVs": ["naval"],
-    "hp": 3e6,
-    "attack": 500000,
+    "hp": 4e6,
+    "attack": 600000,
     "armor": 0.3,
     "range": 5,
     "speed": 7,

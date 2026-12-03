@@ -1478,7 +1478,7 @@ export class CivilizationState {
     // Add trade production multiplier for production resources
     const isProductionKey = resourceKey in this.workers;
     if (isProductionKey && this.resources.trade.gt(ExpNumber.ZERO)) {
-      const tradeMultiplier = calculateTradeMultiplier(this.resources.trade);
+      const tradeMultiplier = this.getTradeMultiplier();
       if (!tradeMultiplier.eq(ExpNumber.ONE)) {
         multiplicative.push([
           "trade production multiplier",
@@ -1613,7 +1613,7 @@ export class CivilizationState {
 
     // Add trade production multiplier for production resources
     if (isProductionKey && this.resources.trade.gt(ExpNumber.ZERO)) {
-      const tradeMultiplier = calculateTradeMultiplier(this.resources.trade);
+      const tradeMultiplier = this.getTradeMultiplier();
       if (!tradeMultiplier.eq(ExpNumber.ONE)) {
         multiplicative.push([
           "trade production multiplier",

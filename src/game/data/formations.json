@@ -112,21 +112,29 @@
     "unlockType": "research",
     "researchId": "tercio_formations",
     "positionOffset": -1,
-    "movementSpeed": 0.8,
+    "movementSpeed": 0.5,
     "statBonuses": [
       {
         "attribute": "unitAll.hp",
-        "multiplier": 4
+        "multiplier": 10
+      },
+      {
+        "attribute": "unitAll.armor",
+        "multiplier": 2
+      },
+      {
+        "attribute": "unitAll.attack",
+        "multiplier": 0.5
       }
     ],
     "damageTakenVs": [
       {
         "tag": "cavalry",
-        "multiplier": 0.7
+        "multiplier": 0.6
       },
       {
         "tag": "ranged",
-        "multiplier": 0.7
+        "multiplier": 0.6
       }
     ]
   },
@@ -137,23 +145,27 @@
     "unlockAge": 4,
     "unlockType": "research",
     "researchId": "tercio_formations",
-    "positionOffset": 0,
-    "movementSpeed": 0.7,
+    "positionOffset": 1,
+    "movementSpeed": 0.8,
     "statBonuses": [],
     "damageDealtVs": [
       {
         "tag": "cavalry",
-        "multiplier": 2
+        "multiplier": 2.5
       },
       {
         "tag": "ranged",
         "multiplier": 0.8
+      },
+      {
+        "tag": "siege",
+        "multiplier": 0.5
       }
     ],
     "damageTakenVs": [
       {
         "tag": "cavalry",
-        "multiplier": 0.4
+        "multiplier": 0.3
       }
     ]
   }
