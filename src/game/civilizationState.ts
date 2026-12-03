@@ -114,7 +114,10 @@ import {
   type UnitStatKey,
   type UnitStats,
 } from "./units";
-import { upgradeDefinitions } from "./upgrades";
+import {
+  upgradeDefinitions,
+  type UpgradeRequirementProgress,
+} from "./upgrades";
 import { WorkerProduction } from "./workerProduction";
 
 type BuildingCostOverrides = Partial<Record<BuildingKey, BuildingCost[]>>;
@@ -734,10 +737,39 @@ export class CivilizationState {
   isUpgradeUnlocked(upgradeId: string): boolean {
     const upgrade = upgradeDefinitions.find(({ key }) => key === upgradeId);
     if (!upgrade) return false;
-    return (
-      upgrade.unlock.source === "buildingCount" &&
-      this.buildingCount(upgrade.unlock.building) >= upgrade.unlock.threshold
+    return upgrade.requirements.every(
+      ({ building, threshold }) => this.buildingCount(building) >= threshold,
     );
+  }
+
+  isUpgradeVisible(upgradeId: string): boolean {
+    const upgrade = upgradeDefinitions.find(({ key }) => key === upgradeId);
+    if (!upgrade) return false;
+    return (
+      this.isUpgradeUnlocked(upgradeId) ||
+      (upgrade.visible.length > 0 &&
+        upgrade.visible.every(
+          ({ building, threshold }) =>
+            this.buildingCount(building) >= threshold,
+        ))
+    );
+  }
+
+  getUpgradeRequirementProgress(
+    upgradeId: string,
+  ): UpgradeRequirementProgress[] {
+    const upgrade = upgradeDefinitions.find(({ key }) => key === upgradeId);
+    if (!upgrade) return [];
+    return upgrade.requirements.map(({ building, threshold }) => {
+      const current = this.buildingCount(building);
+      return {
+        building,
+        threshold,
+        current,
+        progress:
+          threshold <= 0 ? 1 : Math.min(current / threshold, 1),
+      };
+    });
   }
 
   isUpgradeBought(upgradeId: string): boolean {

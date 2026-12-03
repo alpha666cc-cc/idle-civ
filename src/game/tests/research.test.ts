@@ -234,7 +234,8 @@ const buildCostState = (bonus: {
         "",
         [],
         [parseBonus(bonus.type, bonus.destination, bonus.value)],
-        { source: "buildingCount", building: "farm", threshold: 0 },
+        [{ building: "farm", threshold: 0 }],
+        [{ building: "farm", threshold: 0 }],
       ),
     );
   }
@@ -903,5 +904,105 @@ describe("research in the save system", () => {
       expect(entryGuidById.get(research.key), research.key).toBeDefined();
     }
     expect(findResearchDefinition("agriculture")).toBeDefined();
+  });
+});
+
+describe("Diderot's Great Encyclopedia", () => {
+  const encyclopedia = upgradeDefinitions.find(
+    ({ key }) => key === "wonder_a4_encyclopedia",
+  );
+
+  it("requires both its university and smithy thresholds", () => {
+    expect(encyclopedia).toBeDefined();
+    if (!encyclopedia) return;
+
+    const universityOnly = stateWith(0, [], {}, 1, [], [], {
+      people: 1,
+      townHall: 1,
+      university: 850_000,
+    });
+    const oneSmithyShort = stateWith(0, [], {}, 1, [], [], {
+      people: 1,
+      townHall: 1,
+      university: 850_000,
+      smithy: 899_999,
+    });
+    const bothRequirementsMet = stateWith(0, [], {}, 1, [], [], {
+      people: 1,
+      townHall: 1,
+      university: 850_000,
+      smithy: 900_000,
+    });
+
+    expect(universityOnly.isUpgradeUnlocked(encyclopedia.key)).toBe(false);
+    expect(oneSmithyShort.isUpgradeUnlocked(encyclopedia.key)).toBe(false);
+    expect(bothRequirementsMet.isUpgradeUnlocked(encyclopedia.key)).toBe(true);
+  });
+
+  it("previews only when every requirement reaches 95%", () => {
+    expect(encyclopedia).toBeDefined();
+    if (!encyclopedia) return;
+
+    const justBelow = stateWith(0, [], {}, 1, [], [], {
+      people: 1,
+      townHall: 1,
+      university: 807_499,
+      smithy: 855_000,
+    });
+    const oneRequirementShort = stateWith(0, [], {}, 1, [], [], {
+      people: 1,
+      townHall: 1,
+      university: 850_000,
+      smithy: 854_999,
+    });
+    const nearUnlock = stateWith(0, [], {}, 1, [], [], {
+      people: 1,
+      townHall: 1,
+      university: 807_500,
+      smithy: 855_000,
+    });
+
+    expect(justBelow.isUpgradeVisible(encyclopedia.key)).toBe(false);
+    expect(oneRequirementShort.isUpgradeVisible(encyclopedia.key)).toBe(false);
+    expect(nearUnlock.isUpgradeUnlocked(encyclopedia.key)).toBe(false);
+    expect(nearUnlock.isUpgradeVisible(encyclopedia.key)).toBe(true);
+    const progress = nearUnlock.getUpgradeRequirementProgress(
+      encyclopedia.key,
+    );
+    expect(progress).toHaveLength(2);
+    for (const requirement of progress) {
+      expect(requirement.progress).toBeCloseTo(0.95, 10);
+    }
+  });
+
+  it("has the requested costs and reduces building cost growth", () => {
+    expect(encyclopedia).toBeDefined();
+    if (!encyclopedia) return;
+
+    expect(encyclopedia.visible).toEqual([
+      { building: "university", threshold: 807_500 },
+      { building: "smithy", threshold: 855_000 },
+    ]);
+
+    expect(
+      Object.fromEntries(
+        encyclopedia.costs.map(({ resource, base }) => [
+          resource,
+          base.toString(),
+        ]),
+      ),
+    ).toEqual({
+      science: "5e107",
+      metalwork: "4e123",
+      wood: "5e146",
+      gold: "1e157",
+    });
+
+    const state = stateWith(0, [], {}, 1, [encyclopedia.key]);
+    expect(
+      state.getBuildingCostModifiers("farm").reductions.factor.eq(
+        ExpNumber.fromNumber(0.92),
+      ),
+    ).toBe(true);
   });
 });

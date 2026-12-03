@@ -949,6 +949,11 @@
         "type": "costReductionFactor",
         "destination": "TownHall.costs.all.factor",
         "value": 1.14
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "basicProduction",
+        "value": 20
       }
     ],
     "unlocks": []

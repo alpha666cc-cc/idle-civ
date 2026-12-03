@@ -11,6 +11,7 @@
  */
 import { describe, expect, it } from "vitest";
 import {
+  getEffectiveBattleStats,
   battleOrderHints,
   battleOrderLabels,
   battleOrders,
@@ -443,7 +444,7 @@ describe("Wolf Pack: a mixed army is the cheapest answer", () => {
     ).toBeCloseTo(0.25);
   });
 
-  it("reduces Protect Ranged attack damage by 25%", () => {
+  it("does not reduce attack damage for Protect Allies", () => {
     const warrior = state.getUnitStats("warrior");
     const wolf = state.getUnitStats("wolf");
     if (!warrior || !wolf) throw new Error("Unit stats are missing.");
@@ -473,7 +474,14 @@ describe("Wolf Pack: a mixed army is the cheapest answer", () => {
 
     if (!ordinaryDamage || !protectingDamage)
       throw new Error("Expected both battles to include a warrior attack.");
-    expect(protectingDamage.div(ordinaryDamage).toNumber()).toBeCloseTo(0.75);
+    expect(protectingDamage.div(ordinaryDamage).toNumber()).toBeCloseTo(1);
+  });
+
+  it("does not reduce attack damage in Shield Wall", () => {
+    const warrior = state.getUnitStats("warrior");
+    if (!warrior) throw new Error("Warrior stats are missing.");
+    expect(getEffectiveBattleStats(warrior, "shield_wall").attack.eq(warrior.attack))
+      .toBe(true);
   });
 
   it("keeps the normal screening share at 25% across multiple screeners", () => {

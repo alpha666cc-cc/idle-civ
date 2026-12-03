@@ -1499,6 +1499,24 @@ button:focus-visible {
   border: 1px solid #d9ddd3;
   background: #f8f8f2;
 }
+.upgrade-card-locked {
+  border-style: dashed;
+}
+.upgrade-requirements {
+  display: grid;
+  gap: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font:
+    11px "DM Mono",
+    monospace;
+}
+.upgrade-requirement-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
 .upgrade-heading strong {
   font-size: 14px;
 }
@@ -1539,6 +1557,10 @@ button:focus-visible {
 .upgrade-buy:hover {
   background: #e3ecd2;
   border-color: #8fa653;
+}
+.upgrade-buy:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
 }
 .achievement-grid {
   display: grid;

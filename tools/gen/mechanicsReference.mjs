@@ -12,7 +12,8 @@ import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 const DATA = "src/game/data";
-const read = (name) => JSON.parse(readFileSync(join(DATA, name), "utf8"));
+const parseJson = (text) => JSON.parse(text.replace(/^\uFEFF/, ""));
+const read = (name) => parseJson(readFileSync(join(DATA, name), "utf8"));
 const list = (data) => (Array.isArray(data) ? data : Object.values(data));
 
 const num = (v) => {
@@ -708,12 +709,22 @@ try {
   const upList = list(read("upgrades.json"));
   p(`${upList.length} upgrades.`);
   p();
-  p("| key | name | building | tier | threshold | costs | bonuses |");
-  p("| --- | --- | --- | --- | --- | --- | --- |");
+  p("| key | name | building | tier | threshold | visible at | costs | bonuses |");
+  p("| --- | --- | --- | --- | --- | --- | --- | --- |");
   for (const u of upList) {
+    const requirements = u.requirements ?? [];
+    const buildingLabel = requirements
+      .map(({ building }) => building)
+      .join(" + ");
+    const thresholdLabel = requirements
+      .map(({ threshold }) => threshold)
+      .join(" + ");
+    const visibleLabel = (u.visible ?? [])
+      .map(({ building, threshold }) => `${building} ${threshold}`)
+      .join("; ");
     p(
-      `| \`${u.key}\` | ${u.name} | ${u.building ?? "—"} | ${u.tier ?? "—"} | ` +
-        `${u.threshold ?? "—"} | ${costs(u.costs)} | ` +
+      `| \`${u.key}\` | ${u.name} | ${buildingLabel} | ${u.tier ?? "—"} | ` +
+        `${thresholdLabel} | ${visibleLabel} | ${costs(u.costs)} | ` +
         `${(u.bonuses ?? []).map(bonus).join("; ") || "—"} |`,
     );
   }

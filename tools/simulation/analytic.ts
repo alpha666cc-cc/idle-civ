@@ -162,9 +162,9 @@ export const contextForScale = (
   // shape declares and keep every tier whose threshold it crosses.
   const upgrades = upgradeDefinitions
     .filter((upgrade) => {
-      if (upgrade.unlock.source !== "buildingCount") return false;
-      const count = whole(shape[upgrade.unlock.building]);
-      return count >= upgrade.unlock.threshold;
+      return upgrade.requirements.every(
+        ({ building, threshold }) => whole(shape[building]) >= threshold,
+      );
     })
     .map((upgrade) => upgrade.key);
 
@@ -984,9 +984,10 @@ const affordableEnhancers = (
   const have = new Set(owned);
   return upgradeDefinitions
     .filter((upgrade) => {
-      if (upgrade.unlock.source !== "buildingCount") return false;
-      if (upgrade.unlock.building !== building) return false;
-      if (count < upgrade.unlock.threshold) return false;
+      if (upgrade.requirements.length !== 1) return false;
+      const requirement = upgrade.requirements[0];
+      if (requirement.building !== building) return false;
+      if (count < requirement.threshold) return false;
       if (have.has(upgrade.key)) return false;
       const leg = upgrade.costs.find((cost) => cost.resource === resource);
       return leg !== undefined && toNumber(leg.base) <= budget;

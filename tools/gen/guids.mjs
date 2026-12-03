@@ -21,6 +21,7 @@ import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "..", "..");
 const dataDir = path.join(root, "src", "game", "data");
+const parseJson = (text) => JSON.parse(text.replace(/^\uFEFF/, ""));
 
 /** Files that hold one definition per array entry. */
 const dataFiles = [
@@ -68,7 +69,7 @@ for (const file of dataFiles) {
   const text = fs.readFileSync(filePath, "utf8");
   const eol = text.includes("\r\n") ? "\r\n" : "\n";
   const lines = text.split(/\r?\n/);
-  const entries = JSON.parse(text);
+  const entries = parseJson(text);
   if (!Array.isArray(entries)) {
     throw new Error(`${file} does not hold an array of entries`);
   }
@@ -113,7 +114,7 @@ for (const file of dataFiles) {
   }
 
   const nextText = out.join(eol);
-  const reparsed = JSON.parse(nextText);
+  const reparsed = parseJson(nextText);
   for (let index = 0; index < entries.length; index += 1) {
     const expected = entries[index].guid ?? derived[index];
     if (reparsed[index].guid !== expected) {

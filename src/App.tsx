@@ -1070,11 +1070,10 @@ function App() {
     return () => window.clearInterval(timer);
   }, []);
 
-  // Reveal upgrades, units and battles in the Gamepedia the moment their
-  // unlock condition fires.
+  // Reveal upgrades in the Gamepedia as they approach their unlock gates.
   useEffect(() => {
     for (const upgrade of upgradeDefinitions) {
-      if (gameState.isUpgradeUnlocked(upgrade.key)) {
+      if (gameState.isUpgradeVisible(upgrade.key)) {
         gamepedia.reveal(upgrade.key);
       }
     }
@@ -1677,10 +1676,13 @@ function App() {
     return true;
   });
 
-  const unlockedUpgrades = upgradeDefinitions.filter(
+  const visibleUpgrades = upgradeDefinitions.filter(
     (upgrade) =>
-      gameState.isUpgradeUnlocked(upgrade.key) &&
+      gameState.isUpgradeVisible(upgrade.key) &&
       !gameState.isUpgradeBought(upgrade.key),
+  );
+  const unlockedUpgrades = visibleUpgrades.filter((upgrade) =>
+    gameState.isUpgradeUnlocked(upgrade.key),
   );
   const boughtUpgrades = upgradeDefinitions.filter((upgrade) =>
     gameState.isUpgradeBought(upgrade.key),
@@ -2494,58 +2496,98 @@ function App() {
                   <h3>Upgrades</h3>
                 </div>
               </div>
-              {unlockedUpgrades.length === 0 ? (
+              {visibleUpgrades.length === 0 ? (
                 boughtUpgrades.length === 0 && (
                   <p className="tab-placeholder-copy">
-                    Building upgrades and capacity expansions will unlock as
-                    your settlement advances.
+                    Upgrades will appear here as your settlement approaches
+                    their requirements.
                   </p>
                 )
               ) : (
                 <div className="upgrade-grid">
-                  {unlockedUpgrades.map((upgrade) => (
-                    <div className="upgrade-card" key={upgrade.key}>
-                      <div className="upgrade-heading">
-                        <strong>{upgrade.name}</strong>
-                        <small>{upgrade.description}</small>
-                      </div>
-                      <ul className="upgrade-effects">
-                        {upgrade.bonuses.map((bonus, index) => (
-                          <li key={index}>{describeUpgradeBonus(bonus)}</li>
-                        ))}
-                      </ul>
-                      <div className="upgrade-cost">
-                        {upgrade.costs.map(({ resource, base }) => {
-                          const lacking =
-                            !gameState.freeUpgrades &&
-                            resourceAmounts[resource].lt(base);
-                          return (
-                            <span
-                              key={resource}
-                              className={
-                                lacking ? "building-cost-lacking" : undefined
-                              }
-                            >
-                              {fmt(base)} {resource}
-                            </span>
-                          );
-                        })}
-                      </div>
-                      <button
-                        type="button"
-                        className={`upgrade-buy ${
-                          gameState.hasResourcesForUpgrade(upgrade.key)
-                            ? "affordable"
-                            : "unaffordable"
+                  {visibleUpgrades.map((upgrade) => {
+                    const upgradeUnlocked = gameState.isUpgradeUnlocked(
+                      upgrade.key,
+                    );
+                    return (
+                      <div
+                        className={`upgrade-card ${
+                          upgradeUnlocked ? "" : "upgrade-card-locked"
                         }`}
-                        onClick={() => buyUpgrade(upgrade)}
+                        key={upgrade.key}
                       >
-                        {gameState.hasResourcesForUpgrade(upgrade.key)
-                          ? "Adopt upgrade"
-                          : "Not enough resources"}
-                      </button>
-                    </div>
-                  ))}
+                        <div className="upgrade-heading">
+                          <strong>{upgrade.name}</strong>
+                          <small>{upgrade.description}</small>
+                        </div>
+                        <ul className="upgrade-effects">
+                          {upgrade.bonuses.map((bonus, index) => (
+                            <li key={index}>{describeUpgradeBonus(bonus)}</li>
+                          ))}
+                        </ul>
+                        {!upgradeUnlocked && (
+                          <div className="upgrade-requirements">
+                            <strong>Unlock progress</strong>
+                            {gameState
+                              .getUpgradeRequirementProgress(upgrade.key)
+                              .map((requirement) => (
+                                <div
+                                  className="upgrade-requirement-row"
+                                  key={requirement.building}
+                                >
+                                  <span>
+                                    {buildingDefinitions.find(
+                                      ({ key }) =>
+                                        key === requirement.building,
+                                    )?.name ?? requirement.building}
+                                  </span>
+                                  <span>
+                                    {fmt(requirement.current)} /{" "}
+                                    {fmt(requirement.threshold)} (
+                                    {Math.floor(requirement.progress * 100)}%)
+                                  </span>
+                                </div>
+                              ))}
+                          </div>
+                        )}
+                        <div className="upgrade-cost">
+                          {upgrade.costs.map(({ resource, base }) => {
+                            const lacking =
+                              !gameState.freeUpgrades &&
+                              resourceAmounts[resource].lt(base);
+                            return (
+                              <span
+                                key={resource}
+                                className={
+                                  lacking ? "building-cost-lacking" : undefined
+                                }
+                              >
+                                {fmt(base)} {resource}
+                              </span>
+                            );
+                          })}
+                        </div>
+                        <button
+                          type="button"
+                          disabled={!upgradeUnlocked}
+                          className={`upgrade-buy ${
+                            !upgradeUnlocked
+                              ? "locked"
+                              : gameState.hasResourcesForUpgrade(upgrade.key)
+                                ? "affordable"
+                                : "unaffordable"
+                          }`}
+                          onClick={() => buyUpgrade(upgrade)}
+                        >
+                          {!upgradeUnlocked
+                            ? "Locked"
+                            : gameState.hasResourcesForUpgrade(upgrade.key)
+                              ? "Adopt upgrade"
+                              : "Not enough resources"}
+                        </button>
+                      </div>
+                    );
+                  })}
                 </div>
               )}
               {boughtUpgrades.length > 0 && (

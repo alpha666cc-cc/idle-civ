@@ -320,12 +320,12 @@ for (const building of buildingDefinitions) {
 for (const upgrade of upgradeDefinitions) {
   const relatedIds = [
     ...upgrade.costs.map(({ resource }) => resource),
+    ...upgrade.requirements.map(({ building }) => building),
     ...upgrade.bonuses.flatMap(({ destination }) =>
       bonusDestinationRelatedIds(String(destination)),
     ),
   ];
-  // seen stays false at registration: upgrades are revealed when their
-  // unlock condition fires (App reveals on every state change).
+  // App reveals upgrades as their building requirements approach completion.
   gamepedia.register({
     object: upgrade,
     category: "upgrade",

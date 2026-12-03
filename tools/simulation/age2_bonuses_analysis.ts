@@ -149,7 +149,10 @@ const advancedBuildings: BuildingKey[] = [
 for (const buildingKey of primaryBuildings) {
   // Tier 2 (threshold 980) - this is in range 120-1200
   const tier2Upgrade = upgradeDefinitions.find(
-    (u) => u.unlock.building === buildingKey && u.unlock.threshold === 980
+    (u) =>
+      u.requirements.length === 1 &&
+      u.requirements[0].building === buildingKey &&
+      u.requirements[0].threshold === 980
   );
   const boosted = boostedResource(buildingKey);
 
@@ -229,7 +232,10 @@ for (const buildingKey of primaryBuildings) {
 for (const buildingKey of advancedBuildings) {
   // Tier 1 (threshold 98) - accessible from 220
   const tier1Upgrade = upgradeDefinitions.find(
-    (u) => u.unlock.building === buildingKey && u.unlock.threshold === 98
+    (u) =>
+      u.requirements.length === 1 &&
+      u.requirements[0].building === buildingKey &&
+      u.requirements[0].threshold === 98
   );
   const boosted = boostedResource(buildingKey);
 

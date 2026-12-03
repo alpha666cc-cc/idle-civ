@@ -195,6 +195,16 @@ describe("the realistic bonus stack", () => {
     );
   });
 
+  it("requires every building gate for a multi-requirement upgrade", () => {
+    expect(
+      contextForScale({ university: 850_000 }).upgrades ?? [],
+    ).not.toContain("wonder_a4_encyclopedia");
+    expect(
+      contextForScale({ university: 850_000, smithy: 900_000 }).upgrades ??
+        [],
+    ).toContain("wonder_a4_encyclopedia");
+  });
+
   it("is far above the bare stack, and the gap widens with scale", () => {
     // The regression this guards: reporting a bare shape as if it were a real one
     // understated 500-farm food production by a factor of 8e15.

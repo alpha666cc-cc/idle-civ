@@ -14,11 +14,15 @@ import {
 } from "./bonus";
 import type { ResourceKey } from "./attributes";
 
-/** Unlock conditions for upgrades (AGENTS.md §13.4). Sources own their id lists. */
-export type UpgradeUnlock = {
-  source: "buildingCount";
+/** Building-count gates for an upgrade. Every requirement must be met. */
+export type UpgradeRequirement = {
   building: BuildingKey;
   threshold: number;
+};
+
+export type UpgradeRequirementProgress = UpgradeRequirement & {
+  current: number;
+  progress: number;
 };
 
 /** A one-shot purchase that permanently applies its bonuses (limit of one). */
@@ -27,7 +31,8 @@ export class UpgradeDefinition extends GameObject {
   readonly name: string;
   readonly costs: BuildingCost[];
   readonly bonuses: Bonus[];
-  readonly unlock: UpgradeUnlock;
+  readonly requirements: UpgradeRequirement[];
+  readonly visible: UpgradeRequirement[];
 
   constructor(
     key: string,
@@ -35,14 +40,16 @@ export class UpgradeDefinition extends GameObject {
     description: string,
     costs: BuildingCost[],
     bonuses: Bonus[],
-    unlock: UpgradeUnlock,
+    requirements: UpgradeRequirement[],
+    visible: UpgradeRequirement[],
   ) {
     super(key, description);
     this.key = key;
     this.name = name;
     this.costs = costs;
     this.bonuses = bonuses;
-    this.unlock = unlock;
+    this.requirements = requirements;
+    this.visible = visible;
   }
 }
 
@@ -50,8 +57,8 @@ type UpgradeData = {
   key: string;
   name: string;
   description: string;
-  building: BuildingKey;
-  threshold: number;
+  requirements: UpgradeRequirement[];
+  visible: UpgradeRequirement[];
   tier: number;
   costs: {
     resource: ResourceKey;
@@ -86,16 +93,15 @@ const toUpgradeDefinition = (data: UpgradeData): UpgradeDefinition =>
       }
       return parseBonus(type, destination, value);
     }),
-    {
-      source: "buildingCount",
-      building: data.building,
-      threshold: data.threshold,
-    },
+    data.requirements,
+    data.visible,
   );
 
 for (const data of upgradeData as UpgradeData[]) {
-  if (!buildingDefinitions.some(({ key }) => key === data.building)) {
-    throw new Error(`Unknown upgrade building: ${data.building}`);
+  for (const { building } of [...data.requirements, ...data.visible]) {
+    if (!buildingDefinitions.some(({ key }) => key === building)) {
+      throw new Error(`Unknown upgrade building: ${building}`);
+    }
   }
 }
 

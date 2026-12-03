@@ -285,7 +285,8 @@ describe("productionPerWorker attributes", () => {
         "Testing worker bonuses",
         [],
         testBonuses,
-        { source: "buildingCount", building: "farm", threshold: 0 },
+        [{ building: "farm", threshold: 0 }],
+        [{ building: "farm", threshold: 0 }],
       );
       if (existingIndex >= 0) {
         upgradeDefinitions[existingIndex] = testUpgrade;
@@ -531,7 +532,8 @@ describe("productionPerWorker attributes", () => {
             value: ExpNumber.fromNumber(2),
           },
         ],
-        { source: "buildingCount", building: "farm", threshold: 0 },
+        [{ building: "farm", threshold: 0 }],
+        [{ building: "farm", threshold: 0 }],
       );
       if (existingIndex >= 0) {
         upgradeDefinitions[existingIndex] = testUpgrade;

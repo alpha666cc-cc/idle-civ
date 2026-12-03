@@ -253,11 +253,13 @@ for (const tiers of Object.values(MULTIPLIER_CHAINS))
 for (const tiers of Object.values(HOARDER_CHAINS))
   tiers.sort((left, right) => left.threshold - right.threshold);
 
-const UPGRADES = upgradeDefinitions.map((upgrade) => ({
-  key: upgrade.key,
-  building: upgrade.unlock.building as string,
-  threshold: upgrade.unlock.threshold,
-}));
+const UPGRADES = upgradeDefinitions
+  .filter(({ requirements }) => requirements.length === 1)
+  .map((upgrade) => ({
+    key: upgrade.key,
+    building: upgrade.requirements[0].building,
+    threshold: upgrade.requirements[0].threshold,
+  }));
 
 const RESEARCH = researchDefinitions as unknown as {
   key: string;
@@ -276,7 +278,7 @@ const ENCOUNTERS = encounterDefinitions as unknown as {
 const ENCOUNTERS_IDS = new Set(ENCOUNTERS.map(({ id }) => id));
 const RESEARCH_IDS = new Set(RESEARCH.map(({ key }) => key));
 const ACHIEVEMENT_IDS = new Set(ACHIEVEMENTS.map(({ key }) => key));
-const UPGRADE_IDS = new Set(UPGRADES.map(({ key }) => key));
+const UPGRADE_IDS = new Set(upgradeDefinitions.map(({ key }) => key));
 const BUILDING_IDS = new Set(BUILDINGS.map(({ key }) => key));
 
 /**

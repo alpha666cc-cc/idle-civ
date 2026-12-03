@@ -124,17 +124,17 @@
       },
       {
         "attribute": "unitAll.attack",
-        "multiplier": 0.5
+        "multiplier": 0.8
       }
     ],
     "damageTakenVs": [
       {
         "tag": "cavalry",
-        "multiplier": 0.6
+        "multiplier": 0.5
       },
       {
         "tag": "ranged",
-        "multiplier": 0.6
+        "multiplier": 0.5
       }
     ]
   },

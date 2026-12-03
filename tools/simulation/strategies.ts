@@ -4343,9 +4343,12 @@ export class PlayerStrategy extends ResearchStrategy {
   private hasCompletedAgeTwoEconomyTargets(state: CivilizationState): boolean {
     const productionComplete = ageTwoProductionTargets.every((building) => {
       const targetUpgrade = upgradeDefinitions.find(
-        ({ unlock }) =>
-          unlock.building === building &&
-          unlock.threshold === ageTwoProductionTargetCount,
+        ({ requirements }) =>
+          requirements.some(
+            ({ building: requiredBuilding, threshold }) =>
+              requiredBuilding === building &&
+              threshold === ageTwoProductionTargetCount,
+          ),
       );
       return (
         state.getBuildingCount(building) >= ageTwoProductionTargetCount &&
@@ -4369,11 +4372,15 @@ export class PlayerStrategy extends ResearchStrategy {
   ): SimulationAction | null {
     const buildingCount = state.getBuildingCount(building);
     const nextUpgrade = upgradeDefinitions.find(
-      ({ key, unlock }) =>
-        unlock.building === building &&
-        unlock.threshold <= ageTwoProductionTargetCount &&
-        unlock.threshold <= buildingCount &&
-        !state.isUpgradeBought(key),
+      ({ key, requirements }) =>
+        requirements.some(
+          ({ building: requiredBuilding, threshold }) =>
+            requiredBuilding === building &&
+            threshold <= ageTwoProductionTargetCount &&
+            threshold <= buildingCount,
+        ) &&
+        !state.isUpgradeBought(key) &&
+        state.isUpgradeUnlocked(key),
     );
     if (!nextUpgrade) return null;
 
@@ -4864,11 +4871,15 @@ export class PlayerStrategy extends ResearchStrategy {
         // Find the next available enhancer for this building
         const buildingCount = state.getBuildingCount(building);
         const nextUpgrade = upgradeDefinitions.find(
-          ({ key, unlock }) =>
-            unlock.building === building &&
-            unlock.threshold <= 10000 &&
-            unlock.threshold <= buildingCount &&
-            !state.isUpgradeBought(key),
+          ({ key, requirements }) =>
+            requirements.some(
+              ({ building: requiredBuilding, threshold }) =>
+                requiredBuilding === building &&
+                threshold <= 10000 &&
+                threshold <= buildingCount,
+            ) &&
+            !state.isUpgradeBought(key) &&
+            state.isUpgradeUnlocked(key),
         );
         if (nextUpgrade && this.shouldBuyEnhancerUpgrade(state, nextUpgrade.key)) {
           const upgradeAction = this.getProductionUpgradeAction(

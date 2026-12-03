@@ -668,11 +668,9 @@ const simulateBattleInternal = (
       // Raw damage before any resistances — each unit that actually takes a
       // share (screen or target) applies its own matchup multiplier after
       // screening decides who takes what.
-      const attackOrderMultiplier =
-        attacker.order === "protect_ranged" ? 0.75 : 1;
       const intendedDamage = attackers
         .mul(attacker.stats.attack)
-        .mul(ExpNumber.fromNumber(hitChance * attackOrderMultiplier));
+        .mul(ExpNumber.fromNumber(hitChance));
       const damage = applyScreening(
         target,
         intendedDamage,

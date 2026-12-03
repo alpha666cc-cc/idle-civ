@@ -32,7 +32,7 @@
   {
     "id": "protect_ranged",
     "name": "Protect allies",
-    "description": "Screen any ally from attacks; normal screens protect an extra 25%, but attacks deal 25% less damage.",
+    "description": "Screen any ally from attacks; normal screens protect an extra 25%.",
     "unlockAge": 3
   }
 ]

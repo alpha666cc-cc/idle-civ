@@ -63,7 +63,8 @@ const testUpgrades: UpgradeDefinition[] = [
         value: ExpNumber.fromNumber(1.1),
       },
     ],
-    { source: "buildingCount", building: "townHall", threshold: 1 },
+    [{ building: "townHall", threshold: 1 }],
+    [{ building: "townHall", threshold: 1 }],
   ),
   new UpgradeDefinition(
     "test-bonus-wood-production-and-efficiency",
@@ -82,7 +83,8 @@ const testUpgrades: UpgradeDefinition[] = [
         value: ExpNumber.fromNumber(1.1),
       },
     ],
-    { source: "buildingCount", building: "townHall", threshold: 1 },
+    [{ building: "townHall", threshold: 1 }],
+    [{ building: "townHall", threshold: 1 }],
   ),
   new UpgradeDefinition(
     "test-bonus-basic",
@@ -98,7 +100,8 @@ const testUpgrades: UpgradeDefinition[] = [
         value: ExpNumber.fromNumber(1.2),
       },
     ],
-    { source: "buildingCount", building: "townHall", threshold: 1 },
+    [{ building: "townHall", threshold: 1 }],
+    [{ building: "townHall", threshold: 1 }],
   ),
   new UpgradeDefinition(
     "test-bonus-all",
@@ -114,7 +117,8 @@ const testUpgrades: UpgradeDefinition[] = [
         value: ExpNumber.fromNumber(1.3),
       },
     ],
-    { source: "buildingCount", building: "townHall", threshold: 1 },
+    [{ building: "townHall", threshold: 1 }],
+    [{ building: "townHall", threshold: 1 }],
   ),
   new UpgradeDefinition(
     "test-house-power",
@@ -128,7 +132,8 @@ const testUpgrades: UpgradeDefinition[] = [
         value: ExpNumber.fromNumber(0.22),
       },
     ],
-    { source: "buildingCount", building: "townHall", threshold: 1 },
+    [{ building: "townHall", threshold: 1 }],
+    [{ building: "townHall", threshold: 1 }],
   ),
   new UpgradeDefinition(
     "test-flat-advanced-efficiency",
@@ -142,7 +147,8 @@ const testUpgrades: UpgradeDefinition[] = [
         value: ExpNumber.fromNumber(0.1),
       },
     ],
-    { source: "buildingCount", building: "townHall", threshold: 1 },
+    [{ building: "townHall", threshold: 1 }],
+    [{ building: "townHall", threshold: 1 }],
   ),
 ];
 
