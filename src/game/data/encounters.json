@@ -891,49 +891,50 @@
     "enemyArmy": [
       {
         "unitId": "musketeer",
-        "count": 1e10,
+        "count": 8e9,
         "label": "Janissary shot",
         "formation": "backline"
       },
       {
         "unitId": "pikeman_ren",
-        "count": 1e10,
+        "count": 8e9,
         "label": "Pike formations",
         "formation": "pike_square"
       },
       {
         "unitId": "dragoon_ren",
-        "count": 1e11,
+        "count": 8e10,
         "label": "Mounted skirmishers",
         "formation": "rush"
       },
       {
         "unitId": "cuirassier",
-        "count": 1e11,
+        "count": 8e10,
         "label": "Heavy cavalry",
         "formation": "rush"
       },
       {
         "unitId": "cannon",
-        "count": 1e10,
+        "count": 18e10,
         "label": "Siege guns",
-        "formation": "backline"
+        "formation": "backline",
+        "order": "focus_counter"
       },
       {
         "unitId": "man_at_arms",
-        "count": 1e11,
+        "count": 8e10,
         "label": "Armoured infantry",
         "formation": "frontline"
       },
       {
         "unitId": "galleon",
-        "count": 5e9,
+        "count": 4e9,
         "label": "Danube supply ships",
         "formation": "backline"
       },
       {
         "unitId": "war_galley_iron",
-        "count": 1e10,
+        "count": 8e9,
         "label": "River patrol",
         "formation": "frontline"
       }
