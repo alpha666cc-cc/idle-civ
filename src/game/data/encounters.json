@@ -819,43 +819,43 @@
     "enemyArmy": [
       {
         "unitId": "war_galley_iron",
-        "count": 2.024e8,
+        "count": 1e9,
         "label": "Oared galleys",
         "formation": "frontline"
       },
       {
         "unitId": "privateer",
-        "count": 1.656e8,
+        "count": 7.5e8,
         "label": "Fast raiders",
         "formation": "rush"
       },
       {
         "unitId": "galleon",
-        "count": 2.024e8,
+        "count": 1e9,
         "label": "Gun galleons",
         "formation": "backline"
       },
       {
         "unitId": "frigate_sail",
-        "count": 1.472e8,
+        "count": 5e8,
         "label": "Sailing frigates",
         "formation": "skirmish"
       },
       {
         "unitId": "caravel",
-        "count": 1.104e8,
+        "count": 5e8,
         "label": "Caravels",
         "formation": "rush"
       },
       {
         "unitId": "longship",
-        "count": 9.2e7,
+        "count": 5e8,
         "label": "Oared escorts",
         "formation": "frontline"
       },
       {
         "unitId": "cannon",
-        "count": 7.36e7,
+        "count": 1e10,
         "label": "Coastal batteries",
         "formation": "backline"
       }
@@ -870,6 +870,11 @@
         "type": "costReductionFactor",
         "destination": "TownHall.costs.all.factor",
         "value": 1.15
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "allProduction",
+        "value": 20
       }
     ],
     "unlocks": []
