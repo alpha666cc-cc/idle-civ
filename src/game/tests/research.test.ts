@@ -995,14 +995,26 @@ describe("Diderot's Great Encyclopedia", () => {
       science: "5e107",
       metalwork: "4e123",
       wood: "5e146",
-      gold: "1e157",
+      gold: "1e147",
     });
 
     const state = stateWith(0, [], {}, 1, [encyclopedia.key]);
     expect(
-      state.getBuildingCostModifiers("farm").reductions.factor.eq(
-        ExpNumber.fromNumber(0.92),
-      ),
-    ).toBe(true);
+      encyclopedia.bonuses.map(({ destination }) => destination),
+    ).toEqual([
+      "basicProductionBuildings.costs.all.factor",
+      "advancedProductionBuildings.costs.all.factor",
+      "house.costs.all.factor",
+      "people.costs.all.factor",
+    ]);
+
+    for (const building of ["farm", "market", "house", "people"]) {
+      expect(
+        state.getBuildingCostModifiers(building).reductions.factor.toNumber(),
+      ).toBeCloseTo(0.92, 10);
+    }
+    expect(
+      state.getBuildingCostModifiers("townHall").reductions.factor.toNumber(),
+    ).toBe(1);
   });
 });

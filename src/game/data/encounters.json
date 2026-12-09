@@ -947,6 +947,11 @@
       },
       {
         "type": "costReductionFactor",
+        "destination": "people.costs.all.factor",
+        "value": 0.98
+      },
+      {
+        "type": "costReductionFactor",
         "destination": "TownHall.costs.all.factor",
         "value": 1.14
       },

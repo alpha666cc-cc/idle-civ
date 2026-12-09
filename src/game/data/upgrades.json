@@ -293,19 +293,19 @@
     "costs": [
       {
         "resource": "food",
-        "base": "2.56869223394204e397540",
+        "base": "1e165",
         "factor": 1,
         "exponent": 0.5
       },
       {
         "resource": "wood",
-        "base": "3.42492297861471e397539",
+        "base": "100e150",
         "factor": 1,
         "exponent": 0.5
       },
       {
         "resource": "metalwork",
-        "base": "1e3",
+        "base": "100e123",
         "factor": 1,
         "exponent": 0.5
       }
@@ -679,19 +679,19 @@
     "costs": [
       {
         "resource": "wood",
-        "base": "500e150",
+        "base": "100e150",
         "factor": 1,
         "exponent": 0.5
       },
       {
         "resource": "stone",
-        "base": "500e150",
+        "base": "100e150",
         "factor": 1,
         "exponent": 0.5
       },
       {
         "resource": "metalwork",
-        "base": "100e136",
+        "base": "100e123",
         "factor": 1,
         "exponent": 0.5
       }
@@ -1029,13 +1029,13 @@
     "costs": [
       {
         "resource": "stone",
-        "base": "500e150",
+        "base": "100e150",
         "factor": 1,
         "exponent": 0.5
       },
       {
         "resource": "metalwork",
-        "base": "1e3",
+        "base": "100e123",
         "factor": 1,
         "exponent": 0.5
       }
@@ -1403,19 +1403,19 @@
     "costs": [
       {
         "resource": "wood",
-        "base": "3.42492297861471e397539",
+        "base": "500e150",
         "factor": 1,
         "exponent": 0.5
       },
       {
         "resource": "stone",
-        "base": "3.42492297861471e397539",
+        "base": "500e150",
         "factor": 1,
         "exponent": 0.5
       },
       {
         "resource": "metalwork",
-        "base": "1e3",
+        "base": "100e123",
         "factor": 1,
         "exponent": 0.5
       }
@@ -1743,25 +1743,25 @@
     "costs": [
       {
         "resource": "wood",
-        "base": "2.63140187246763e39757",
+        "base": "10e165",
         "factor": 1,
         "exponent": 0.5
       },
       {
         "resource": "stone",
-        "base": "2.63140187246763e39757",
+        "base": "10e165",
         "factor": 1,
         "exponent": 0.5
       },
       {
         "resource": "food",
-        "base": "2.63140187246763e39757",
+        "base": "10e180",
         "factor": 1,
         "exponent": 0.5
       },
       {
         "resource": "metalwork",
-        "base": "1e3",
+        "base": "100e123",
         "factor": 1,
         "exponent": 0.5
       }
@@ -2852,20 +2852,20 @@
     "tier": 5,
     "costs": [
       {
-        "resource": "wood",
-        "base": "2.63140187246763e39757",
+        "resource": "stone",
+        "base": "50e150",
         "factor": 1,
         "exponent": 0.5
       },
       {
-        "resource": "stone",
-        "base": "2.63140187246763e39757",
+        "resource": "gold",
+        "base": "50e150",
         "factor": 1,
         "exponent": 0.5
       },
       {
         "resource": "metalwork",
-        "base": "1e3",
+        "base": "100e123",
         "factor": 1,
         "exponent": 0.5
       }
@@ -2885,7 +2885,7 @@
       {
         "type": "costReductionFactor",
         "destination": "market.costs.all.factor",
-        "value": 0.99
+        "value": 0.97
       }
     ]
   },
@@ -3249,13 +3249,33 @@
         "exponent": 0.5
       },
       { "resource": "wood", "base": "5e146", "factor": 1, "exponent": 0.5 },
-      { "resource": "gold", "base": "1e157", "factor": 1, "exponent": 0.5 }
+      { "resource": "gold", "base": "1e147", "factor": 1, "exponent": 0.5 }
     ],
     "bonuses": [
       {
         "type": "costReductionFactor",
-        "destination": "allBuildings.costs.all.factor",
-        "value": 0.92
+        "destination": "basicProductionBuildings.costs.all.factor",
+        "value": 0.85
+      },
+      {
+        "type": "costReductionFactor",
+        "destination": "advancedProductionBuildings.costs.all.factor",
+        "value": 0.96
+      },
+      {
+        "type": "costReductionFactor",
+        "destination": "house.costs.all.factor",
+        "value": 1
+      },
+      {
+        "type": "costReductionFactor",
+        "destination": "people.costs.all.factor",
+        "value": 0.78
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "basicProduction",
+        "value": 100
       }
     ]
   }
