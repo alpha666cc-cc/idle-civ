@@ -39,6 +39,12 @@
         "base": 100,
         "factor": 0,
         "exponent": 0.5
+      },
+      {
+        "resource": "metalwork",
+        "base": 100,
+        "factor": 0,
+        "exponent": 0.5
       }
     ],
     "available": true,
@@ -263,6 +269,12 @@
         "base": 5000,
         "factor": 10,
         "exponent": 0.5
+      },
+      {
+        "resource": "metalwork",
+        "base": 1200,
+        "factor": 0,
+        "exponent": 0.5
       }
     ],
     "available": true,
@@ -347,6 +359,12 @@
         "resource": "stone",
         "base": 1000000,
         "factor": 12,
+        "exponent": 0.5
+      },
+      {
+        "resource": "metalwork",
+        "base": 1000000,
+        "factor": 0,
         "exponent": 0.5
       }
     ],
