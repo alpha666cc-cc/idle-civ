@@ -1,13 +1,16 @@
 import {
   emptyResourceAmounts,
   emptyResourceFactors,
-  emptyWorkerAssignments,
   type ProductionResourceKey,
   type ResourceFactor,
   type ResourceFactorMap,
   type ResourceFactors,
   type ResourceKey,
 } from "./attributes";
+import {
+  emptyWorkerSourceAssignments,
+  workerSourceDefinitions,
+} from "./workerSources";
 import {
   DEFAULT_COST_EXPONENT,
   type BuildingCost,
@@ -45,7 +48,7 @@ import { formationIds, type FormationId } from "./formations";
  */
 
 /** Bump when the shape changes; `migrateSaveData` handles older documents. */
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 
 /** How a save travels: the same document, three encodings. */
 export type SaveFormat = "base64" | "json" | "xml";
@@ -133,7 +136,10 @@ export type SaveData = {
   /** When this document was last written — the offline-gain reference point. */
   readonly savedAtMs: number;
   readonly resources: Record<string, string>;
-  readonly workers: Record<string, string>;
+  /** Legacy human-worker assignments; read when workerAssignments is absent. */
+  readonly workers?: Record<string, string>;
+  /** Source id -> resource id -> assigned count. */
+  readonly workerAssignments?: Record<string, Record<string, string>>;
   /** Legacy v1 field accepted while importing older array-based saves. */
   readonly builtBuildings?: string[];
   /** Building id -> count; order is intentionally not persisted. */
@@ -278,6 +284,14 @@ export const migrateSaveData = (data: SaveData): SaveData => {
     throw new SaveFormatError(
       `The save was written by a newer build (version ${data.version}).`,
     );
+  }
+  // v9 → v10: source-indexed worker assignments are read from the legacy
+  // `workers` field when no source map is present.
+  if (data.version === 9) {
+    return {
+      ...data,
+      version: SAVE_VERSION,
+    };
   }
   // v8 → v9: targeting selectors are optional, and the old standard order
   // becomes the new default, Hunt the weak.
@@ -973,10 +987,15 @@ export const createSaveData = (
       value.toString(),
     ]),
   ),
-  workers: Object.fromEntries(
-    Object.entries(state.workers).map(([key, value]) => [
-      key,
-      value.toString(),
+  workerAssignments: Object.fromEntries(
+    Object.entries(state.workerAssignments).map(([source, assignments]) => [
+      source,
+      Object.fromEntries(
+        Object.entries(assignments).map(([key, value]) => [
+          key,
+          value.toString(),
+        ]),
+      ),
     ]),
   ),
   buildingCounts: countBuildings(state.builtBuildings),
@@ -1064,10 +1083,17 @@ export const loadSaveData = (data: SaveData): CivilizationState => {
     resources[key as ResourceKey] = ExpNumber.from(value);
   }
 
-  const workers = emptyWorkerAssignments();
-  for (const key of Object.keys(workers) as ProductionResourceKey[]) {
-    workers[key] = ExpNumber.from(data.workers?.[key] ?? 0);
+  const workerAssignments = emptyWorkerSourceAssignments();
+  for (const source of workerSourceDefinitions) {
+    const assignments = workerAssignments[source.id];
+    const savedAssignments =
+      data.workerAssignments?.[source.id] ??
+      (source.id === "workers" ? data.workers : undefined);
+    for (const key of Object.keys(assignments) as ProductionResourceKey[]) {
+      assignments[key] = ExpNumber.from(savedAssignments?.[key] ?? 0);
+    }
   }
+  const workers = workerAssignments.workers;
 
   const unitCounts: Record<string, ExpNumber> = {};
   for (const [key, value] of Object.entries(data.unitCounts ?? {})) {
@@ -1155,5 +1181,6 @@ export const loadSaveData = (data: SaveData): CivilizationState => {
     ExpNumber.from(data.workerDiversityMultiplier ?? 1),
     unitTargetDomains,
     unitTargetTags,
+    workerAssignments,
   );
 };

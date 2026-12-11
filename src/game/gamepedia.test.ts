@@ -37,6 +37,28 @@ describe("Gamepedia worker-efficiency relations", () => {
   });
 });
 
+describe("unlock-hidden building discovery", () => {
+  it("respects each building's Gamepedia visibility setting", () => {
+    const powerPlant = gamepedia.require("powerPlant").object;
+    expect(powerPlant.seen).toBe(false);
+    expect(
+      gamepedia.visible().some(({ object }) => object.id === "powerPlant"),
+    ).toBe(false);
+
+    for (const id of [
+      "elfSanctuary",
+      "dwarfStronghold",
+      "goblinBazaar",
+      "orcWarcamp",
+    ]) {
+      expect(gamepedia.require(id).object.seen).toBe(true);
+      expect(gamepedia.visible().some(({ object }) => object.id === id)).toBe(
+        true,
+      );
+    }
+  });
+});
+
 describe("Gamepedia unit stat bonus relations", () => {
   it("links units to research, battle, and other stat bonus sources", () => {
     const sources = gamepedia.all().filter(({ category }) =>

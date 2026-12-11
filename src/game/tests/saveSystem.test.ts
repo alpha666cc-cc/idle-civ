@@ -485,6 +485,46 @@ describe("loading a state", () => {
     expect(restored.freeUpgrades).toBe(true);
   });
 
+  it("round-trips assignments for each worker source", () => {
+    const source = new CivilizationState(
+      emptyResourceAmounts(),
+      emptyWorkerAssignments(),
+      { townHall: 1, people: 5, powerPlant: 2 },
+      emptyResourceFactors(),
+      {},
+      0,
+      [],
+      [],
+      ["age5"],
+    ).assignWorkerFromSource("power", "wood", 1);
+    const save = createSaveData(
+      source,
+      "22222222-3333-4444-8555-666666666666",
+      1,
+    );
+    const restored = loadSaveData(save);
+
+    expect(save.workers).toBeUndefined();
+    expect(save.workerAssignments?.power.wood).toBe("1e0");
+    expect(restored.workerAssignments.power.wood.eq(ExpNumber.ONE)).toBe(true);
+  });
+
+  it("loads legacy human-only worker assignments", () => {
+    const current = sampleSave();
+    const legacy = {
+      ...current,
+      version: 9,
+      workers: current.workerAssignments?.workers,
+      workerAssignments: undefined,
+    };
+    const restored = loadSaveData(migrateSaveData(legacy));
+
+    expect(restored.workerAssignments.workers.food.eq(ExpNumber.fromNumber(3))).toBe(
+      true,
+    );
+    expect(restored.workerAssignments.power.wood.isZero).toBe(true);
+  });
+
   it("round-trips one target selector and normalizes older conflicting saves", () => {
     const entered = new CivilizationState(
       undefined,

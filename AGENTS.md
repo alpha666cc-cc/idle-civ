@@ -89,9 +89,21 @@ production(gold)` units — a tenth of that when buying, the spread. **Both legs
   route). Each card shows the whole chain — `<n> trade → +X food −Y gold per
   second`, computed even while the route is off — and the header states the value
   (1 trade = 1 gold). The gold card and the old trade conversion are gone.
-  **Not yet implemented:** saves, ages, research,
-  offline progress (trade routes do not run offline), `attributeDrain`/`costReductionFlat` bonus data, unit
-  retirement (old units stay owned and counted in army power), more than one
+  **Implemented (multi-source workforce slice):** `workerSourceDefinitions`
+  (`src/game/workerSources.ts`) describes source capacity, efficiency and production
+  mode. Human Workers provide base output; other sources multiply it by
+  `1 + assigned × efficiency`. Power Plants unlock at age 5, stay hidden until then,
+  and provide one Power worker each with 0.1 efficiency across production resources.
+  Source assignments
+  share one diversity multiplier based on raw assigned headcounts, and the production
+  screen keeps its current layout until another source has capacity. Save version 10
+  and dev-log version 3 carry source-indexed assignments. Elf, Dwarf, Goblin and Orc
+  source definitions are present with zero capacity until their unavailable race
+  buildings are built. The placeholder race buildings are currently shown as locked
+  cards; race unlocks and loop-reset mechanics are not implemented yet.
+  **Not yet implemented:** offline progress (trade routes do not run offline),
+  `attributeDrain`/`costReductionFlat` bonus data, unit retirement (old units stay
+  owned and counted in army power), more than one
   simultaneous route (nothing grants the second slot yet).
   Full bonus/buyable/upgrade design: **§13**.
 
@@ -173,7 +185,7 @@ idle-civ/
     game/                   pure domain layer, zero React imports
       gameObject.ts         abstract GameObject base (id, description, seen)
       attributes.ts         attribute (resource/capacity/stat) keys, definitions, factor model, rates
-      buildings.ts          BuildingDefinition + the 12 building definitions
+      buildings.ts          BuildingDefinition + the 19 building definitions
       bonus.ts              Bonus union + factories + cost-reduction folding (§13.1)
       upgrades.ts           UpgradeDefinition registry (JSON-backed) + unlock gates
       encounters.ts         EncounterDefinition registry (JSON-backed), victory bonuses
@@ -182,6 +194,7 @@ idle-civ/
       achievements.ts       AchievementDefinition registry (JSON-backed) + requirements + rewards
       statistics.ts         Statistics type: clicks, buildings built, play time, best times
       trade.ts              trade routes: the price model (production ratio vs gold), the spread, route settings
+      workerSources.ts      worker-source capacity/efficiency definitions and assignment helpers
       data/                 JSON definition payloads (buildings, upgrades, encounters, achievements, stats)
       workerProduction.ts   WorkerProduction: per-resource worker + auto-click maths
       civilizationState.ts  the engine: state, tick, gather, build, workers, costs (585 lines)
@@ -234,11 +247,10 @@ undiscovered content stays hidden from the player.
 Every value a bonus destination can name is an **attribute** (§13.2), registered in one
 `attributeDefinitions` list with an `AttributeFamily`:
 
-- `"amount"` — the four `ProductionResourceKey`s (`"food" | "wood" | "stone" | "gold"` —
-  worker-assignable; `WorkerAssignments` is a `Record` of exactly these four) plus the
-  tracked `population`/`science`/`military`/`metalwork` resources.
+- `"amount"` — the eight worker-assignable `ProductionResourceKey`s (food, wood, stone,
+  gold, military, science, metalwork, trade) plus the tracked population resource.
 - `"capacity"` — `CapacityResourceKey` = `` `${buildingKey}Capacity` `` — **capacity is
-  stored as a resource**. Eleven exist today, one per building, defaulting to 10 in
+  stored as a resource**. Twelve exist today, one per building, defaulting to 10 in
   `emptyResourceAmounts()` (town-hall to 1).
 - `"derived"` — `DerivedAttributeKey` (`clickPower`, `autoClickRate`): computed stats,
   never stored (§13.2 decision 2).
@@ -323,10 +335,13 @@ type BuildingEffects = {
   resource (also 10 by default), raised via `CivilizationState.upgradeBuildingLimit()`.
   Treat `maxCount` as decorative metadata, not authority.
 
-The 11 definitions, in order (order matters — it drives `autoBuyBuildings()` and the
+The 19 definitions, in order (order matters — it drives `autoBuyBuildings()` and the
 building grid order, which roughly tracks progression): `people` ("Citizen", costs food,
 drains 1 food/sec each), `house`, `farm`, `lumber-yard`, `quarry`, `gold-mine`,
-`town-hall`, `barracks`, `university`, `smithy`, `market`.
+`town-hall`, `barracks`, `university`, `smithy`, `market`, `powerPlant`,
+`elfSanctuary`, `dwarfStronghold`, `goblinBazaar`, `orcWarcamp`, `academy`, `church`,
+`spaceport`. The last three are visible, locked test placeholders with no effects or loop
+unlock behavior; future Academy/Church loop unlocks are not implemented.
 
 **Production buildings come in two tiers.** Membership is data, not an engine branch: it is
 derived from the `effects` a definition carries (`attributes.ts` →
@@ -358,8 +373,10 @@ meantime.
 
 ### 4.5 `CivilizationState` — the engine (`src/game/civilizationState.ts`)
 
-Immutable state holding `resources`, `workers`, `builtBuildings` (one string entry per
-built building), `resourceFactors`, `buildingCostOverrides`, `autoClicksPerSecond`, the
+Immutable state holding `resources`, source-indexed `workerAssignments` (with `workers`
+as the compatibility alias for the human/base source), `builtBuildings` (one string
+entry per built building), `resourceFactors`, `buildingCostOverrides`,
+`autoClicksPerSecond`, the
 id lists `boughtUpgrades`, `defeatedEncounters`, `enteredAges`, `earnedAchievements`,
 and `statistics` (`src/game/statistics.ts`).
 
@@ -371,8 +388,10 @@ Getters: `population` (= `resources.population`), `maximumPopulation` /
 | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `tick()`                                            | Applies `computeResourceRate()` to each **production** resource (clamped at 0), advances both play-time counters by one second, records the current ordered age, then `checkAchievements()`               |
 | `gather(key)`                                       | Adds `computeClickGain(key)` = `clickPower × productionPerWorker × Π multipliers` (drains excluded) and counts one production click                                                                       |
-| `assignWorker` / `unassignWorker`                   | Clamped by available workers / current count                                                                                                                                                              |
-| `autoAssignWorkers(count = Infinity)`               | Assigns all idle workers (or up to `count`); keeps food ≈ 10× the other resources while equalising the others                                                                                             |
+| `assignWorkerFromSource` / `unassignWorkerFromSource` | Clamped by the selected source's available capacity / current assignment                                                                                                                                |
+| `assignWorker` / `unassignWorker`                   | Compatibility wrappers for the human/base Workers source                                                                                                                                                 |
+| `autoAssignWorkers(count = Infinity)`               | Assigns human Workers; keeps food ≈ 10× the other resources while equalising the others                                                                                                                  |
+| `getWorkerDiversityCeiling()`                       | Uses the minimum raw assigned headcount per resource, summed across all worker sources                                                                                                                    |
 | `build(key, count)`                                 | No-op unless `canBuild()`; subtracts cost, applies special resource deltas, appends ids, adds to the cumulative building counters                                                                         |
 | `autoBuyBuildings()`                                | One pass in definition order, buying `getMaxAffordableBuildings()` each                                                                                                                                   |
 | `upgradeBuildingLimit(key, slots)`                  | Raises `` `${key}Capacity` ``                                                                                                                                                                             |
@@ -485,7 +504,8 @@ Durations (play time, fastest-run records) go through `formatDuration(ms)`
 
 ### 4.8 `WorkerProduction` (`src/game/workerProduction.ts`)
 
-Extends `AttributeDefinition` and adds `workers`, `autoClicksPerSecond`,
+Extends `AttributeDefinition` and represents the human/base production source; it adds
+`workers`, `autoClicksPerSecond`,
 `productionPerClick`. Derived: `workerProduction` (= `workers × productionPerWorker`),
 `autoClickProduction` (= `autoClicksPerSecond × productionPerClick`), `totalProduction`
 (= their sum). `assignWorker()` / `unassignWorker()` return new instances. Its
@@ -1244,7 +1264,7 @@ Reconciliation with the code as it stands:
 A **buyable** is anything with a `BuildingCost` list, i.e. anything the player spends
 resources to acquire:
 
-- **buildings** — the 12 existing definitions (§4.4)
+- **buildings** — the 19 existing definitions (§4.4)
 - **units** — implemented (Milestone 8): the 79-unit roster in `data/units.json`, bought
   through the same evaluator (`buyUnit`/`getUnitCost`/`getMaxAffordableCount`), with no
   capacity cap (§13.3 decisions). Unit costs default to growth factor **5**; the Age-0

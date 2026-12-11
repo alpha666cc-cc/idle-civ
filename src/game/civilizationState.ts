@@ -37,6 +37,13 @@ import {
   type WorkerAssignments,
 } from "./attributes";
 import {
+  emptyWorkerSourceAssignments,
+  sumWorkerAssignmentsByResource,
+  workerSourceDefinitions,
+  workerSourceEfficiency,
+  type WorkerSourceAssignments,
+} from "./workerSources";
+import {
   armyPower,
   simulateBattle,
   simulateBattleOutcome,
@@ -434,6 +441,7 @@ const scaleBuildingValue = (
 export class CivilizationState {
   readonly resources: ResourceAmounts;
   readonly workers: WorkerAssignments;
+  readonly workerAssignments: WorkerSourceAssignments;
   readonly builtBuildings: Partial<Record<BuildingKey, number>>;
   readonly resourceFactors: ResourceFactorMap;
   readonly buildingCostOverrides: BuildingCostOverrides;
@@ -496,9 +504,18 @@ export class CivilizationState {
     workerDiversityMultiplier = ExpNumber.ONE,
     unitTargetDomains: Partial<Record<string, UnitDomain>> = {},
     unitTargetTags: Partial<Record<string, string>> = {},
+    workerAssignments: Partial<WorkerSourceAssignments> = {},
   ) {
     this.resources = resources;
-    this.workers = workers;
+    const sourceAssignments = emptyWorkerSourceAssignments();
+    for (const [sourceId, assignments] of Object.entries(workerAssignments)) {
+      if (assignments && sourceId in sourceAssignments) {
+        sourceAssignments[sourceId] = assignments;
+      }
+    }
+    if (!workerAssignments.workers) sourceAssignments.workers = workers;
+    this.workerAssignments = sourceAssignments;
+    this.workers = sourceAssignments.workers;
     this.builtBuildings = builtBuildings;
     this.resourceFactors = resourceFactors;
     this.buildingCostOverrides = buildingCostOverrides;
@@ -563,16 +580,71 @@ export class CivilizationState {
   }
 
   get assignedWorkers(): number {
-    return Object.values(this.workers).reduce(
+    return this.getAssignedWorkers("workers");
+  }
+
+  get availableWorkers(): number {
+    return this.getAvailableWorkers("workers");
+  }
+
+  getWorkerSourceDefinitions() {
+    return workerSourceDefinitions;
+  }
+
+  getAvailableWorkerSources() {
+    return workerSourceDefinitions.filter(
+      (source) =>
+        source.showWhenEmpty ||
+        this.getWorkerSourceCapacity(source.id).gt(ExpNumber.ZERO),
+    );
+  }
+
+  getWorkerSourceCapacity(sourceId: string): ExpNumber {
+    const source = workerSourceDefinitions.find(({ id }) => id === sourceId);
+    if (!source) return ExpNumber.ZERO;
+    if (source.capacity.type === "resource") {
+      return this.resources[source.capacity.key];
+    }
+    if (source.capacity.type === "buildingCount") {
+      return ExpNumber.fromNumber(this.buildingCount(source.capacity.building));
+    }
+    return ExpNumber.fromNumber(source.capacity.amount);
+  }
+
+  getWorkerSourceAssignments(sourceId: string): WorkerAssignments {
+    return this.workerAssignments[sourceId] ?? emptyWorkerAssignments();
+  }
+
+  getWorkerSourceWorkerCount(
+    sourceId: string,
+    resourceKey: ProductionResourceKey,
+  ): ExpNumber {
+    return this.getWorkerSourceAssignments(sourceId)[resourceKey];
+  }
+
+  getWorkerSourceEfficiency(
+    sourceId: string,
+    resourceKey: ProductionResourceKey,
+  ): ExpNumber {
+    const source = workerSourceDefinitions.find(({ id }) => id === sourceId);
+    if (!source) return ExpNumber.ZERO;
+    return workerSourceEfficiency(source, resourceKey, (key) =>
+      this.getAttributeValue(key),
+    );
+  }
+
+  getAssignedWorkers(sourceId: string): number {
+    return Object.values(this.getWorkerSourceAssignments(sourceId)).reduce(
       (total, count) => total + Math.round(count.toNumber()),
       0,
     );
   }
 
-  get availableWorkers(): number {
+  getAvailableWorkers(sourceId: string): number {
     return Math.max(
       0,
-      Math.floor(this.population.toNumber()) - this.assignedWorkers,
+      Math.floor(this.getWorkerSourceCapacity(sourceId).toNumber()) -
+        this.getAssignedWorkers(sourceId),
     );
   }
 
@@ -639,16 +711,28 @@ export class CivilizationState {
     resourceKey: ProductionResourceKey,
     count: number = 1,
   ): CivilizationState {
-    if (!(resourceKey in this.workers) || this.availableWorkers <= 0)
-      return this;
+    return this.assignWorkerFromSource("workers", resourceKey, count);
+  }
+
+  assignWorkerFromSource(
+    sourceId: string,
+    resourceKey: ProductionResourceKey,
+    count: number = 1,
+  ): CivilizationState {
+    const assignments = this.workerAssignments[sourceId];
+    const availableWorkers = this.getAvailableWorkers(sourceId);
+    if (!assignments || availableWorkers <= 0) return this;
     if (!this.isResourceGatherable(resourceKey)) return this;
-    const actualCount = Math.min(Math.floor(count), this.availableWorkers);
+    const actualCount = Math.min(Math.floor(count), availableWorkers);
     if (actualCount <= 0) return this;
-    return this.withWorkers({
-      ...this.workers,
-      [resourceKey]: this.workers[resourceKey].add(
-        ExpNumber.fromNumber(actualCount),
-      ),
+    return this.withWorkerSourceAssignments({
+      ...this.workerAssignments,
+      [sourceId]: {
+        ...assignments,
+        [resourceKey]: assignments[resourceKey].add(
+          ExpNumber.fromNumber(actualCount),
+        ),
+      },
     });
   }
 
@@ -656,21 +740,29 @@ export class CivilizationState {
     resourceKey: ProductionResourceKey,
     count: number = 1,
   ): CivilizationState {
-    if (
-      !(resourceKey in this.workers) ||
-      this.workers[resourceKey].lte(ExpNumber.ZERO)
-    )
-      return this;
+    return this.unassignWorkerFromSource("workers", resourceKey, count);
+  }
+
+  unassignWorkerFromSource(
+    sourceId: string,
+    resourceKey: ProductionResourceKey,
+    count: number = 1,
+  ): CivilizationState {
+    const assignments = this.workerAssignments[sourceId];
+    if (!assignments || assignments[resourceKey].lte(ExpNumber.ZERO)) return this;
     const actualCount = Math.min(
       Math.floor(count),
-      Math.round(this.workers[resourceKey].toNumber()),
+      Math.round(assignments[resourceKey].toNumber()),
     );
     if (actualCount <= 0) return this;
-    return this.withWorkers({
-      ...this.workers,
-      [resourceKey]: this.workers[resourceKey].sub(
-        ExpNumber.fromNumber(actualCount),
-      ),
+    return this.withWorkerSourceAssignments({
+      ...this.workerAssignments,
+      [sourceId]: {
+        ...assignments,
+        [resourceKey]: assignments[resourceKey].sub(
+          ExpNumber.fromNumber(actualCount),
+        ),
+      },
     });
   }
 
@@ -1211,12 +1303,15 @@ export class CivilizationState {
   }
 
   getWorkerDiversityCeiling(
-    workers: WorkerAssignments = this.workers,
+    workers?: WorkerAssignments,
+    sourceAssignments: WorkerSourceAssignments = this.workerAssignments,
   ): ExpNumber {
     const coefficient = this.getWorkerDiversityCoefficient();
     if (coefficient.lte(ExpNumber.ZERO)) return ExpNumber.ONE;
+    const assignedWorkers =
+      workers ?? sumWorkerAssignmentsByResource(sourceAssignments);
     const workerCounts = productionDefinitions.map(
-      ({ key }) => workers[key as ProductionResourceKey],
+      ({ key }) => assignedWorkers[key as ProductionResourceKey],
     );
     if (workerCounts.some((count) => count.lte(ExpNumber.ZERO))) {
       return ExpNumber.ONE;
@@ -1435,14 +1530,39 @@ export class CivilizationState {
 
     }
 
-    const workerBase = workerProduction.workers.mul(
-      isProductionKey
-        ? this.getAttributeValue(`${resourceKey}ProductionPerWorker`)
-        : ExpNumber.ZERO,
-    );
-    const additional: ResourceFactor[] = isProductionKey
-      ? [[workerProduction, workerBase]]
-      : [];
+    const additional: ResourceFactor[] = [];
+    const sourceMultiplicative: ResourceFactor[] = [];
+    if (isProductionKey) {
+      for (const source of workerSourceDefinitions) {
+        const workers = this.getWorkerSourceWorkerCount(
+          source.id,
+          resourceKey as ProductionResourceKey,
+        );
+        const efficiency = this.getWorkerSourceEfficiency(
+          source.id,
+          resourceKey as ProductionResourceKey,
+        );
+        const workerBase = workers.mul(efficiency);
+        if (workerBase.lte(ExpNumber.ZERO)) continue;
+        const factorSource =
+          source.id === "workers"
+            ? workerProduction
+            : new WorkerProduction(
+                resourceKey as ProductionResourceKey,
+                `${source.name} workers`,
+                workers,
+                efficiency.toNumber(),
+              );
+        if (source.production === "base") {
+          additional.push([factorSource, workerBase]);
+        } else {
+          sourceMultiplicative.push([
+            factorSource,
+            ExpNumber.ONE.add(workerBase),
+          ]);
+        }
+      }
+    }
     if (
       workerProduction.autoClickProduction.gt(ExpNumber.ZERO) &&
       this.isResourceGatherable(resourceKey)
@@ -1457,6 +1577,7 @@ export class CivilizationState {
       ...factors.multiplicative,
       ...buildingFactors.multiplicative,
       ...bonusFactors.multiplicative,
+      ...sourceMultiplicative,
     ];
     if (
       isProductionKey &&
@@ -4068,16 +4189,25 @@ export class CivilizationState {
   }
 
   private withWorkers(workers: WorkerAssignments): CivilizationState {
+    return this.withWorkerSourceAssignments({
+      ...this.workerAssignments,
+      workers,
+    });
+  }
+
+  private withWorkerSourceAssignments(
+    workerAssignments: WorkerSourceAssignments,
+  ): CivilizationState {
     const multiplier = ExpNumber.max(
       ExpNumber.ONE,
       ExpNumber.min(
         this.getWorkerDiversityMultiplier(),
-        this.getWorkerDiversityCeiling(workers),
+        this.getWorkerDiversityCeiling(undefined, workerAssignments),
       ),
     );
     return new CivilizationState(
       this.resources,
-      workers,
+      workerAssignments.workers,
       this.builtBuildings,
       this.resourceFactors,
       this.buildingCostOverrides,
@@ -4097,6 +4227,9 @@ export class CivilizationState {
       this.unitFormations,
       this.tradeRoutes,
       multiplier,
+      this.unitTargetDomains,
+      this.unitTargetTags,
+      workerAssignments,
     );
   }
 
@@ -4125,6 +4258,9 @@ export class CivilizationState {
       this.unitFormations,
       this.tradeRoutes,
       this.workerDiversityMultiplier,
+      this.unitTargetDomains,
+      this.unitTargetTags,
+      this.workerAssignments,
     );
   }
 
@@ -4207,6 +4343,7 @@ export class CivilizationState {
     workerDiversityMultiplier = this.workerDiversityMultiplier,
     unitTargetDomains = this.unitTargetDomains,
     unitTargetTags = this.unitTargetTags,
+    workerAssignments = this.workerAssignments,
   ): CivilizationState {
     return new CivilizationState(
       resources,
@@ -4232,6 +4369,7 @@ export class CivilizationState {
       workerDiversityMultiplier,
       unitTargetDomains,
       unitTargetTags,
+      workerAssignments,
     );
   }
 

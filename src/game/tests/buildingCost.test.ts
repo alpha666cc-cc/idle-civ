@@ -174,6 +174,38 @@ describe("the parameterized building cost curve", () => {
         ?.base.toNumber(),
     ).toBe(100);
   });
+
+  it("replaces the barracks food cost with metalwork at age 5", () => {
+    const beforeAgeFive = stateWith(1e12, [
+      "age0",
+      "age1",
+      "age2",
+      "age3",
+    ]);
+    const atAgeFive = stateWith(1e12, [
+      "age0",
+      "age1",
+      "age2",
+      "age3",
+      "age4",
+    ]);
+
+    const beforeCosts = beforeAgeFive.getBuildingCost("barracks", 0);
+    const ageFiveCosts = atAgeFive.getBuildingCost("barracks", 0);
+
+    expect(
+      beforeCosts.find(({ resource }) => resource === "food")?.base.isZero,
+    ).toBe(false);
+    expect(
+      beforeCosts.find(({ resource }) => resource === "metalwork")?.base.isZero,
+    ).toBe(true);
+    expect(
+      ageFiveCosts.find(({ resource }) => resource === "food")?.base.isZero,
+    ).toBe(true);
+    expect(
+      ageFiveCosts.find(({ resource }) => resource === "metalwork")?.base.isZero,
+    ).toBe(false);
+  });
 });
 
 /**

@@ -13,7 +13,7 @@ import { ExpNumber } from "./expNumber";
 import type { CivilizationState } from "./civilizationState";
 
 /** Bump when the log document's shape changes. */
-export const DEV_LOG_VERSION = 2;
+export const DEV_LOG_VERSION = 3;
 
 /**
  * Snapshots land on this cadence: one per game minute.
@@ -53,6 +53,16 @@ export type DevLogReading = {
   readonly workers: readonly { readonly resource: string; readonly count: string }[];
   /** Workers held idle rather than assigned. */
   readonly workersIdle: string;
+  /** Source-indexed worker assignments and idle capacities. */
+  readonly workerSources: readonly {
+    readonly source: string;
+    readonly assigned: string;
+    readonly available: string;
+    readonly resources: readonly {
+      readonly resource: string;
+      readonly count: string;
+    }[];
+  }[];
   readonly buildings: readonly {
     readonly building: string;
     readonly count: string;
@@ -157,6 +167,19 @@ const reading = (state: CivilizationState): DevLogReading => ({
       count: String(count.toNumber()),
     })),
   workersIdle: state.availableWorkers.toString(),
+  workerSources: state.getWorkerSourceDefinitions().map((source) => ({
+    source: source.id,
+    assigned: String(state.getAssignedWorkers(source.id)),
+    available: String(state.getAvailableWorkers(source.id)),
+    resources: Object.entries(
+      state.getWorkerSourceAssignments(source.id),
+    )
+      .filter(([, count]) => count.gt(ExpNumber.ZERO))
+      .map(([resource, count]) => ({
+        resource,
+        count: String(count.toNumber()),
+      })),
+  })),
   buildings: buildingDefinitions
     .map((building) => ({
       building: building.key,

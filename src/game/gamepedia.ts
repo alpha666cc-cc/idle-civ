@@ -309,7 +309,7 @@ for (const building of buildingDefinitions) {
     ),
   ];
 
-  building.seen = building.available;
+  building.seen = !building.hideUntilUnlocked;
   gamepedia.register({
     object: building,
     category: "building",

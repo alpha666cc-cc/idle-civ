@@ -199,6 +199,11 @@
       },
       {
         "type": "attributeFlat",
+        "destination": "barracks.costs.food.factor",
+        "value": -10
+      },
+      {
+        "type": "attributeFlat",
         "destination": "house.costs.metalwork.factor",
         "value": 12
       },

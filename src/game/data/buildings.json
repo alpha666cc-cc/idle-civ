@@ -433,5 +433,190 @@
       "source": "age",
       "ageId": "age1"
     }
+  },
+  {
+    "guid": "7ae2853e-5800-587d-8570-9f5f7aef8881",
+    "key": "powerPlant",
+    "name": "Power Plant",
+    "description": "Adds one assignable Power worker per plant.",
+    "costs": [
+      {
+        "resource": "science",
+        "base": 1e166,
+        "factor": 10000000,
+        "exponent": 1
+      },
+      {
+        "resource": "metalwork",
+        "base": 1e186,
+        "factor": 10000000,
+        "exponent": 1
+      }
+    ],
+    "available": true,
+    "hideUntilUnlocked": true,
+    "maxCount": 10,
+    "unlock": {
+      "source": "age",
+      "ageId": "age5"
+    }
+  },
+  {
+    "guid": "4271c85f-0777-5d15-9431-f6434b359558",
+    "key": "elfSanctuary",
+    "name": "Canopy Enclave",
+    "description": "A sheltered gathering place for Elven workers.",
+    "costs": [
+      {
+        "resource": "wood",
+        "base": 1000000,
+        "factor": 12,
+        "exponent": 0.5
+      },
+      {
+        "resource": "science",
+        "base": 250000,
+        "factor": 12,
+        "exponent": 0.5
+      },
+      {
+        "resource": "gold",
+        "base": 100000,
+        "factor": 12,
+        "exponent": 0.5
+      }
+    ],
+    "available": false,
+    "hideUntilUnlocked": true,
+    "maxCount": 10
+  },
+  {
+    "guid": "8b692e79-e3b8-536e-83a8-8c046e505127",
+    "key": "dwarfStronghold",
+    "name": "Deepstone Hold",
+    "description": "A fortified home for Dwarven workers.",
+    "costs": [
+      {
+        "resource": "stone",
+        "base": 1000000,
+        "factor": 12,
+        "exponent": 0.5
+      },
+      {
+        "resource": "metalwork",
+        "base": 250000,
+        "factor": 12,
+        "exponent": 0.5
+      },
+      {
+        "resource": "wood",
+        "base": 100000,
+        "factor": 12,
+        "exponent": 0.5
+      }
+    ],
+    "available": false,
+    "hideUntilUnlocked": true,
+    "maxCount": 10
+  },
+  {
+    "guid": "ac2b24e2-c3c0-5630-b54d-4c80caa5c974",
+    "key": "goblinBazaar",
+    "name": "Tinker Bazaar",
+    "description": "A bustling market hub for Goblin workers.",
+    "costs": [
+      {
+        "resource": "gold",
+        "base": 1000000,
+        "factor": 12,
+        "exponent": 0.5
+      },
+      {
+        "resource": "trade",
+        "base": 250000,
+        "factor": 12,
+        "exponent": 0.5
+      },
+      {
+        "resource": "wood",
+        "base": 100000,
+        "factor": 12,
+        "exponent": 0.5
+      }
+    ],
+    "available": false,
+    "hideUntilUnlocked": true,
+    "maxCount": 10
+  },
+  {
+    "guid": "ca3e4b03-9fa5-50a9-99bb-c71be2caa904",
+    "key": "orcWarcamp",
+    "name": "Warband Hearth",
+    "description": "A gathering ground for Orcish workers.",
+    "costs": [
+      {
+        "resource": "food",
+        "base": 1000000,
+        "factor": 12,
+        "exponent": 0.5
+      },
+      {
+        "resource": "military",
+        "base": 250000,
+        "factor": 12,
+        "exponent": 0.5
+      },
+      {
+        "resource": "stone",
+        "base": 100000,
+        "factor": 12,
+        "exponent": 0.5
+      }
+    ],
+    "available": false,
+    "hideUntilUnlocked": true,
+    "maxCount": 10
+  },
+  {
+    "guid": "c9c178d3-42c4-5484-91e9-97321d9c9dfe",
+    "key": "academy",
+    "name": "Academy",
+    "description": "A future center for learning and research.",
+    "costs": [
+      { "resource": "wood", "base": 5e6, "factor": 12, "exponent": 0.5 },
+      { "resource": "science", "base": 2e6, "factor": 12, "exponent": 0.5 },
+      { "resource": "gold", "base": 1e6, "factor": 12, "exponent": 0.5 }
+    ],
+    "available": false,
+    "hideUntilUnlocked": true,
+    "maxCount": 10
+  },
+  {
+    "guid": "6c274367-47b7-5f45-9531-6b83a6b36aca",
+    "key": "church",
+    "name": "Church",
+    "description": "A future gathering place for the community.",
+    "costs": [
+      { "resource": "stone", "base": 5e6, "factor": 12, "exponent": 0.5 },
+      { "resource": "gold", "base": 2e6, "factor": 12, "exponent": 0.5 },
+      { "resource": "food", "base": 1e6, "factor": 12, "exponent": 0.5 }
+    ],
+    "available": false,
+    "hideUntilUnlocked": true,
+    "maxCount": 10
+  },
+  {
+    "guid": "3714e44e-df73-5584-beba-476e026ac86f",
+    "key": "spaceport",
+    "name": "Spaceport",
+    "description": "A future facility for launching interstellar missions.",
+    "costs": [
+      { "resource": "metalwork", "base": 1e9, "factor": 12, "exponent": 0.5 },
+      { "resource": "science", "base": 1e9, "factor": 12, "exponent": 0.5 },
+      { "resource": "gold", "base": 5e8, "factor": 12, "exponent": 0.5 }
+    ],
+    "available": false,
+    "hideUntilUnlocked": true,
+    "maxCount": 10
   }
 ]

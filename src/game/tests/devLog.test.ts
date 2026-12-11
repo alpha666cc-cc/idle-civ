@@ -110,6 +110,28 @@ describe("dev run log", () => {
     expect(snapshot.population).toBe("5");
   });
 
+  it("records assignments for every registered worker source", () => {
+    const state = new CivilizationState(
+      emptyResourceAmounts(),
+      emptyWorkerAssignments(),
+      { townHall: 1, people: 5, powerPlant: 2 },
+      emptyResourceFactors(),
+      {},
+      0,
+      [],
+      [],
+      ["age5"],
+    ).assignWorkerFromSource("power", "wood", 1);
+    const snapshot = buildDevLogSnapshot(state, 30);
+
+    expect(snapshot.workerSources).toContainEqual({
+      source: "power",
+      assigned: "1",
+      available: "1",
+      resources: [{ resource: "wood", count: "1" }],
+    });
+  });
+
   it("reports nothing when the progression lists are unchanged", () => {
     const state = new CivilizationState();
     expect(diffDevLogEvents(state, state.tick(), 1)).toEqual([]);

@@ -42,7 +42,15 @@ export type CapacityResourceKey =
   | "townHallCapacity"
   | "smithyCapacity"
   | "barracksCapacity"
-  | "universityCapacity";
+  | "universityCapacity"
+  | "powerPlantCapacity"
+  | "elfSanctuaryCapacity"
+  | "dwarfStrongholdCapacity"
+  | "goblinBazaarCapacity"
+  | "orcWarcampCapacity"
+  | "academyCapacity"
+  | "churchCapacity"
+  | "spaceportCapacity";
 export type ResourceKey =
   | ProductionResourceKey
   | "population"
@@ -145,6 +153,38 @@ export const capacityDefinitions: AttributeDefinition[] = [
   new AttributeDefinition(
     "universityCapacity",
     "University Capacity",
+    "capacity",
+  ),
+  new AttributeDefinition(
+    "powerPlantCapacity",
+    "Power Plant Capacity",
+    "capacity",
+  ),
+  new AttributeDefinition(
+    "elfSanctuaryCapacity",
+    "Elf Sanctuary Capacity",
+    "capacity",
+  ),
+  new AttributeDefinition(
+    "dwarfStrongholdCapacity",
+    "Dwarf Stronghold Capacity",
+    "capacity",
+  ),
+  new AttributeDefinition(
+    "goblinBazaarCapacity",
+    "Goblin Bazaar Capacity",
+    "capacity",
+  ),
+  new AttributeDefinition(
+    "orcWarcampCapacity",
+    "Orc Warcamp Capacity",
+    "capacity",
+  ),
+  new AttributeDefinition("academyCapacity", "Academy Capacity", "capacity"),
+  new AttributeDefinition("churchCapacity", "Church Capacity", "capacity"),
+  new AttributeDefinition(
+    "spaceportCapacity",
+    "Spaceport Capacity",
     "capacity",
   ),
 ];
@@ -310,6 +350,14 @@ export const emptyResourceAmounts = (): ResourceAmounts => ({
   smithyCapacity: ExpNumber.fromNumber(10),
   barracksCapacity: ExpNumber.fromNumber(10),
   universityCapacity: ExpNumber.fromNumber(10),
+  powerPlantCapacity: ExpNumber.fromNumber(10),
+  elfSanctuaryCapacity: ExpNumber.fromNumber(10),
+  dwarfStrongholdCapacity: ExpNumber.fromNumber(10),
+  goblinBazaarCapacity: ExpNumber.fromNumber(10),
+  orcWarcampCapacity: ExpNumber.fromNumber(10),
+  academyCapacity: ExpNumber.fromNumber(10),
+  churchCapacity: ExpNumber.fromNumber(10),
+  spaceportCapacity: ExpNumber.fromNumber(10),
 });
 
 export const emptyWorkerAssignments = (): WorkerAssignments => ({
@@ -439,6 +487,54 @@ export const emptyResourceFactors = (): ResourceFactorMap => ({
     drain: [],
   },
   universityCapacity: {
+    additional: [],
+    multiplicative: [],
+    additiveMultiplier: [],
+    drain: [],
+  },
+  powerPlantCapacity: {
+    additional: [],
+    multiplicative: [],
+    additiveMultiplier: [],
+    drain: [],
+  },
+  elfSanctuaryCapacity: {
+    additional: [],
+    multiplicative: [],
+    additiveMultiplier: [],
+    drain: [],
+  },
+  dwarfStrongholdCapacity: {
+    additional: [],
+    multiplicative: [],
+    additiveMultiplier: [],
+    drain: [],
+  },
+  goblinBazaarCapacity: {
+    additional: [],
+    multiplicative: [],
+    additiveMultiplier: [],
+    drain: [],
+  },
+  orcWarcampCapacity: {
+    additional: [],
+    multiplicative: [],
+    additiveMultiplier: [],
+    drain: [],
+  },
+  academyCapacity: {
+    additional: [],
+    multiplicative: [],
+    additiveMultiplier: [],
+    drain: [],
+  },
+  churchCapacity: {
+    additional: [],
+    multiplicative: [],
+    additiveMultiplier: [],
+    drain: [],
+  },
+  spaceportCapacity: {
     additional: [],
     multiplicative: [],
     additiveMultiplier: [],

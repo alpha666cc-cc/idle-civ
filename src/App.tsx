@@ -12,12 +12,15 @@ import {
   Building2,
   Castle,
   ChartColumn,
+  Church,
   Coins,
+  GraduationCap,
   Hammer,
   Landmark,
   Leaf,
   Menu,
   Pickaxe,
+  Rocket,
   Shield,
   Settings,
   Sparkles,
@@ -25,12 +28,14 @@ import {
   Swords,
   Trophy,
   Users,
+  Zap,
   Wheat,
   Wrench,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import GamepediaModal from "./components/GamepediaModal";
 import DevNumberField from "./components/DevNumberField";
+import WoodLogsIcon from "./components/WoodLogsIcon";
 import {
   achievementDefinitions,
   findAchievementDefinition,
@@ -131,6 +136,7 @@ import {
 } from "./game/devLog";
 import { formationsForUnlocks } from "./game/formations";
 import { ordersForAge } from "./game/orders";
+import { workerSourceDefinitions } from "./game/workerSources";
 
 type Tab =
   | "Production"
@@ -145,23 +151,26 @@ type Tab =
 type ResourcePresentation = {
   key: ProductionResourceKey;
   label: string;
-  icon: LucideIcon;
+  icon: AppIcon;
   tone: string;
 };
 
 type SummaryResource = {
   key: ResourceKey;
   label: string;
-  icon: LucideIcon;
+  icon: AppIcon;
   tone: string;
 };
+
+type AppIcon = LucideIcon | typeof WoodLogsIcon;
 
 type BuildingPresentation = {
   key: string;
   name: string;
   description: string;
-  icon: LucideIcon;
+  icon: AppIcon;
   tone: string;
+  hideUntilUnlocked: boolean;
 };
 
 const tabs: { label: Tab; icon: LucideIcon }[] = [
@@ -180,7 +189,7 @@ const resourcePresentation: Record<
   ProductionResourceKey,
   Omit<ResourcePresentation, "key" | "label">
 > = {
-  wood: { icon: Leaf, tone: "green" },
+  wood: { icon: WoodLogsIcon, tone: "green" },
   stone: { icon: Pickaxe, tone: "slate" },
   food: { icon: Wheat, tone: "gold" },
   gold: { icon: Coins, tone: "amber" },
@@ -214,7 +223,7 @@ const resources: ResourcePresentation[] = productionOrder.map((key) => {
 const summaryResources: SummaryResource[] = [
   { key: "population", label: "Population", icon: Users, tone: "teal" },
   { key: "food", label: "Food", icon: Wheat, tone: "gold" },
-  { key: "wood", label: "Wood", icon: Leaf, tone: "green" },
+  { key: "wood", label: "Wood", icon: WoodLogsIcon, tone: "green" },
   { key: "stone", label: "Stone", icon: Pickaxe, tone: "slate" },
   { key: "gold", label: "Gold", icon: Coins, tone: "amber" },
   { key: "science", label: "Science", icon: Sparkles, tone: "violet" },
@@ -362,26 +371,34 @@ const flushDevLogToDisk = (log: DevLogDocument): void => {
   });
 };
 
-const buildingPresentation: Record<string, { icon: LucideIcon; tone: string }> =
-  {
-    people: { icon: Users, tone: "teal" },
-    house: { icon: Building2, tone: "teal" },
-    farm: { icon: Wheat, tone: "gold" },
-    lumberYard: { icon: Leaf, tone: "green" },
-    quarry: { icon: Pickaxe, tone: "slate" },
-    goldMine: { icon: Coins, tone: "amber" },
-    market: { icon: Landmark, tone: "red" },
-    townHall: { icon: Castle, tone: "violet" },
-    smithy: { icon: Hammer, tone: "orange" },
-    barracks: { icon: Shield, tone: "blue" },
-    university: { icon: BookOpen, tone: "pink" },
-  };
+const buildingPresentation: Record<string, { icon: AppIcon; tone: string }> = {
+  people: { icon: Users, tone: "teal" },
+  house: { icon: Building2, tone: "teal" },
+  farm: { icon: Wheat, tone: "gold" },
+  lumberYard: { icon: WoodLogsIcon, tone: "green" },
+  quarry: { icon: Pickaxe, tone: "slate" },
+  goldMine: { icon: Coins, tone: "amber" },
+  market: { icon: Landmark, tone: "red" },
+  townHall: { icon: Castle, tone: "violet" },
+  smithy: { icon: Hammer, tone: "orange" },
+  barracks: { icon: Shield, tone: "blue" },
+  university: { icon: BookOpen, tone: "pink" },
+  powerPlant: { icon: Zap, tone: "amber" },
+  elfSanctuary: { icon: Leaf, tone: "green" },
+  dwarfStronghold: { icon: Pickaxe, tone: "slate" },
+  goblinBazaar: { icon: Store, tone: "gold" },
+  orcWarcamp: { icon: Shield, tone: "red" },
+  academy: { icon: GraduationCap, tone: "violet" },
+  church: { icon: Church, tone: "gold" },
+  spaceport: { icon: Rocket, tone: "blue" },
+};
 
 const buildings: BuildingPresentation[] = buildingDefinitions.map(
   (building) => ({
     key: building.key,
     name: building.name,
     description: building.description,
+    hideUntilUnlocked: building.hideUntilUnlocked,
     ...buildingPresentation[building.key],
   }),
 );
@@ -536,7 +553,9 @@ function App() {
       const deserExp = (s: { s: number; m: number; e: number }): ExpNumber =>
         new ExpNumber(s.s, s.m, s.e);
       const ownedIds = gameState.getArmyStacks().map(({ unitId }) => unitId);
-      const deserializePlan = (plan: SerializedSimulatorPlan): SimulatorPlan => {
+      const deserializePlan = (
+        plan: SerializedSimulatorPlan,
+      ): SimulatorPlan => {
         const compositionIds = plan.composition.map(([id]) => id);
         const newIds = compositionIds.filter((id) => !ownedIds.includes(id));
         const research =
@@ -784,16 +803,16 @@ function App() {
     ).size;
     const researchCostsByCount: WorkerInput["researchCostsByCount"] =
       Array.from({ length: maximumRequiredResearch }, (_, index) =>
-        gameState.getResearchCostForCount(index + 1).map(
-          ({ resource, base }) => ({
+        gameState
+          .getResearchCostForCount(index + 1)
+          .map(({ resource, base }) => ({
             resource,
             base: {
               s: base.sign,
               m: base.mantissa,
               e: base.exponent,
             },
-          }),
-        ),
+          })),
       );
 
     const availableFormations = gameState.getAvailableFormations() as string[];
@@ -992,6 +1011,7 @@ function App() {
     availableWorkers,
     statistics,
   } = gameState;
+  const availableWorkerSources = gameState.getAvailableWorkerSources();
   const totalTimeMs = statistics.onlineTimeMs + statistics.offlineTimeMs;
 
   useEffect(() => {
@@ -1072,6 +1092,14 @@ function App() {
 
   // Reveal upgrades in the Gamepedia as they approach their unlock gates.
   useEffect(() => {
+    for (const building of buildingDefinitions) {
+      if (
+        building.hideUntilUnlocked &&
+        gameState.isBuildingAvailable(building.key)
+      ) {
+        gamepedia.reveal(building.key);
+      }
+    }
     for (const upgrade of upgradeDefinitions) {
       if (gameState.isUpgradeVisible(upgrade.key)) {
         gamepedia.reveal(upgrade.key);
@@ -1241,9 +1269,7 @@ function App() {
       const offlineDetail = hasGains
         ? `offline ${formatDuration(
             cappedOfflineMs(elapsedMs, nextState.getOfflineCapMs()),
-          )}; gained ${Object.keys(
-            gains,
-          )
+          )}; gained ${Object.keys(gains)
             .map((key) => `${key} ${fmt(gains[key])}`)
             .join(", ")}`
         : `offline ${formatDuration(
@@ -1565,16 +1591,23 @@ function App() {
   const changeWorkers = (
     resourceKey: ProductionResourceKey,
     change: number,
+    sourceId: string,
   ) => {
     const amount = multiplier === "Max" ? Infinity : multiplier;
-    if (change > 0 && availableWorkers <= 0) {
-      setNotice("No unassigned population is available for this task yet.");
+    if (change > 0 && gameState.getAvailableWorkers(sourceId) <= 0) {
+      const source = workerSourceDefinitions.find(({ id }) => id === sourceId);
+      setNotice(
+        source?.capacity.type === "resource" &&
+          source.capacity.key === "population"
+          ? "No unassigned population is available for this task yet."
+          : `No unassigned ${source?.name ?? "workers"} are available.`,
+      );
       return;
     }
     setGameState((current) =>
       change > 0
-        ? current.assignWorker(resourceKey, amount)
-        : current.unassignWorker(resourceKey, amount),
+        ? current.assignWorkerFromSource(sourceId, resourceKey, amount)
+        : current.unassignWorkerFromSource(sourceId, resourceKey, amount),
     );
   };
 
@@ -1587,15 +1620,20 @@ function App() {
   const setWorkerCount = (
     resourceKey: ProductionResourceKey,
     target: number,
+    sourceId: string,
   ) => {
     const next = Math.max(0, Math.floor(target));
     setGameState((current) => {
       const assigned = Math.round(
-        (current.workers[resourceKey] ?? ExpNumber.ZERO).toNumber(),
+        current.getWorkerSourceWorkerCount(sourceId, resourceKey).toNumber(),
       );
       const delta = next - assigned;
-      if (delta > 0) return current.assignWorker(resourceKey, delta);
-      if (delta < 0) return current.unassignWorker(resourceKey, -delta);
+      if (delta > 0) {
+        return current.assignWorkerFromSource(sourceId, resourceKey, delta);
+      }
+      if (delta < 0) {
+        return current.unassignWorkerFromSource(sourceId, resourceKey, -delta);
+      }
       return current;
     });
   };
@@ -1845,9 +1883,21 @@ function App() {
     currentAge && gameState.canEnterAge(currentAge.key);
   const battleProgress = gameState.getAgeBattleProgress();
   const buildingProgress = gameState.getAgeBuildingProgress();
+  const visibleBuildingDefinitions = buildings.filter(
+    ({ hideUntilUnlocked, key }) =>
+      !hideUntilUnlocked || gameState.isBuildingAvailable(key),
+  );
+  const appShellClassName =
+    visibleBuildingDefinitions.length > 12
+      ? "app-shell app-shell--expanded-build-list"
+      : "app-shell";
+  const buildingGridClassName =
+    visibleBuildingDefinitions.length > 16
+      ? "building-grid building-grid--dense"
+      : "building-grid";
 
   return (
-    <main className="app-shell" onClickCapture={countUiClick}>
+    <main className={appShellClassName} onClickCapture={countUiClick}>
       <aside className="sidebar">
         <div className="brand-lockup">
           <div className="brand-mark">
@@ -1987,7 +2037,10 @@ function App() {
                 title={`Open ${label} in gamepedia`}
               >
                 <div className={`resource-icon ${tone}`}>
-                  <Icon size={16} strokeWidth={1.8} />
+                  <Icon
+                    size={Icon === WoodLogsIcon ? 18 : 16}
+                    strokeWidth={Icon === WoodLogsIcon ? 1.1 : 1.8}
+                  />
                 </div>
                 <div
                   className={`resource-copy${
@@ -2032,7 +2085,11 @@ function App() {
           </div>
         </header>
 
-        <div className="world-content">
+        <div
+          className={`world-content ${
+            activeTab === "Production" ? "production-view" : ""
+          }`}
+        >
           {activeTab === "Dev Tools" && (
             <>
               <section className="dev-tools-panel" aria-label="Developer tools">
@@ -2402,8 +2459,20 @@ function App() {
                   <h3>Produce resources</h3>
                 </div>
                 <span>
-                  <Users size={14} /> {fmtCount(availableWorkers)} workers
-                  available
+                  <Users size={14} />
+                  {availableWorkerSources.length === 1 ? (
+                    `${fmtCount(availableWorkers)} workers available`
+                  ) : (
+                    <span className="worker-source-summary">
+                      {availableWorkerSources.map((source) => (
+                        <span key={source.id}>
+                          {source.name}:{" "}
+                          {fmtCount(gameState.getAvailableWorkers(source.id))}{" "}
+                          free
+                        </span>
+                      ))}
+                    </span>
+                  )}
                 </span>
               </div>
               <div className="gather-grid">
@@ -2421,8 +2490,68 @@ function App() {
                   })
                   .map(({ key, label, icon: Icon, tone }) => {
                     const canGather = key in workers;
+                    const iconSize =
+                      Icon === WoodLogsIcon
+                        ? availableWorkerSources.length > 1
+                          ? 28
+                          : 36
+                        : availableWorkerSources.length > 1
+                          ? 20
+                          : 24;
+                    const renderWorkerControls = (
+                      source: (typeof availableWorkerSources)[number],
+                    ) => {
+                      const assignments = gameState.getWorkerSourceAssignments(
+                        source.id,
+                      );
+                      const available = gameState.getAvailableWorkers(
+                        source.id,
+                      );
+                      return (
+                        <div
+                          className="worker-controls"
+                          aria-label={`${source.name} ${label} workers`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => changeWorkers(key, -1, source.id)}
+                            disabled={assignments[key] === ExpNumber.ZERO}
+                            aria-label={`Remove ${source.name} ${label} worker`}
+                          >
+                            −
+                          </button>
+                          <WorkerCountInput
+                            label={`${source.name} ${label}`}
+                            count={assignments[key]}
+                            format={numberFormat}
+                            onCommit={(target) =>
+                              setWorkerCount(key, target, source.id)
+                            }
+                          />
+                          <button
+                            type="button"
+                            onClick={() => changeWorkers(key, 1, source.id)}
+                            disabled={available === 0}
+                            aria-label={`Assign ${source.name} ${label} worker`}
+                          >
+                            +
+                          </button>
+                        </div>
+                      );
+                    };
                     return (
-                      <div className="gather-card" key={key}>
+                      <div
+                        className={`gather-card ${
+                          availableWorkerSources.length > 1
+                            ? "multi-source"
+                            : ""
+                        } ${
+                          availableWorkerSources.length > 2
+                            ? "expanded-sources"
+                            : ""
+                        }`}
+                        key={key}
+                      >
                         {canGather ? (
                           <button
                             className={`gather-button ${tone}`}
@@ -2430,7 +2559,7 @@ function App() {
                             onClick={() => gatherResource(key)}
                           >
                             <span className="gather-card-icon">
-                              <Icon size={18} strokeWidth={1.8} />
+                              <Icon size={iconSize} strokeWidth={0.6} />
                             </span>
                             <span>
                               <strong>{label}</strong>
@@ -2443,7 +2572,7 @@ function App() {
                         ) : (
                           <div className={`gather-button ${tone}`}>
                             <span className="gather-card-icon">
-                              <Icon size={18} strokeWidth={1.8} />
+                              <Icon size={iconSize} strokeWidth={0.6} />
                             </span>
                             <span>
                               <strong>{label}</strong>
@@ -2454,33 +2583,30 @@ function App() {
                             </span>
                           </div>
                         )}
-                        {canGather && (
-                          <div
-                            className="worker-controls"
-                            aria-label={`${label} workers`}
-                          >
-                            <button
-                              onClick={() => changeWorkers(key, -1)}
-                              disabled={workers[key] === ExpNumber.ZERO}
-                              aria-label={`Remove ${label} worker`}
+                        {canGather &&
+                          (availableWorkerSources.length === 1 ? (
+                            renderWorkerControls(availableWorkerSources[0])
+                          ) : (
+                            <div
+                              className={`worker-source-control-list ${
+                                availableWorkerSources.length > 3
+                                  ? "has-second-column"
+                                  : ""
+                              }`}
                             >
-                              −
-                            </button>
-                            <WorkerCountInput
-                              label={label}
-                              count={workers[key]}
-                              format={numberFormat}
-                              onCommit={(target) => setWorkerCount(key, target)}
-                            />
-                            <button
-                              onClick={() => changeWorkers(key, 1)}
-                              disabled={availableWorkers === 0}
-                              aria-label={`Assign ${label} worker`}
-                            >
-                              +
-                            </button>
-                          </div>
-                        )}
+                              {availableWorkerSources.map((source) => (
+                                <div
+                                  className="worker-source-control-row"
+                                  key={source.id}
+                                >
+                                  <span className="worker-source-control-name">
+                                    {source.name}
+                                  </span>
+                                  {renderWorkerControls(source)}
+                                </div>
+                              ))}
+                            </div>
+                          ))}
                       </div>
                     );
                   })}
@@ -2537,8 +2663,7 @@ function App() {
                                 >
                                   <span>
                                     {buildingDefinitions.find(
-                                      ({ key }) =>
-                                        key === requirement.building,
+                                      ({ key }) => key === requirement.building,
                                     )?.name ?? requirement.building}
                                   </span>
                                   <span>
@@ -3060,14 +3185,27 @@ function App() {
             built
           </span>
         </div>
-        <div className="building-grid">
-          {buildings.map((building) => {
+        <div className={buildingGridClassName}>
+          {visibleBuildingDefinitions.map((building) => {
             const Icon = building.icon;
             const buildingCount =
               gameState.builtBuildings[building.key as BuildingKey] ?? 0;
             const atCapacity =
               gameState.isBuildingAvailable(building.key) &&
               gameState.isBuildingAtCapacity(building.key);
+            const isMax = multiplier === "Max";
+            const maxAffordable = gameState.getMaxAffordableBuildings(
+              building.key,
+            );
+            const purchaseCount = isMax
+              ? Math.max(1, maxAffordable)
+              : multiplier;
+            const costs = gameState.getBuildingCost(
+              building.key,
+              buildingCount,
+              purchaseCount,
+            );
+            const visibleCosts = costs.filter(({ base }) => !base.isZero);
             return (
               <div
                 className={`building-actions ${atCapacity ? "at-capacity" : ""}`}
@@ -3081,7 +3219,10 @@ function App() {
                   onClick={() => buyBuilding(building)}
                 >
                   <span className={`building-icon ${building.tone}`}>
-                    <Icon size={19} strokeWidth={1.7} />
+                    <Icon
+                      size={Icon === WoodLogsIcon ? 25 : 19}
+                      strokeWidth={0.6}
+                    />
                   </span>
                   <span className="building-info">
                     <span className="building-title-row">
@@ -3099,50 +3240,38 @@ function App() {
                         {fmtCount(gameState.getBuildingMax(building.key))}
                       </span>
                     </span>
-                    <em>
-                      {(() => {
-                        const isMax = multiplier === "Max";
-                        const maxAffordable =
-                          gameState.getMaxAffordableBuildings(building.key);
-                        const purchaseCount = isMax
-                          ? Math.max(1, maxAffordable)
-                          : multiplier;
-                        const costs = gameState.getBuildingCost(
-                          building.key,
-                          buildingCount,
-                          purchaseCount,
-                        );
+                    <em
+                      title={visibleCosts
+                        .map(({ resource, base }) => `${fmt(base)} ${resource}`)
+                        .join(" + ")}
+                    >
+                      {isMax && maxAffordable > 0 && (
+                        <span className="building-cost-count">
+                          &times;{fmtCount(maxAffordable)}{" "}
+                        </span>
+                      )}
+                      {visibleCosts.map(({ resource, base }, index) => {
+                        const lacking =
+                          !gameState.freeBuildings &&
+                          resourceAmounts[resource].lt(base);
                         return (
-                          <>
-                            {isMax && maxAffordable > 0 && (
-                              <span className="building-cost-count">
-                                &times;{fmtCount(maxAffordable)}{" "}
+                          <span key={resource}>
+                            {index > 0 && " + "}
+                            <span
+                              className={`building-cost-value ${
+                                lacking ? "building-cost-lacking" : ""
+                              }`}
+                            >
+                              <span>{fmt(base)}</span>{" "}
+                              <span
+                                className={`building-cost-resource building-cost-resource--${resource}`}
+                              >
+                                {resource}
                               </span>
-                            )}
-                            {costs
-                              .filter(({ base }) => !base.isZero)
-                              .map(({ resource, base }, index) => {
-                                const lacking =
-                                  !gameState.freeBuildings &&
-                                  resourceAmounts[resource].lt(base);
-                                return (
-                                  <span key={resource}>
-                                    {index > 0 && " + "}
-                                    <span
-                                      className={
-                                        lacking
-                                          ? "building-cost-lacking"
-                                          : undefined
-                                      }
-                                    >
-                                      {fmt(base)} {resource}
-                                    </span>
-                                  </span>
-                                );
-                              })}
-                          </>
+                            </span>
+                          </span>
                         );
-                      })()}
+                      })}
                     </em>
                   </span>
                 </button>
@@ -3319,8 +3448,7 @@ function App() {
                   pendingLoad.state.getOfflineCapMs(),
                 ),
               )}{" "}
-              at
-              25% of live output
+              at 25% of live output
               {pendingLoad.elapsedMs > pendingLoad.state.getOfflineCapMs()
                 ? ` (capped at ${formatDuration(
                     pendingLoad.state.getOfflineCapMs(),

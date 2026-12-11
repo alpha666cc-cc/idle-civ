@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -584,10 +584,28 @@ export default function GamepediaModal({
     const workerProduction = hasWorkers
       ? gameState.getWorkerProduction(key as ProductionResourceKey)
       : undefined;
-    const workerEfficiencyKey = `${key}ProductionPerWorker`;
-    const workerEfficiency = hasWorkers
-      ? gameState.getAttributeValue(workerEfficiencyKey)
-      : undefined;
+    const workerSourceProduction = hasWorkers
+      ? gameState.getAvailableWorkerSources().map((source) => {
+          const workers = gameState.getWorkerSourceWorkerCount(
+            source.id,
+            key as ProductionResourceKey,
+          );
+          const efficiency = gameState.getWorkerSourceEfficiency(
+            source.id,
+            key as ProductionResourceKey,
+          );
+          const output = workers.mul(efficiency);
+          return {
+            source,
+            workers,
+            efficiency,
+            output:
+              source.production === "base"
+                ? output
+                : ExpNumber.ONE.add(output),
+          };
+        })
+      : [];
     const totalMultiplier = gameState.getModifierSummary(key).totalMultiplier;
 
     return (
@@ -631,46 +649,49 @@ export default function GamepediaModal({
             </div>
             <p className="gamepedia-category">Production</p>
             <div className="gamepedia-stats">
-              {hasWorkers && workerProduction !== undefined && (
+              {workerSourceProduction.map(
+                ({ source, workers, efficiency, output }) => (
+                  <Fragment key={source.id}>
+                    <div className="gamepedia-stat">
+                      <span>Assigned {source.name.toLowerCase()}</span>
+                      <strong>{formatCount(workers)}</strong>
+                    </div>
+                    <div className="gamepedia-stat">
+                      <span>{source.name} efficiency</span>
+                      <strong>
+                        {source.efficiency.type === "productionAttribute"
+                          ? renderReference(
+                              `${key}ProductionPerWorker`,
+                              formatAmount(efficiency),
+                            )
+                          : formatAmount(efficiency)}
+                      </strong>
+                    </div>
+                    <div className="gamepedia-stat">
+                      <span>
+                        {source.production === "base"
+                          ? `${source.name} output`
+                          : `${source.name} multiplier`}
+                      </span>
+                      <strong>
+                        {source.production === "base" ? (
+                          `${formatAmount(output)}/s`
+                        ) : (
+                          <>×{formatAmount(output)}</>
+                        )}
+                      </strong>
+                    </div>
+                  </Fragment>
+                ),
+              )}
+              {workerProduction !== undefined && (
                 <div className="gamepedia-stat">
-                  <span>Assigned workers</span>
+                  <span>Auto</span>
                   <strong>
-                    {renderReference(
-                      "population",
-                      formatCount(workerProduction.workers),
-                    )}
+                    +{formatAmount(workerProduction.autoClickProduction)}/s
                   </strong>
                 </div>
               )}
-              {workerProduction !== undefined &&
-                workerEfficiency !== undefined && (
-                  <>
-                    <div className="gamepedia-stat">
-                      <span>Worker efficiency</span>
-                      <strong>
-                        {renderReference(
-                          workerEfficiencyKey,
-                          formatAmount(workerEfficiency),
-                        )}
-                      </strong>
-                    </div>
-                    <div className="gamepedia-stat">
-                      <span>Worker output</span>
-                      <strong>
-                        {formatAmount(
-                          workerProduction.workers.mul(workerEfficiency),
-                        )}
-                        /s
-                      </strong>
-                    </div>
-                    <div className="gamepedia-stat">
-                      <span>Auto</span>
-                      <strong>
-                        +{formatAmount(workerProduction.autoClickProduction)}/s
-                      </strong>
-                    </div>
-                  </>
-                )}
               <div className="gamepedia-stat">
                 <span>Multipliers</span>
                 <strong>

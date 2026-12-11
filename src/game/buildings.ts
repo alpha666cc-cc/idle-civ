@@ -9,7 +9,15 @@ export type BuildingKey =
   | "townHall"
   | "smithy"
   | "barracks"
-  | "university";
+  | "university"
+  | "powerPlant"
+  | "elfSanctuary"
+  | "dwarfStronghold"
+  | "goblinBazaar"
+  | "orcWarcamp"
+  | "academy"
+  | "church"
+  | "spaceport";
 
 import type { ResourceKey } from "./attributes";
 import { GameObject } from "./gameObject";
@@ -82,6 +90,7 @@ export class BuildingDefinition extends GameObject {
   readonly maxCount: number;
   readonly effects: BuildingEffects;
   readonly unlock?: BuildingUnlock;
+  readonly hideUntilUnlocked: boolean;
   /**
    * The building's own power, the base of its `${key}Power` derived stat (§13.2).
    * It is data rather than a hardcoded 1 so a building can start stronger or
@@ -100,6 +109,7 @@ export class BuildingDefinition extends GameObject {
     effects: BuildingEffects = {},
     unlock?: BuildingUnlock,
     power?: ExpNumber,
+    hideUntilUnlocked = false,
   ) {
     super(key, description);
     this.key = key;
@@ -111,6 +121,7 @@ export class BuildingDefinition extends GameObject {
     this.effects = effects;
     this.unlock = unlock;
     this.power = power;
+    this.hideUntilUnlocked = hideUntilUnlocked;
   }
 }
 
@@ -150,6 +161,7 @@ type BuildingData = {
     }>;
   };
   unlock?: BuildingUnlock;
+  hideUntilUnlocked?: boolean;
   /** Base power for this building's `${key}Power` stat; absent for non-producers. */
   power?: number;
 };
@@ -228,6 +240,7 @@ const toBuildingDefinition = (data: BuildingData): BuildingDefinition => {
       : data.effects?.additiveMultiplier || data.effects?.resourceProduction
         ? ExpNumber.fromNumber(1)
         : undefined,
+    data.hideUntilUnlocked ?? false,
   );
 };
 

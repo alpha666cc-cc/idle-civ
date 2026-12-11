@@ -2905,6 +2905,11 @@
         "type": "costReductionPercent",
         "destination": "allBuildings.costs.all",
         "value": "0.01"
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "powerPlant.capacity",
+        "value": "2"
       }
     ],
     "unlocks": [],
@@ -2969,6 +2974,11 @@
         "type": "costReductionPercent",
         "destination": "allBuildings.costs.all",
         "value": "0.01"
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "powerPlant.capacity",
+        "value": "10"
       }
     ],
     "unlocks": [],
