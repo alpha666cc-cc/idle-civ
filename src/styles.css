@@ -1277,6 +1277,24 @@ button:focus-visible {
   flex-wrap: wrap;
   gap: 4px 12px;
 }
+.production-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+.production-heading .worker-diversity-summary {
+  justify-self: center;
+  white-space: nowrap;
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+}
+.production-heading .production-heading-workers {
+  justify-self: end;
+}
+.production-heading-meta > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
 .worker-source-control-list {
   display: flex;
   flex: 1;

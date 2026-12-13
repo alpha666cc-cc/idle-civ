@@ -2899,12 +2899,12 @@
       {
         "type": "attributeMultiplier",
         "destination": "allProduction",
-        "value": "100"
+        "value": "10"
       },
       {
         "type": "costReductionPercent",
         "destination": "allBuildings.costs.all",
-        "value": "0.01"
+        "value": "0.75"
       },
       {
         "type": "attributeMultiplier",
@@ -2926,8 +2926,8 @@
     "bonuses": [
       {
         "type": "attributeMultiplier",
-        "destination": "allProduction",
-        "value": "100"
+        "destination": "basicProduction.worker.efficiency",
+        "value": "20"
       }
     ],
     "unlocks": [],
@@ -2945,12 +2945,12 @@
       {
         "type": "costReductionPercent",
         "destination": "allBuildings.costs.all",
-        "value": "0.01"
+        "value": "0.75"
       },
       {
         "type": "attributeMultiplier",
-        "destination": "allProduction",
-        "value": "100"
+        "destination": "advancedProduction.worker.efficiency",
+        "value": "20"
       }
     ],
     "unlocks": [],
@@ -2968,12 +2968,7 @@
       {
         "type": "attributeMultiplier",
         "destination": "science",
-        "value": "100"
-      },
-      {
-        "type": "costReductionPercent",
-        "destination": "allBuildings.costs.all",
-        "value": "0.01"
+        "value": "10"
       },
       {
         "type": "attributeMultiplier",
@@ -3001,7 +2996,12 @@
       {
         "type": "costReductionPercent",
         "destination": "allBuildings.costs.all",
-        "value": "0.01"
+        "value": "0.90"
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "workerDiversity",
+        "value": "4"
       }
     ],
     "unlocks": [],
@@ -3017,14 +3017,19 @@
     "prerequisites": ["steam_engine", "road_networks"],
     "bonuses": [
       {
-        "type": "attributeFlat",
-        "destination": "clickPower",
-        "value": "10"
+        "type": "attributeMultiplier",
+        "destination": "offlineCap",
+        "value": "7"
       },
       {
         "type": "attributeMultiplier",
-        "destination": "allProduction",
-        "value": "100"
+        "destination": "trade",
+        "value": "200"
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "spread",
+        "value": "0.5"
       }
     ],
     "unlocks": [],
@@ -3042,7 +3047,7 @@
       {
         "type": "attributeFlat",
         "destination": "tradeProductionExponent",
-        "value": "0.1"
+        "value": "0.3"
       }
     ],
     "unlocks": [],
@@ -3061,6 +3066,11 @@
         "type": "attributeMultiplier",
         "destination": "allProduction",
         "value": "100"
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "powerPlant.capacity",
+        "value": "2"
       }
     ],
     "unlocks": [],
@@ -3081,14 +3091,14 @@
         "value": "1000"
       },
       {
-        "type": "costReductionPercent",
-        "destination": "allBuildings.costs.all",
-        "value": "0.01"
+        "type": "attributeMultiplier",
+        "destination": "wood",
+        "value": "100"
       },
       {
-        "type": "attributeMultiplier",
-        "destination": "gold",
-        "value": "100"
+        "type": "costReductionPercent",
+        "destination": "allBuildings.costs.all",
+        "value": "0.90"
       }
     ],
     "unlocks": [],
@@ -3106,12 +3116,12 @@
       {
         "type": "attributeMultiplier",
         "destination": "stone",
-        "value": "100"
+        "value": "1000"
       },
       {
         "type": "costReductionPercent",
         "destination": "allBuildings.costs.all",
-        "value": "0.01"
+        "value": "0.90"
       }
     ],
     "unlocks": [],
@@ -3127,9 +3137,14 @@
     "prerequisites": ["refining", "synthetic_fertilizers"],
     "bonuses": [
       {
-        "type": "attributeMultiplier",
-        "destination": "People.capacity",
-        "value": "5"
+        "type": "costReductionFactor",
+        "destination": "people.costs.all.factor",
+        "value": "0.90"
+      },
+      {
+        "type": "attributeFlat",
+        "destination": "workerDiversityExponent",
+        "value": "0.5"
       }
     ],
     "unlocks": [],
@@ -3148,6 +3163,16 @@
         "type": "attributeMultiplier",
         "destination": "tag.infantry.hp",
         "value": "1.5"
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "military",
+        "value": "10"
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "metalwork",
+        "value": "10"
       }
     ],
     "unlocks": ["line_infantry"],
@@ -3169,6 +3194,13 @@
       }
     ],
     "unlocks": ["rifleman"],
+    "conversions": [
+      {
+        "from": "musketeer",
+        "to": "rifleman",
+        "ratio": 2
+      }
+    ],
     "ignored": []
   },
   {
@@ -3182,16 +3214,18 @@
     "bonuses": [
       {
         "type": "attributeMultiplier",
-        "destination": "tag.ranged.attack",
-        "value": "1.5"
-      },
-      {
-        "type": "attributeMultiplier",
-        "destination": "tag.cavalry.attack",
-        "value": "1.5"
+        "destination": "allUnits.attack",
+        "value": "3"
       }
     ],
     "unlocks": ["dragoon_ind"],
+    "conversions": [
+      {
+        "from": "dragoon_ren",
+        "to": "dragoon_ind",
+        "ratio": 2
+      }
+    ],
     "ignored": []
   },
   {
@@ -3225,6 +3259,12 @@
         "type": "attributeMultiplier",
         "destination": "tag.ranged.attack",
         "value": "1.5"
+      },
+
+      {
+        "type": "attributeMultiplier",
+        "destination": "military",
+        "value": "1000"
       }
     ],
     "unlocks": ["gatling"],
@@ -3243,9 +3283,21 @@
         "type": "attributeMultiplier",
         "destination": "tag.naval.attack",
         "value": "1.5"
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "wood",
+        "value": "15"
       }
     ],
     "unlocks": ["ironclad"],
+    "conversions": [
+      {
+        "from": "galleon",
+        "to": "ironclad",
+        "ratio": 2
+      }
+    ],
     "ignored": []
   },
   {
@@ -3261,6 +3313,11 @@
         "type": "attributeMultiplier",
         "destination": "unitAll.attack",
         "value": "1.5"
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "allProduction",
+        "value": "10"
       }
     ],
     "unlocks": ["zeppelin"],
@@ -3279,6 +3336,11 @@
         "type": "attributeMultiplier",
         "destination": "tag.ranged.attack",
         "value": "1.5"
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "trade",
+        "value": "20"
       }
     ],
     "unlocks": ["biplane"],

@@ -2453,12 +2453,17 @@ function App() {
 
           {activeTab === "Production" && (
             <section className="production-workbench" aria-label="Production">
-              <div className="workbench-heading">
+              <div className="workbench-heading production-heading">
                 <div>
                   <p className="eyebrow">Available actions</p>
                   <h3>Produce resources</h3>
                 </div>
-                <span>
+                <span className="worker-diversity-summary">
+                  Worker diversity: ×
+                  {fmt(gameState.getWorkerDiversityMultiplier())}/×
+                  {fmt(gameState.getWorkerDiversityCeiling())}
+                </span>
+                <span className="production-heading-workers">
                   <Users size={14} />
                   {availableWorkerSources.length === 1 ? (
                     `${fmtCount(availableWorkers)} workers available`

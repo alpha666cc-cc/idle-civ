@@ -215,7 +215,7 @@
       {
         "type": "attributeFlat",
         "destination": "smithy.costs.metalwork.factor",
-        "value": 12
+        "value": 14
       }
     ]
   },
@@ -226,7 +226,7 @@
     "description": "Railways, factories, and mass armies. The scale of war changes forever.",
     "buildingThreshold": 1.5e8,
     "unlocks": [],
-    "research": { "base": "1e150", "factor": 10, "exponent": 1 },
+    "research": { "base": "1e152", "factor": 10, "exponent": 1 },
     "bonuses": [
       {
         "type": "attributeMultiplier",
