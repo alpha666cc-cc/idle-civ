@@ -349,6 +349,27 @@ const getRecordedPlayerResearchOrder = (
 ): readonly string[] | undefined =>
   ageIndex < 0 ? undefined : playerResearchOrderByAge[ageIndex];
 
+/**
+ * Player research queue: recorded `player` order for all reached ages (0–2)
+ * followed by the dynamic research order for Age 3+ / any remaining techs.
+ */
+export const getPlayerResearchQueue = (state: CivilizationState): string[] => {
+  const currentAge = state.getCurrentAge();
+  const currentAgeIndex = currentAge
+    ? ageDefinitions.findIndex(({ key }) => key === currentAge.key)
+    : 0;
+  const recorded: string[] = [];
+  for (let age = 0; age <= Math.max(0, currentAgeIndex); age += 1) {
+    const ageOrder = getRecordedPlayerResearchOrder(age);
+    if (ageOrder) recorded.push(...ageOrder);
+  }
+  const recordedSet = new Set(recorded);
+  const remainingDynamic = getDynamicResearchOrder(state, true).filter(
+    (id) => !recordedSet.has(id),
+  );
+  return [...recorded, ...remainingDynamic];
+};
+
 const hasResearchBonus = (researchId: string, destination: string): boolean =>
   researchDefinitions
     .find(({ key }) => key === researchId)
@@ -1235,6 +1256,8 @@ let simulatorCacheHits = 0;
 let simulatorDiskCacheHits = 0;
 let simulatorCacheMisses = 0;
 
+const BATTLE_PLAN_CACHE_SCHEMA_VERSION = 2;
+
 export const DEFAULT_BATTLE_PLAN_CACHE_FILE = "data/battle-plans/plans.jsonl";
 export const DEFAULT_BATTLE_PLAN_TRACE = "true";
 export const DEFAULT_BATTLE_PLAN_SWITCH = "false";
@@ -1438,7 +1461,12 @@ export const ensureDiskCacheLoaded = (): void => {
       if (!trimmed) continue;
       try {
         const record = JSON.parse(trimmed);
-        if (!record.plan) continue;
+        if (
+          record.schemaVersion !== BATTLE_PLAN_CACHE_SCHEMA_VERSION ||
+          !record.plan
+        ) {
+          continue;
+        }
         const plan = deserializeSimulatorPlan(record.plan, record.searchStats);
         if (record.planKey) {
           diskPlanByKey.set(record.planKey, plan);
@@ -1501,7 +1529,7 @@ const savePlanToDiskCache = (
   }
 
   const record = {
-    schemaVersion: 1,
+    schemaVersion: BATTLE_PLAN_CACHE_SCHEMA_VERSION,
     fingerprint,
     battleId: battle.key,
     planKey: key,

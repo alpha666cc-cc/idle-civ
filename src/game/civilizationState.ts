@@ -132,6 +132,9 @@ type BuildingCostOverrides = Partial<Record<BuildingKey, BuildingCost[]>>;
 /** Units have no capacity limit (§13.3), so the MAX probe stops here. */
 const maximumUnitPurchase = 1_000_000;
 
+const workerDiversityProgressRate = (progress: number): number =>
+  progress < 1 / 9 ? 1 / 270 : progress < 4 / 9 ? 1 / 90 : 1 / 72;
+
 const capacitySlotCount = (capacity: ExpNumber): ExpNumber => {
   const numericCapacity = capacity.toNumber();
   if (Number.isFinite(numericCapacity)) {
@@ -245,6 +248,68 @@ type ByUpgrade = WeakMap<readonly string[], ByEncounter>;
 const activeBonusByDestinationCaches = new WeakMap<
   Partial<Record<BuildingKey, number>>,
   ByUpgrade
+>();
+
+type FiveKeyCache<T> = WeakMap<
+  readonly string[],
+  WeakMap<
+    readonly string[],
+    WeakMap<
+      readonly string[],
+      WeakMap<readonly string[], WeakMap<readonly string[], T>>
+    >
+  >
+>;
+
+function getFiveKeyCache<T>(
+  root: FiveKeyCache<T>,
+  k1: readonly string[],
+  k2: readonly string[],
+  k3: readonly string[],
+  k4: readonly string[],
+  k5: readonly string[],
+): T | undefined {
+  return root.get(k1)?.get(k2)?.get(k3)?.get(k4)?.get(k5);
+}
+
+function setFiveKeyCache<T>(
+  root: FiveKeyCache<T>,
+  k1: readonly string[],
+  k2: readonly string[],
+  k3: readonly string[],
+  k4: readonly string[],
+  k5: readonly string[],
+  value: T,
+): void {
+  let m2 = root.get(k1);
+  if (!m2) {
+    m2 = new WeakMap();
+    root.set(k1, m2);
+  }
+  let m3 = m2.get(k2);
+  if (!m3) {
+    m3 = new WeakMap();
+    m2.set(k2, m3);
+  }
+  let m4 = m3.get(k3);
+  if (!m4) {
+    m4 = new WeakMap();
+    m3.set(k3, m4);
+  }
+  let m5 = m4.get(k4);
+  if (!m5) {
+    m5 = new WeakMap();
+    m4.set(k4, m5);
+  }
+  m5.set(k5, value);
+}
+
+const activeBonusByDestinationNoBuildingCaches: FiveKeyCache<BonusDestinationMap> =
+  new WeakMap();
+
+const buildingBonusCaches = new WeakMap<
+  Partial<Record<BuildingKey, number>>,
+  FiveKeyCache<ActiveBonusList>
 >();
 
 /** Cached getUnitStats(), keyed by the same identity tuple as activeBonuses plus unit id.
@@ -1099,12 +1164,13 @@ export class CivilizationState {
     return this.getResearchFailureReason(researchId) === null;
   }
 
-  buyResearch(researchId: string): CivilizationState {
+  buyResearch(researchId: string, free = false): CivilizationState {
     if (this.boughtResearch.includes(researchId)) return this;
-    if (!this.canBuyResearch(researchId)) return this;
+    if (!this.isResearchUnlocked(researchId)) return this;
+    if (!free && !this.hasResourcesForResearch()) return this;
     const research = findResearchDefinition(researchId);
     const resources = { ...this.resources };
-    const researchCost = this.getResearchNextCost();
+    const researchCost = free ? [] : this.getResearchNextCost();
     for (const { resource, base } of researchCost) {
       resources[resource] = resources[resource].sub(base);
     }
@@ -1362,15 +1428,14 @@ export class CivilizationState {
         current.sub(ExpNumber.ONE).div(ceiling.sub(ExpNumber.ONE)).toNumber(),
       ),
     );
-    const progressRate =
-      progress < 1 / 9 ? 1 / 270 : progress < 4 / 9 ? 1 / 90 : 1 / 72;
     const coefficient = this.getWorkerDiversityCoefficient().toNumber();
     const speed = this.getWorkerDiversitySpeed().toNumber();
     const normalizedSpeed = (2 * speed) / coefficient;
     if (!Number.isFinite(normalizedSpeed) || normalizedSpeed <= 0) return current;
     const nextProgress = Math.min(
       1,
-      progress + progressRate * normalizedSpeed * seconds,
+      progress +
+        workerDiversityProgressRate(progress) * normalizedSpeed * seconds,
     );
     return ExpNumber.ONE.add(
       ceiling
@@ -2639,10 +2704,17 @@ export class CivilizationState {
 
     // Dev-tools free mode: capacity still gates, but every in-capacity count is
     // affordable — the next cost stays displayed while the purchase skips payment.
+    if (this.freeBuildings) {
+      return Math.min(
+        maxPossible === Infinity ? 1_000_000_000 : maxPossible,
+        1_000_000_000,
+      );
+    }
+    const parameters = this.getBuildingCostParameters(building.key);
+    const builtExp = ExpNumber.fromNumber(currentCount);
     const canAffordCount = (n: number): boolean =>
-      this.freeBuildings ||
-      this.getBuildingCost(building.key, currentCount, n).every(
-        ({ resource, base }) => this.resources[resource].gte(base),
+      this.costSeries(parameters, builtExp, n).every(({ resource, base }) =>
+        this.resources[resource].gte(base),
       );
 
     // Upper bound: capacity-limited. Enhancer tiers push capacity to 1e9 by the
@@ -3035,6 +3107,21 @@ export class CivilizationState {
    * Buildings with bonus effects emit bonuses like ages/encounters do.
    */
   private buildingBonuses(): [sourceId: string, bonus: Bonus][] {
+    let bySource = buildingBonusCaches.get(this.builtBuildings);
+    if (!bySource) {
+      bySource = new WeakMap();
+      buildingBonusCaches.set(this.builtBuildings, bySource);
+    }
+    const cached = getFiveKeyCache(
+      bySource,
+      this.boughtUpgrades,
+      this.defeatedEncounters,
+      this.earnedAchievements,
+      this.boughtResearch,
+      this.enteredAges,
+    );
+    if (cached) return cached;
+
     const bonuses: [sourceId: string, bonus: Bonus][] = [];
     for (const building of buildingDefinitions) {
       const count = this.buildingCount(building.key);
@@ -3042,6 +3129,15 @@ export class CivilizationState {
         if (bonus) bonuses.push([building.key, bonus]);
       }
     }
+    setFiveKeyCache(
+      bySource,
+      this.boughtUpgrades,
+      this.defeatedEncounters,
+      this.earnedAchievements,
+      this.boughtResearch,
+      this.enteredAges,
+      bonuses,
+    );
     return bonuses;
   }
 
@@ -3098,7 +3194,26 @@ export class CivilizationState {
     [sourceId: string, bonus: Bonus][]
   > {
     if (!includeBuilding) {
-      return this.buildActiveBonusesByDestination(false);
+      const cachedNoBuilding = getFiveKeyCache(
+        activeBonusByDestinationNoBuildingCaches,
+        this.boughtUpgrades,
+        this.defeatedEncounters,
+        this.earnedAchievements,
+        this.boughtResearch,
+        this.enteredAges,
+      );
+      if (cachedNoBuilding) return cachedNoBuilding;
+      const computedNoBuilding = this.buildActiveBonusesByDestination(false);
+      setFiveKeyCache(
+        activeBonusByDestinationNoBuildingCaches,
+        this.boughtUpgrades,
+        this.defeatedEncounters,
+        this.earnedAchievements,
+        this.boughtResearch,
+        this.enteredAges,
+        computedNoBuilding,
+      );
+      return computedNoBuilding;
     }
     // Building bonuses depend on counts as well as the non-building bonus
     // sources, so both identities participate in this cache key.
@@ -3330,8 +3445,16 @@ export class CivilizationState {
           ? maximumUnitPurchase
           : Number.MAX_SAFE_INTEGER;
 
+    if (this.freeUnits) {
+      return purchaseLimit;
+    }
+    const parameters = this.getUnitCostParameters(unitId);
+    const owned = this.getUnitCount(unitId);
     return maxAffordableCount(
-      (n) => this.hasResourcesForUnit(unitId, n),
+      (n) =>
+        this.costSeries(parameters, owned, this.wholeCount(n)).every(
+          ({ resource, base }) => this.resources[resource].gte(base),
+        ),
       purchaseLimit,
     );
   }
@@ -4493,29 +4616,26 @@ export class CivilizationState {
 
   /**
    * Dev-tools: advance the simulation by whole seconds in one step. Worker
-   * diversity is integrated per second; its average multiplier is then applied
-   * to the otherwise constant rates. Auto-buy and auto-assign stay with the
-   * live loop.
+   * diversity uses its midpoint multiplier for production, then advances once
+   * for the full interval. Auto-buy and auto-assign stay with the live loop.
    */
   advanceTime(seconds: number): CivilizationState {
     const wholeSeconds = Math.floor(seconds);
     if (!Number.isFinite(wholeSeconds) || wholeSeconds <= 0) return this;
     const elapsed = Math.min(wholeSeconds, 86_400);
     const elapsedFactor = ExpNumber.fromNumber(elapsed);
-    let workerDiversityMultiplier = this.getWorkerDiversityMultiplier();
-    let totalDiversityBonus = ExpNumber.ZERO;
-    for (let second = 0; second < elapsed; second += 1) {
-      totalDiversityBonus = totalDiversityBonus.add(
-        workerDiversityMultiplier.sub(ExpNumber.ONE),
+    const startingWorkerDiversityMultiplier =
+      this.getWorkerDiversityMultiplier();
+    const averageWorkerDiversityMultiplier =
+      this.advanceWorkerDiversityMultiplier(
+        startingWorkerDiversityMultiplier,
+        elapsed / 2,
       );
-      workerDiversityMultiplier = this.advanceWorkerDiversityMultiplier(
-        workerDiversityMultiplier,
-        1,
+    const endingWorkerDiversityMultiplier =
+      this.advanceWorkerDiversityMultiplier(
+        startingWorkerDiversityMultiplier,
+        elapsed,
       );
-    }
-    const averageWorkerDiversityMultiplier = ExpNumber.ONE.add(
-      totalDiversityBonus.div(elapsedFactor),
-    );
     const resources = { ...this.resources };
     // A time skip applies the full rate — every drain in it, the citizen food upkeep
     // included — with only the route's own rows held back…
@@ -4557,7 +4677,7 @@ export class CivilizationState {
       this.earnedAchievements,
       statistics,
     )
-      .withWorkerDiversityMultiplier(workerDiversityMultiplier)
+      .withWorkerDiversityMultiplier(endingWorkerDiversityMultiplier)
       .recordCurrentAge()
       .checkAchievements();
   }

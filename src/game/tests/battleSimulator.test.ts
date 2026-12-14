@@ -102,6 +102,35 @@ describe("battle simulator current army", () => {
     expect(result.orders.size).toBeGreaterThanOrEqual(0);
   });
 
+  it("chooses a lower-casualty formation instead of the first winning default", () => {
+    const fireShip = findUnitDefinition("fire_ship");
+    if (!fireShip) throw new Error("The fire ship definition is missing.");
+    const result = solveMinimumArmy(
+      "age2_2_cannae",
+      [warrior, fireShip],
+      {
+        ...context(),
+        wins: (total: SimulatorTotalArmy) =>
+          (total.get("warrior")?.toNumber() ?? 0) >= 1 &&
+          (total.get("fire_ship")?.toNumber() ?? 0) >= 1,
+        winsWithFormationsAndOrders: () => true,
+        getBattleMetrics: (
+          _total: SimulatorTotalArmy,
+          formations: ReadonlyMap<string, string>,
+        ) => ({
+          playerCasualties: ExpNumber.ZERO,
+          enemyCasualties: ExpNumber.ZERO,
+          playerCasualtyRate:
+            formations.get("warrior") === "backline" ? 0 : 1,
+          enemyCasualtyRate: 0,
+        }),
+      },
+      true,
+    );
+
+    expect(result?.formations.get("warrior")).toBe("backline");
+  });
+
   it("returns no additional recruits when the current army already wins", () => {
     const owned = ownedWarriors(5);
     const result = solveMinimumArmy(

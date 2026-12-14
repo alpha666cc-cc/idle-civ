@@ -856,25 +856,37 @@ export const solveMinimumArmy = (
       encounter && encounter.age >= 2 ? formationIds : [DEFAULT_FORMATION];
     const availableOrders =
       encounter && encounter.age >= 3 ? orderIds : [DEFAULT_ORDER];
+    const optimizedTactics =
+      lockedFormations.size === 0 && lockedOrders.size === 0
+        ? optimizeOwnedArmyTactics(
+            battleId,
+            context,
+            totalComposition,
+            availableFormations,
+            availableOrders,
+          )
+        : null;
     const formations =
       lockedFormations.size > 0
         ? lockedFormations
-        : findOptimalFormations(
+        : (optimizedTactics?.formations ??
+          findOptimalFormations(
             totalComposition,
             availableFormations,
             context,
             battleId,
-          );
+          ));
     const orders =
       lockedOrders.size > 0
         ? lockedOrders
-        : findOptimalOrders(
+        : (optimizedTactics?.orders ??
+          findOptimalOrders(
             totalComposition,
             availableOrders,
             context,
             battleId,
             formations,
-          );
+          ));
     return {
       composition: new Map(),
       totalComposition,
@@ -883,6 +895,9 @@ export const solveMinimumArmy = (
       research: { ids: [], costs: [] },
       formations,
       orders,
+      ...(optimizedTactics?.battleMetrics
+        ? { battleMetrics: optimizedTactics.battleMetrics }
+        : {}),
     };
   }
   // Every unit that can win on its own is a seed, not just the cheapest one.
@@ -1131,32 +1146,41 @@ export const solveMinimumArmy = (
   // Use locked formations if provided, otherwise find optimal
   const availableFormations =
     encounter && encounter.age >= 2 ? formationIds : [DEFAULT_FORMATION];
+  const availableOrders =
+    encounter && encounter.age >= 3 ? orderIds : [DEFAULT_ORDER];
+  const optimizedTactics =
+    lockedFormations.size === 0 && lockedOrders.size === 0
+      ? optimizeOwnedArmyTactics(
+          battleId,
+          context,
+          totalComposition,
+          availableFormations,
+          availableOrders,
+        )
+      : null;
 
   const formations =
     lockedFormations.size > 0
       ? lockedFormations
-      : findOptimalFormations(
+      : (optimizedTactics?.formations ??
+        findOptimalFormations(
           totalComposition,
           availableFormations,
           context,
           battleId,
-        );
-
-  // Find optimal targeting orders for the winning army
-  // Use Hunt the weak for Age 0/2, all available orders for Age 3+
-  const availableOrders =
-    encounter && encounter.age >= 3 ? orderIds : [DEFAULT_ORDER];
+        ));
 
   const orders =
     lockedOrders.size > 0
       ? lockedOrders
-      : findOptimalOrders(
+      : (optimizedTactics?.orders ??
+        findOptimalOrders(
           totalComposition,
           availableOrders,
           context,
           battleId,
           formations,
-        );
+        ));
 
   console.debug(
     `[Battle Simulator] ${battleId}: minimum-army solve finished; ` +
@@ -1173,6 +1197,9 @@ export const solveMinimumArmy = (
     research: context.getResearch(additionalUnitIds(ownedArmy, best)),
     formations,
     orders,
+    ...(optimizedTactics?.battleMetrics
+      ? { battleMetrics: optimizedTactics.battleMetrics }
+      : {}),
   };
 };
 /**

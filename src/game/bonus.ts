@@ -223,11 +223,26 @@ const canonicalBuyable = (value: string): string => {
   return canonicalId(value);
 };
 
+const costParameterTargetCache = new Map<
+  string,
+  CostParameterTarget | null
+>();
+
 /**
  * Parses cost fields only when explicitly scoped under `.costs.<resource>`.
  * Bare `.power` targets are building-power attributes, not cost parameters.
  */
 export const parseCostParameterTarget = (
+  destination: string,
+): CostParameterTarget | undefined => {
+  const cached = costParameterTargetCache.get(destination);
+  if (cached !== undefined) return cached ?? undefined;
+  const parsed = parseCostParameterTargetUncached(destination);
+  costParameterTargetCache.set(destination, parsed ?? null);
+  return parsed;
+};
+
+const parseCostParameterTargetUncached = (
   destination: string,
 ): CostParameterTarget | undefined => {
   const match =

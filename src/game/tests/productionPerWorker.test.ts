@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  computeResourceRate,
   emptyResourceAmounts,
   emptyResourceFactors,
   emptyWorkerAssignments,
@@ -488,21 +489,39 @@ describe("productionPerWorker attributes", () => {
       );
     });
 
-    it("scales the coefficient and speed together after completing Age 3", () => {
-      const age4 = stateWithBonusesAndWorkers(
+    it("raises the diversity ceiling without slowing its ramp after Age 3", () => {
+      const beforeAge3 = stateWithBonusesAndWorkers(
+        [],
+        workersAt(100_000),
+        ["age1", "age2"],
+      );
+      const afterAge3 = stateWithBonusesAndWorkers(
         [],
         workersAt(100_000),
         ["age1", "age2", "age3"],
       );
-      const atCeiling = tickFor(age4, 100);
+      const beforeCeiling = beforeAge3.getWorkerDiversityCeiling();
+      const afterCeiling = afterAge3.getWorkerDiversityCeiling();
+      const beforeAtCeiling = tickFor(beforeAge3, 100);
+      const afterAtCeiling = tickFor(afterAge3, 100);
 
-      expect(age4.getWorkerDiversityCoefficient().toNumber()).toBe(8);
-      expect(age4.getWorkerDiversitySpeed().toNumber()).toBe(4);
-      expect(age4.getWorkerDiversityCeiling().toNumber()).toBe(40);
-      expect(atCeiling.getWorkerDiversityMultiplier().toNumber()).toBeCloseTo(
-        40,
-        9,
-      );
+      expect(afterCeiling.gt(beforeCeiling)).toBe(true);
+      expect(
+        beforeAtCeiling.getWorkerDiversityMultiplier().toNumber(),
+      ).toBeCloseTo(beforeCeiling.toNumber(), 9);
+      expect(
+        afterAtCeiling.getWorkerDiversityMultiplier().toNumber(),
+      ).toBeCloseTo(afterCeiling.toNumber(), 9);
+      expect(
+        tickFor(beforeAge3, 99)
+          .getWorkerDiversityMultiplier()
+          .lt(beforeCeiling),
+      ).toBe(true);
+      expect(
+        tickFor(afterAge3, 99)
+          .getWorkerDiversityMultiplier()
+          .lt(afterCeiling),
+      ).toBe(true);
     });
 
     it("allows bonuses to target the diversity and trade log exponents", () => {
@@ -610,32 +629,63 @@ describe("productionPerWorker attributes", () => {
       );
     });
 
-    it("integrates the same diversity ramp in time skips and live ticks", () => {
+    it("uses the midpoint multiplier and advances diversity for the full skip", () => {
       const resourceAchievementIds = achievementDefinitions
         .filter(({ requirement }) => requirement.type === "resource")
         .map(({ id }) => id);
-      const state = stateWithBonusesAndWorkers(
-        [],
-        workersAt(10),
-        ["age1", "age2"],
-        ExpNumber.ONE,
-        {
-          ...emptyResourceAmounts(),
-          trade: ExpNumber.fromNumber(1e100),
-        },
-        resourceAchievementIds,
-      );
-      const live = tickFor(state, 60);
-      const skipped = state.advanceTime(60);
+      for (const [initialMultiplier, seconds] of [
+        [ExpNumber.ONE, 20],
+        [ExpNumber.fromNumber(1.25), 10],
+      ] as const) {
+        const rampState = stateWithBonusesAndWorkers(
+          [],
+          workersAt(10),
+          ["age1", "age2"],
+          initialMultiplier,
+          {
+            ...emptyResourceAmounts(),
+            trade: ExpNumber.fromNumber(1e100),
+          },
+          resourceAchievementIds,
+        );
+        const midpointMultiplier = tickFor(
+          rampState,
+          seconds / 2,
+        ).getWorkerDiversityMultiplier();
+        const live = tickFor(rampState, seconds);
+        const skipped = rampState.advanceTime(seconds);
+        const midpointFactors = rampState.getFactors(
+          "food",
+          midpointMultiplier,
+        );
+        const tradeMultiplier = rampState.getTradeMultiplier();
+        const midpointRate = computeResourceRate({
+          ...midpointFactors,
+          multiplicative:
+            rampState.resources.trade.gt(ExpNumber.ZERO) &&
+            !tradeMultiplier.eq(ExpNumber.ONE)
+              ? [
+                  ...midpointFactors.multiplicative,
+                  ["trade production multiplier", tradeMultiplier],
+                ]
+              : midpointFactors.multiplicative,
+        });
+        const expectedFood = ExpNumber.max(
+          ExpNumber.ZERO,
+          rampState.resources.food.add(
+            midpointRate.mul(ExpNumber.fromNumber(seconds)),
+          ),
+        );
 
-      expect(skipped.getWorkerDiversityMultiplier().toNumber()).toBeCloseTo(
-        live.getWorkerDiversityMultiplier().toNumber(),
-        9,
-      );
-      expect(skipped.resources.food.toNumber()).toBeCloseTo(
-        live.resources.food.toNumber(),
-        6,
-      );
+        expect(skipped.getWorkerDiversityMultiplier().toNumber()).toBeCloseTo(
+          live.getWorkerDiversityMultiplier().toNumber(),
+          9,
+        );
+        expect(skipped.resources.food.toNumber()).toBeCloseTo(
+          expectedFood.toNumber(),
+          6,
+        );
+      }
     });
   });
 });

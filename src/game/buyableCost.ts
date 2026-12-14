@@ -66,6 +66,48 @@ const crossoverToExponentCurve = (
   return low;
 };
 
+type CrossoverEntry = {
+  crossover: number;
+  crossoverNumber: ExpNumber;
+  linearAtCrossover: ExpNumber;
+  expAtCrossover: ExpNumber;
+};
+const crossoverCache = new Map<string, CrossoverEntry>();
+const MAX_CROSSOVER_CACHE = 4096;
+
+const cachedCrossover = (
+  unitBase: ExpNumber,
+  unitFactor: ExpNumber,
+  exponent: number,
+): CrossoverEntry => {
+  const key = `${unitBase.mantissa}:${unitBase.exponent}:${unitFactor.mantissa}:${unitFactor.exponent}:${exponent}`;
+  const hit = crossoverCache.get(key);
+  if (hit !== undefined) return hit;
+  const crossover = crossoverToExponentCurve(unitBase, unitFactor, exponent);
+  const crossoverNumber = ExpNumber.fromNumber(crossover);
+  const slope = linearSlope(unitBase, unitFactor);
+  const linearAtCrossover = unitBase
+    .mul(crossoverNumber)
+    .add(slope.mul(ExpNumber.fromNumber((crossover * (crossover - 1)) / 2)));
+  const expAtCrossover = exponentCurve(
+    unitBase,
+    unitFactor,
+    crossoverNumber,
+    exponent,
+  );
+  const entry = {
+    crossover,
+    crossoverNumber,
+    linearAtCrossover,
+    expAtCrossover,
+  };
+  if (crossoverCache.size >= MAX_CROSSOVER_CACHE) {
+    crossoverCache.clear();
+  }
+  crossoverCache.set(key, entry);
+  return entry;
+};
+
 /**
  * Cumulative cost of count units starting at alreadyBuilt, with the same
  * per-unit reductions and piecewise curve used by CivilizationState.
@@ -86,12 +128,11 @@ export const calculateCostSeries = (
     if (!requested.gt(ExpNumber.ZERO)) {
       return { ...cost, base: ExpNumber.ZERO };
     }
-    const crossover = crossoverToExponentCurve(
-      unitBase,
-      unitFactor,
-      exponent,
-    );
-    const crossoverNumber = ExpNumber.fromNumber(crossover);
+    const {
+      crossoverNumber,
+      linearAtCrossover,
+      expAtCrossover,
+    } = cachedCrossover(unitBase, unitFactor, exponent);
     const slope = linearSlope(unitBase, unitFactor);
     const linearSum = (n: number): ExpNumber =>
       unitBase
@@ -100,9 +141,9 @@ export const calculateCostSeries = (
     const cumulative = (n: ExpNumber): ExpNumber =>
       n.lte(crossoverNumber)
         ? linearSum(n.toNumber())
-        : linearSum(crossover).add(
+        : linearAtCrossover.add(
             exponentCurve(unitBase, unitFactor, n, exponent).sub(
-              exponentCurve(unitBase, unitFactor, crossoverNumber, exponent),
+              expAtCrossover,
             ),
           );
     const unitPrice = (n: ExpNumber): ExpNumber =>

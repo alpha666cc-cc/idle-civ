@@ -18,6 +18,7 @@
     "verify:battle-plans": "tsx tools/simulation/verify-battle-plans.ts",
     "simulate:battle": "node --experimental-strip-types temp/min-army.mjs",
     "simulate": "tsx tools/simulation/run-simulation.mjs",
+    "simulate:fast-forward": "tsx tools/simulation/fast-forward.ts",
     "simulate:compare": "tsx tools/simulation/compare-strategies.mjs",
     "simulate:debug": "tsx tools/simulation/run-simulation.mjs --strategy cheapest --objective timeLimit --target 4500 --verbose",
     "simulate:all-from-save": "tsx tools/simulation/run-all-strategies-from-save.mjs"

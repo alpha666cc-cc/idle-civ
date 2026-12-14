@@ -3214,7 +3214,7 @@
     "bonuses": [
       {
         "type": "attributeMultiplier",
-        "destination": "allUnits.attack",
+        "destination": "unitAll.attack",
         "value": "3"
       }
     ],
