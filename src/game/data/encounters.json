@@ -975,37 +975,37 @@
     "enemyArmy": [
       {
         "unitId": "line_infantry",
-        "count": 1.3e6,
+        "count": 1e9,
         "label": "Infantry squares",
         "formation": "shield_wall"
       },
       {
         "unitId": "lancer",
-        "count": 1.1e6,
+        "count": 1e9,
         "label": "Heavy cavalry",
         "formation": "rush"
       },
       {
         "unitId": "howitzer_ind",
-        "count": 900000,
+        "count": 1e9,
         "label": "Grand battery",
         "formation": "backline"
       },
       {
         "unitId": "dragoon_ind",
-        "count": 900000,
+        "count": 1e9,
         "label": "Mounted rifles",
         "formation": "skirmish"
       },
       {
         "unitId": "rifleman",
-        "count": 700000,
+        "count": 1e9,
         "label": "Rifle companies",
         "formation": "backline"
       },
       {
         "unitId": "cuirassier",
-        "count": 600000,
+        "count": 1e9,
         "label": "Cuirassiers",
         "formation": "rush"
       }

@@ -192,12 +192,26 @@ describe("fastForward play-time estimator", () => {
   });
 
   it("starts with autoclick 5, advances 1m steps, and takes 1m snapshots after buyout", () => {
+    const stepTimings: Array<{
+      gameTime: number;
+      advanceMs: number;
+      buyoutMs: number;
+      totalMs: number;
+    }> = [];
     const result = runFastForward({
       maxGameTime: 180,
+      onStepTiming: (timing) => stepTimings.push(timing),
     });
 
     expect(result.finalState.autoClicksPerSecond).toBe(5);
     expect(result.gameTime).toBe(180);
+    expect(stepTimings.map(({ gameTime }) => gameTime)).toEqual([60, 120, 180]);
+    expect(
+      stepTimings.every(
+        ({ advanceMs, buyoutMs, totalMs }) =>
+          advanceMs >= 0 && buyoutMs >= 0 && totalMs >= advanceMs + buyoutMs,
+      ),
+    ).toBe(true);
 
     const periodic = result.snapshots.filter((s) => s.kind === "periodic");
     expect(periodic.map((s) => s.timestamp)).toEqual([60, 120, 180]);

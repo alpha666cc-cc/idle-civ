@@ -141,12 +141,16 @@ export const getEffectiveBattleStats = (
   formation: FormationId,
 ): UnitStats => {
   const formationDef = findFormationDefinition(formation);
+  const effectiveStats = {
+    ...stats,
+    speed: stats.speed * (formationDef?.movementSpeed ?? 1),
+  };
   if (
     !formationDef ||
     !formationDef.statBonuses ||
     formationDef.statBonuses.length === 0
   ) {
-    return stats;
+    return effectiveStats;
   }
 
   const bonusMap = new Map(
@@ -178,7 +182,7 @@ export const getEffectiveBattleStats = (
   };
 
   let newStats = {
-    ...stats,
+    ...effectiveStats,
     hp: applyBonus(stats.hp, "unitAll.hp"),
     attack: applyBonus(stats.attack, "unitAll.attack"),
     armor: Math.max(0, applyBonusToNumber(stats.armor, "unitAll.armor")),
@@ -533,7 +537,7 @@ const simulateBattleInternal = (
   const enemyFrontOffset = armyFrontPosition(enemy, 0);
   let playerPosition = -Math.floor(startingGap / 2) - playerFrontOffset;
   let enemyPosition = Math.ceil(startingGap / 2) - enemyFrontOffset;
-  // Speed decides who fires first; equal speeds keep deployment order.
+  // Effective speed includes formation movement speed; equal speeds keep deployment order.
   const order = [...player, ...enemy].sort(
     (a, b) => b.stats.speed - a.stats.speed,
   );
@@ -572,7 +576,7 @@ const simulateBattleInternal = (
         armyFrontPosition(enemy, enemyPosition) -
           armyFrontPosition(player, playerPosition),
       ) <= 1;
-    const attacks: BattleAttackLog[] = [];
+    const attacks: BattleAttackLog[] | undefined = recordRounds ? [] : undefined;
 
     for (const attacker of order) {
       const attackers = livingCount(attacker);
@@ -638,15 +642,16 @@ const simulateBattleInternal = (
       if (eligible.length === 0) continue;
       // The stack's order decides the target; Hunt the weak selects the weakest.
       const target = pickTargetByOrder(attacker, eligible);
-      const attackerBefore = livingCount(attacker);
-      const targetBefore = livingCount(target);
-      const targetHpBefore = target.hpPool;
-      const screenBefore = new Map(
-        (attacker.side === "player" ? enemy : player).map((fighter) => [
-          fighter,
-          { hp: fighter.hpPool, count: livingCount(fighter) },
-        ]),
-      );
+      const targetBefore = recordRounds ? livingCount(target) : undefined;
+      const targetHpBefore = recordRounds ? target.hpPool : undefined;
+      const screenBefore = recordRounds
+        ? new Map(
+            (attacker.side === "player" ? enemy : player).map((fighter) => [
+              fighter,
+              { hp: fighter.hpPool, count: livingCount(fighter) },
+            ]),
+          )
+        : undefined;
       const attackerPos = attackerPosition;
       const targetPos = positionOf(target);
       const attackPosition =
@@ -685,46 +690,48 @@ const simulateBattleInternal = (
         ExpNumber.ZERO,
         target.hpPool.sub(targetDamage),
       );
-      attacks.push({
-        attackerSide: attacker.side,
-        attackerId: attacker.unitId,
-        targetSide: target.side,
-        targetId: target.unitId,
-        attackerPosition: attackerPos,
-        targetPosition: targetPos,
-        attackAdvance: attacker.attackAdvance,
-        reachableTargets: foes.map((foe) => foe.unitId),
-        reachableTargetSide: attacker.side === "player" ? "enemy" : "player",
-        attackerCountBefore: attackerBefore,
-        attackerCountAfter: livingCount(attacker),
-        attackerAliveBefore: attackerBefore,
-        attackerAliveAfter: livingCount(attacker),
-        targetAliveBefore: targetBefore,
-        targetAliveAfter: livingCount(target),
-        intendedDamage,
-        targetDamage: ExpNumber.max(
-          ExpNumber.ZERO,
-          targetHpBefore.sub(target.hpPool),
-        ),
-        screening: targetAllies
-          .filter((fighter) => fighter !== target)
-          .flatMap((fighter) => {
-            const before = screenBefore.get(fighter);
-            if (!before || before.hp.eq(fighter.hpPool)) return [];
-            return [
-              {
-                side: fighter.side,
-                unitId: fighter.unitId,
-                damage: before.hp.sub(fighter.hpPool),
-                aliveBefore: before.count,
-                aliveAfter: livingCount(fighter),
-              },
-            ];
-          }),
-      });
+      if (attacks && targetBefore && targetHpBefore && screenBefore) {
+        attacks.push({
+          attackerSide: attacker.side,
+          attackerId: attacker.unitId,
+          targetSide: target.side,
+          targetId: target.unitId,
+          attackerPosition: attackerPos,
+          targetPosition: targetPos,
+          attackAdvance: attacker.attackAdvance,
+          reachableTargets: foes.map((foe) => foe.unitId),
+          reachableTargetSide: attacker.side === "player" ? "enemy" : "player",
+          attackerCountBefore: attackers,
+          attackerCountAfter: livingCount(attacker),
+          attackerAliveBefore: attackers,
+          attackerAliveAfter: livingCount(attacker),
+          targetAliveBefore: targetBefore,
+          targetAliveAfter: livingCount(target),
+          intendedDamage,
+          targetDamage: ExpNumber.max(
+            ExpNumber.ZERO,
+            targetHpBefore.sub(target.hpPool),
+          ),
+          screening: targetAllies
+            .filter((fighter) => fighter !== target)
+            .flatMap((fighter) => {
+              const before = screenBefore.get(fighter);
+              if (!before || before.hp.eq(fighter.hpPool)) return [];
+              return [
+                {
+                  side: fighter.side,
+                  unitId: fighter.unitId,
+                  damage: before.hp.sub(fighter.hpPool),
+                  aliveBefore: before.count,
+                  aliveAfter: livingCount(fighter),
+                },
+              ];
+            }),
+        });
+      }
     }
 
-    if (recordRounds) {
+    if (recordRounds && attacks) {
       rounds.push({
         round,
         distance: Math.abs(

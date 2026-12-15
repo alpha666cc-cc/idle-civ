@@ -21,7 +21,8 @@
     "simulate:fast-forward": "tsx tools/simulation/fast-forward.ts",
     "simulate:compare": "tsx tools/simulation/compare-strategies.mjs",
     "simulate:debug": "tsx tools/simulation/run-simulation.mjs --strategy cheapest --objective timeLimit --target 4500 --verbose",
-    "simulate:all-from-save": "tsx tools/simulation/run-all-strategies-from-save.mjs"
+    "simulate:all-from-save": "tsx tools/simulation/run-all-strategies-from-save.mjs",
+    "balance:battle": "tsx tools/simulation/balanceBattle.ts"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",

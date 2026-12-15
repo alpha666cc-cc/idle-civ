@@ -15,7 +15,7 @@
     "unlockAge": 2,
     "unlockType": "age_entry",
     "positionOffset": -2,
-    "movementSpeed": 1.2,
+    "movementSpeed": 1.1,
     "statBonuses": [
       {
         "attribute": "unitAll.hp",
@@ -30,7 +30,7 @@
     "unlockAge": 2,
     "unlockType": "age_entry",
     "positionOffset": 2,
-    "movementSpeed": 0.8,
+    "movementSpeed": 0.95,
     "statBonuses": [
       {
         "attribute": "unitAll.attack",
@@ -46,7 +46,7 @@
     "unlockType": "research",
     "researchId": "shock_cavalry",
     "positionOffset": -1,
-    "movementSpeed": 2,
+    "movementSpeed": 1.25,
     "statBonuses": [
       {
         "attribute": "unitAll.hp",
@@ -66,7 +66,7 @@
     "unlockType": "research",
     "researchId": "martial_drill",
     "positionOffset": -1,
-    "movementSpeed": 0.7,
+    "movementSpeed": 0.85,
     "statBonuses": [
       {
         "attribute": "unitAll.hp",
@@ -112,7 +112,7 @@
     "unlockType": "research",
     "researchId": "tercio_formations",
     "positionOffset": -1,
-    "movementSpeed": 0.5,
+    "movementSpeed": 0.85,
     "statBonuses": [
       {
         "attribute": "unitAll.hp",
@@ -146,7 +146,7 @@
     "unlockType": "research",
     "researchId": "tercio_formations",
     "positionOffset": 1,
-    "movementSpeed": 0.8,
+    "movementSpeed": 0.95,
     "statBonuses": [],
     "damageDealtVs": [
       {

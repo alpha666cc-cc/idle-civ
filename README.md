@@ -13,6 +13,19 @@ npm run dev
 
 The repository also includes VS Code Run and Debug configuration under `.vscode/`.
 
+## Battle balancing
+
+Use the exact battle solver to find an enemy composition whose best tactics fail
+after the minimum production time and win before the maximum:
+
+```powershell
+npm run balance:battle -- --save saves/261028/a5-4h-b17.json --battle age5_1_waterloo --min 20 --max 40
+```
+
+The tool searches unit counts independently, so the final enemy ratio is not
+preserved from the starting encounter. Use `--output <path>` to save the JSON
+report.
+
 ## Battle simulator seeds
 
 The dev battle simulator reads starting armies from

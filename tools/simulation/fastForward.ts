@@ -37,8 +37,8 @@ import {
 } from "./simulation.js";
 import {
   ensureDiskCacheLoaded,
+  getCachedSimulatorBattlePlan,
   getPlayerResearchQueue,
-  getSimulatorBattlePlan,
 } from "./strategies.js";
 
 export interface FastForwardMilestone {
@@ -70,6 +70,7 @@ export interface FastForwardConfig {
   ) => void;
   onEvent?: (event: SimulationEvent) => void;
   onMilestone?: (milestone: FastForwardMilestone) => void;
+  onStepTiming?: (timing: FastForwardStepTiming) => void;
 }
 
 export interface FastForwardResult {
@@ -82,6 +83,13 @@ export interface FastForwardResult {
   snapshots: SimulationSnapshot[];
   events: SimulationEvent[];
   milestones: FastForwardMilestone[];
+}
+
+export interface FastForwardStepTiming {
+  gameTime: number;
+  advanceMs: number;
+  buyoutMs: number;
+  totalMs: number;
 }
 
 const DEFAULT_CONFIG: FastForwardConfig = {
@@ -107,7 +115,7 @@ const workerResourceKeys = Object.keys(
 ) as ProductionResourceKey[];
 
 export type FastForwardBattleTactics = Pick<
-  NonNullable<ReturnType<typeof getSimulatorBattlePlan>>,
+  NonNullable<ReturnType<typeof getCachedSimulatorBattlePlan>>,
   "formations" | "orders"
 > | null;
 
@@ -122,7 +130,7 @@ export type FastForwardBattleTacticsResolver = (
  */
 export const createFastForwardBattleTacticsResolver = (
   resolve: (state: CivilizationState) => FastForwardBattleTactics = (state) => {
-    const plan = getSimulatorBattlePlan(state);
+    const plan = getCachedSimulatorBattlePlan(state);
     return plan
       ? { formations: plan.formations, orders: plan.orders }
       : null;
@@ -633,15 +641,25 @@ export function runFastForward(
   while (gameTime < config.maxGameTime) {
     const stepStarted = performance.now();
     const dt = Math.min(stepSeconds, config.maxGameTime - gameTime);
+    const advanceStarted = performance.now();
     state = state.advanceTime(dt);
+    const advanceMs = performance.now() - advanceStarted;
     gameTime += dt;
 
+    const buyoutStarted = performance.now();
     state = buyAllAffordableFree(state, getBattleTactics);
+    const buyoutMs = performance.now() - buyoutStarted;
 
     const elapsed = performance.now() - stepStarted;
     stepCount += 1;
     stepTotalMs += elapsed;
     stepMaxMs = Math.max(stepMaxMs, elapsed);
+    config.onStepTiming?.({
+      gameTime,
+      advanceMs,
+      buyoutMs,
+      totalMs: elapsed,
+    });
 
     const periodicDue = gameTime >= nextPeriodicTime;
     checkMilestonesAndEvents(periodicDue);

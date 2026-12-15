@@ -2053,6 +2053,27 @@ const getRemainingSimulatorPlan = (
   return unchanged ? plan : { ...plan, composition };
 };
 
+/** Cached battle plan for tactics only; never invokes the battle solver. */
+export const getCachedSimulatorBattlePlan = (
+  state: CivilizationState,
+): SimulatorResult | null => {
+  const battle = getRequiredBattle(state);
+  const candidates = simulatorBattleCandidates(state);
+  if (!battle || candidates.length === 0) return null;
+
+  ensureDiskCacheLoaded();
+  try {
+    const problem = battleProblemForState(state, battle, {
+      kind: "state",
+      candidateUnits: candidates,
+    });
+    const cached = diskPlanByFingerprint.get(problem.fingerprint);
+    return cached ? getRemainingSimulatorPlan(state, cached) : null;
+  } catch {
+    return null;
+  }
+};
+
 export type LiveBattlePlanFundingSelection = {
   readonly plan: SimulatorPlan;
   readonly route: FundingRoute;

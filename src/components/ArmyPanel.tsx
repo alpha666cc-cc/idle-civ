@@ -315,9 +315,7 @@ export default function ArmyPanel({
           const targetTag = gameState.getUnitTargetTag(unit.key);
           const targetSelector = targetDomain
             ? `domain:${targetDomain}`
-            : targetTag
-              ? `tag:${targetTag}`
-              : "";
+            : order;
           return (
             <article key={unit.key} className="unit-card">
               <div className="unit-card-head">
@@ -375,34 +373,9 @@ export default function ArmyPanel({
                 </label>
               )}
 
-              {orders.length > 1 && (
+              {(orders.length > 1 || targetDomains.length > 0) && (
                 <label className="unit-order">
                   <span className="unit-order-label">Targeting</span>
-                  <select
-                    className="unit-order-select"
-                    value={order}
-                    onChange={(event) =>
-                      setGameState((current) =>
-                        current.setUnitOrder(
-                          unit.key,
-                          event.target.value as BattleOrder,
-                        ),
-                      )
-                    }
-                    aria-label={`Targeting order for ${unit.name}`}
-                    title={battleOrderHints[order]}
-                  >
-                    {orders.map((option) => (
-                      <option key={option} value={option}>
-                        {battleOrderLabels[option]}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-              {(targetDomains.length > 0 || targetTags.length > 0) && (
-                <label className="unit-order">
-                  <span className="unit-order-label">Target priority</span>
                   <select
                     className="unit-order-select"
                     value={targetSelector}
@@ -415,20 +388,27 @@ export default function ArmyPanel({
                             value.slice("domain:".length) as UnitDomain,
                           );
                         }
-                        if (value.startsWith("tag:")) {
-                          return current.setUnitTargetTag(
-                            unit.key,
-                            value.slice("tag:".length),
-                          );
-                        }
                         return current
-                          .setUnitTargetDomain(unit.key, undefined)
-                          .setUnitTargetTag(unit.key, undefined);
+                          .setUnitOrder(unit.key, value as BattleOrder)
+                          .setUnitTargetDomain(unit.key, undefined);
                       });
                     }}
-                    aria-label={`Target priority for ${unit.name}`}
+                    aria-label={`Targeting for ${unit.name}`}
+                    title={
+                      targetDomain
+                        ? `Prioritize ${unitDomainLabels[targetDomain]} targets`
+                        : battleOrderHints[order]
+                    }
                   >
-                    <option value="">Any target</option>
+                    {orders.length > 1 && (
+                      <optgroup label="Order">
+                        {orders.map((option) => (
+                          <option key={option} value={option}>
+                            {battleOrderLabels[option]}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
                     {targetDomains.length > 0 && (
                       <optgroup label="Domain">
                         {targetDomains.map((domain) => (
@@ -438,15 +418,32 @@ export default function ArmyPanel({
                         ))}
                       </optgroup>
                     )}
-                    {targetTags.length > 0 && (
-                      <optgroup label="Tag">
-                        {targetTags.map((tag) => (
-                          <option key={tag} value={`tag:${tag}`}>
-                            {tag.charAt(0).toUpperCase() + tag.slice(1)}
-                          </option>
-                        ))}
-                      </optgroup>
-                    )}
+                  </select>
+                </label>
+              )}
+              {targetTags.length > 0 && (
+                <label className="unit-order">
+                  <span className="unit-order-label">Target priority</span>
+                  <select
+                    className="unit-order-select"
+                    value={targetTag ?? ""}
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      setGameState((current) => {
+                        return current.setUnitTargetTag(
+                          unit.key,
+                          value || undefined,
+                        );
+                      });
+                    }}
+                    aria-label={`Target priority for ${unit.name}`}
+                  >
+                    <option value="">Any target</option>
+                    {targetTags.map((tag) => (
+                      <option key={tag} value={tag}>
+                        {tag.charAt(0).toUpperCase() + tag.slice(1)}
+                      </option>
+                    ))}
                   </select>
                 </label>
               )}

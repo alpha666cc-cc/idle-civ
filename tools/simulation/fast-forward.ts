@@ -7,7 +7,6 @@
  *
  * Options:
  *   --horizon <seconds>      Maximum simulated time (default: 864000 = 10 days)
- *   --step <seconds>         Seconds per fast-forward step (default: 60)
  *   --interval <seconds>     Seconds between snapshots (default: 60 = 1 minute)
  *   --auto-click <n>         Initial auto-clicks per second (default: 5)
  *   --age <id>               Stop when this age is reached (e.g. age1, age6)
@@ -62,7 +61,6 @@ function parseArgs() {
   const args = process.argv.slice(2);
   const options = {
     horizon: "864000",
-    step: "60",
     interval: "60",
     autoClick: "5",
     age: "",
@@ -88,8 +86,6 @@ function parseArgs() {
       options.quiet = true;
     } else if (arg.startsWith("--horizon")) {
       [options.horizon, i] = readValue(arg, i);
-    } else if (arg.startsWith("--step")) {
-      [options.step, i] = readValue(arg, i);
     } else if (arg.startsWith("--interval")) {
       [options.interval, i] = readValue(arg, i);
     } else if (arg.startsWith("--auto-click")) {
@@ -122,7 +118,6 @@ Usage: npm run simulate:fast-forward -- [options]
 
 Options:
   --horizon <seconds>      Maximum simulated time (default: 864000 = 10 days)
-  --step <seconds>         Seconds per fast-forward step (default: 60 = 1m)
   --interval <seconds>     Seconds between snapshots (default: 60 = 1m)
   --auto-click <n>         Initial auto-clicks per second (default: 5)
   --age <id>               Stop when this age is reached (default: complete age6)
@@ -242,6 +237,7 @@ const header: string[] = [
   "trade_routes_active",
   ...tradeableResourceKeys.map((resource) => `route.${resource}`),
 ];
+const stepTimingHeader = "sim_seconds,advance_ms,buyout_ms,total_ms\n";
 for (const building of WORKER_BUILDINGS) {
   header.push(
     `bld.${building.key}.count`,
@@ -438,16 +434,12 @@ const formatTraceBlock = (
 function main(): void {
   const options = parseArgs();
   const horizon = Number(options.horizon);
-  const stepSeconds = Number(options.step);
+  const stepSeconds = 60;
   const interval = Number(options.interval);
   const autoClicksPerSecond = Number(options.autoClick);
 
   if (!Number.isFinite(horizon) || horizon <= 0) {
     console.error("--horizon must be a positive number");
-    process.exit(1);
-  }
-  if (!Number.isFinite(stepSeconds) || stepSeconds <= 0) {
-    console.error("--step must be a positive number");
     process.exit(1);
   }
   if (!Number.isFinite(interval) || interval <= 0) {
@@ -478,8 +470,16 @@ function main(): void {
   const csvFile = `${options.out}/fast-forward.csv`;
   const traceFile = `${options.out}/trace-fast-forward.log`;
   const milestoneFile = `${options.out}/fast-forward-milestones.txt`;
+  const stepTimingFile = `${options.out}/step-timing.csv`;
+  const stepTimingRows: string[] = [];
+  const flushStepTimingRows = (): void => {
+    if (stepTimingRows.length === 0) return;
+    appendFileSync(stepTimingFile, stepTimingRows.join(""), "utf8");
+    stepTimingRows.length = 0;
+  };
 
   writeFileSync(csvFile, `${csvLine(header)}\n`, "utf8");
+  writeFileSync(stepTimingFile, stepTimingHeader, "utf8");
   writeFileSync(
     traceFile,
     `# fast-forward  horizon=${horizon}s  step=${stepSeconds}s  interval=${interval}s  autoClick=${autoClicksPerSecond}\n`,
@@ -503,6 +503,12 @@ function main(): void {
     onMilestone: (milestone) => {
       const line = `fast-forward  ${milestone.label.padEnd(26)} ${clock(milestone.at).padStart(12)}`;
       appendFileSync(milestoneFile, `${line}\n`, "utf8");
+    },
+    onStepTiming: (timing) => {
+      stepTimingRows.push(
+        `${timing.gameTime},${timing.advanceMs.toFixed(4)},${timing.buyoutMs.toFixed(4)},${timing.totalMs.toFixed(4)}\n`,
+      );
+      if (stepTimingRows.length >= 10) flushStepTimingRows();
     },
     onEvent: (event) => {
       if (event.type === "age" || event.type === "battle") {
@@ -533,6 +539,7 @@ function main(): void {
       appendFileSync(csvFile, `${line}\n`, "utf8");
     },
   });
+  flushStepTimingRows();
 
   console.log("\n=== Fast-Forward Play-Time Estimate ===");
   console.log(`Termination: ${result.terminationReason}`);
@@ -557,6 +564,7 @@ function main(): void {
   }
   console.log(`\nOutputs:`);
   console.log(`  CSV:        ${csvFile}`);
+  console.log(`  Step times: ${stepTimingFile}`);
   console.log(`  Trace:      ${traceFile}`);
   console.log(`  Milestones: ${milestoneFile}`);
 

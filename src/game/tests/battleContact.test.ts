@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { simulateBattle, type ArmyStack } from "../battle";
+import {
+  getEffectiveBattleStats,
+  simulateBattle,
+  type ArmyStack,
+} from "../battle";
 import { ExpNumber } from "../expNumber";
 import { findUnitDefinition } from "../units";
 
@@ -34,6 +38,48 @@ const strikeDistance = (attack: {
   );
 
 describe("battle contact latching and engaged advance ladder", () => {
+  it("uses formation movement speed to modify attack order", () => {
+    const warrior = stack("warrior", 1, "standard");
+    const slinger = stack("slinger", 1, "standard");
+    const player = {
+      ...warrior,
+      stats: {
+        ...warrior.stats,
+        hp: ExpNumber.fromNumber(100),
+        attack: ExpNumber.fromNumber(100),
+        armor: 0,
+        range: 20,
+        speed: 5,
+        accuracy: 1,
+      },
+    };
+    const enemy = {
+      ...slinger,
+      stats: {
+        ...slinger.stats,
+        hp: ExpNumber.ONE,
+        attack: ExpNumber.ZERO,
+        armor: 0,
+        range: 20,
+        speed: 8,
+        accuracy: 1,
+      },
+    };
+    const standardBattle = simulateBattle([player], [enemy], {
+      maxRounds: 1,
+    });
+    const rushBattle = simulateBattle(
+      [{ ...player, formation: "rush" }],
+      [enemy],
+      { maxRounds: 1 },
+    );
+
+    expect(getEffectiveBattleStats(player.stats, "rush").speed).toBe(10);
+    expect(getEffectiveBattleStats(player.stats, "standard").speed).toBe(5);
+    expect(standardBattle.rounds[1].attacks[0]?.attackerId).toBe("slinger");
+    expect(rushBattle.rounds[1].attacks[0]?.attackerId).toBe("warrior");
+  });
+
   it("lets a slower stack strike the next line after a faster stack kills the front", () => {
     const battle = simulateBattle(
       [
