@@ -13,6 +13,7 @@ import { GameSimulation, createInitialState } from "../simulation";
 import {
   deserializeSimulatorPlan,
   getLiveBattlePlanFundingSelection,
+  getPlayerResearchQueue,
   getStrategy,
   getStrategyNames,
 } from "../strategies";
@@ -106,6 +107,63 @@ describe("research is bought in purchase order", () => {
   const age0 = new Set(
     researchDefinitions.filter((r) => r.age === 0).map((r) => r.key),
   );
+  const age3 = new Set(
+    researchDefinitions.filter((r) => r.age === 3).map((r) => r.key),
+  );
+  const age4 = new Set(
+    researchDefinitions.filter((r) => r.age === 4).map((r) => r.key),
+  );
+  const age3PlayerOrder = [
+    "plate_armor",
+    "craftsmanship",
+    "feudalism",
+    "yew_bowcraft",
+    "professional_men_at_arms",
+    "windmills",
+    "manorialism",
+    "water_power",
+    "mining_shafts",
+    "clinker_building",
+    "raiding_vessels",
+    "rigging_sails",
+    "trebuchet_physics",
+    "almanacs",
+    "universities",
+    "gothic_architecture",
+    "cartography",
+    "guilds",
+    "patronage",
+    "castle_fortification",
+    "chivalric_code",
+    "steel_crossbows",
+    "crossbow_drills",
+    "early_black_powder",
+  ];
+  const age4PlayerOrder = [
+    "perspective_drawing",
+    "printing_press",
+    "scientific_method",
+    "metallurgy",
+    "cast_bronze_cannon",
+    "broadside_warfare",
+    "naval_bombardment",
+    "star_fortresses",
+    "tercio_formations",
+    "humanism",
+    "matchlock_mechanisms",
+    "clockwork_mechanics",
+    "naval_academies",
+    "gunpowder_standardization",
+    "sailing_rigging",
+    "global_exploration",
+    "double_entry_bookkeeping",
+    "banking_houses",
+    "letters_of_marque",
+    "mounted_firearms",
+    "rock_blasting",
+    "enclosure_acts",
+    "heavy_cavalry_pistols",
+  ];
 
   for (const name of ["balanced", "research", "player"]) {
     it(`${name} buys writing third`, () => {
@@ -124,6 +182,31 @@ describe("research is bought in purchase order", () => {
       ]);
     }, SLOW);
   }
+
+  it("uses the recorded Age-3 player order in the research queue", () => {
+    const age3State = createInitialState()
+      .enterAge("age0")
+      .enterAge("age1")
+      .enterAge("age2");
+
+    expect(age3State.getCurrentAge()?.key).toBe("age3");
+    expect(
+      getPlayerResearchQueue(age3State).filter((id) => age3.has(id)),
+    ).toEqual(age3PlayerOrder);
+  });
+
+  it("uses the recorded Age-4 player order in the research queue", () => {
+    const age4State = createInitialState()
+      .enterAge("age0")
+      .enterAge("age1")
+      .enterAge("age2")
+      .enterAge("age3");
+
+    expect(age4State.getCurrentAge()?.key).toBe("age4");
+    expect(
+      getPlayerResearchQueue(age4State).filter((id) => age4.has(id)),
+    ).toEqual(age4PlayerOrder);
+  });
 
   it("has agriculture and pottery as writing's prerequisites", () => {
     const writing = researchDefinitions.find((r) => r.key === "writing");

@@ -266,7 +266,9 @@ const hasReachedResearchAge = (
  * Age-2 run's recorded order, filtered by age and hand-tuned to buy cheap,
  * available technologies earlier. Age 2 is the verbatim buy order of the first
  * manual run to clear it (`saves/manuallogs/first runage3.json`, dev-logged
- * 2026-10-09). Ages 3 and later fall back to the dynamic heuristic.
+ * 2026-10-09). Age 3 is the most common complete order in `saves/261028`
+ * (36 saves). Age 4 is the most repeated complete order in `saves/261028`.
+ * Age 5 and later fall back to the dynamic heuristic.
  *
  */
 const playerResearchOrderByAge: readonly (readonly string[])[] = [
@@ -347,6 +349,57 @@ const playerResearchOrderByAge: readonly (readonly string[])[] = [
     "heavy_counterweights",
     "incendiary_weapons",
   ],
+  [
+    "plate_armor",
+    "craftsmanship",
+    "feudalism",
+    "yew_bowcraft",
+    "professional_men_at_arms",
+    "windmills",
+    "manorialism",
+    "water_power",
+    "mining_shafts",
+    "clinker_building",
+    "raiding_vessels",
+    "rigging_sails",
+    "trebuchet_physics",
+    "almanacs",
+    "universities",
+    "gothic_architecture",
+    "cartography",
+    "guilds",
+    "patronage",
+    "castle_fortification",
+    "chivalric_code",
+    "steel_crossbows",
+    "crossbow_drills",
+    "early_black_powder",
+  ],
+  [
+    "perspective_drawing",
+    "printing_press",
+    "scientific_method",
+    "metallurgy",
+    "cast_bronze_cannon",
+    "broadside_warfare",
+    "naval_bombardment",
+    "star_fortresses",
+    "tercio_formations",
+    "humanism",
+    "matchlock_mechanisms",
+    "clockwork_mechanics",
+    "naval_academies",
+    "gunpowder_standardization",
+    "sailing_rigging",
+    "global_exploration",
+    "double_entry_bookkeeping",
+    "banking_houses",
+    "letters_of_marque",
+    "mounted_firearms",
+    "rock_blasting",
+    "enclosure_acts",
+    "heavy_cavalry_pistols",
+  ],
 ];
 
 const getRecordedPlayerResearchOrder = (
@@ -355,8 +408,8 @@ const getRecordedPlayerResearchOrder = (
   ageIndex < 0 ? undefined : playerResearchOrderByAge[ageIndex];
 
 /**
- * Player research queue: recorded `player` order for all reached ages (0–2)
- * followed by the dynamic research order for Age 3+ / any remaining techs.
+ * Player research queue: recorded `player` order for all reached ages (0–4)
+ * followed by the dynamic research order for Age 5+ / any remaining techs.
  */
 export const getPlayerResearchQueue = (state: CivilizationState): string[] => {
   const currentAge = state.getCurrentAge();

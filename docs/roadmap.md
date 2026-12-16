@@ -324,6 +324,16 @@ Notes for the Balance agent:
   (Milestone 10) should verify that the walker reaches 10 billion in a plausible session
   budget without requiring the player to babysit the game through middle ages.
 
+### Fresh-start fast-forward checkpoint (2026-12-16)
+
+One fresh-start run with the current player research order reached Age 5 in **25 h 23 m**
+of simulated time. Ages 2, 3 and 4 took **3 h 40 m**, **6 h 48 m** and **13 h 06 m**
+respectively, roughly doubling at each transition. Review the Age-4 battle pacing:
+Pavia-to-Lepanto took **8 h**, Lepanto-to-Vienna **1 h**, and Vienna-to-Age 5 another
+**1 h 52 m**. This is a follow-up to investigate, not a balance target. The local run
+milestones are in
+`sim-output/ff-age5-from-zero-player-order-20261216/fast-forward-milestones.txt`.
+
 Define minimum damage, armor interaction, attack cooldown, range rules, and target selection. Add deterministic tests for melee, ranged, armor, and defeated units before adding animations.
 
 ## Milestone 9: Research tree
