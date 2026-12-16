@@ -14,6 +14,7 @@ import {
   assignWorkersEqually,
   buyAllAffordableFree,
   createFastForwardBattleTacticsResolver,
+  resolveAvailableBattles,
   runFastForward,
 } from "../fastForward";
 import type { FastForwardBattleTactics } from "../fastForward";
@@ -144,6 +145,55 @@ describe("fastForward play-time estimator", () => {
     expect(next.getUnitCount("warrior").toNumber()).toBeGreaterThan(0);
   });
 
+  it("applies unlocked tactics before Age 2 battle attempts", () => {
+    const state = new CivilizationState(
+      emptyResourceAmounts(),
+      emptyWorkerAssignments(),
+      { townHall: 1 },
+      emptyResourceFactors(),
+      {},
+      0,
+      [],
+      [],
+      ["age0", "age1"],
+      [],
+      emptyStatistics(),
+      { warrior: ExpNumber.ONE },
+    );
+    const tactics: FastForwardBattleTactics = {
+      formations: new Map([["warrior", "frontline"]]),
+      orders: new Map(),
+    };
+    const resolveTactics = vi.fn(() => tactics);
+
+    expect(state.getCurrentAge()?.key).toBe("age2");
+    const next = resolveAvailableBattles(state, resolveTactics);
+
+    expect(resolveTactics).toHaveBeenCalled();
+    expect(next.getUnitFormation("warrior")).toBe("frontline");
+  });
+
+  it("uses the outcome-only check to avoid full playback for a lost battle", () => {
+    const state = new CivilizationState(
+      emptyResourceAmounts(),
+      emptyWorkerAssignments(),
+      { townHall: 1 },
+      emptyResourceFactors(),
+      {},
+      0,
+      [],
+      [],
+      ["age0", "age1"],
+      [],
+      emptyStatistics(),
+      { warrior: ExpNumber.ONE },
+    );
+    const fullBattle = vi.spyOn(state, "simulateEncounter");
+
+    expect(resolveAvailableBattles(state, () => null)).toBe(state);
+    expect(fullBattle).not.toHaveBeenCalled();
+  });
+
   it("reuses battle tactics until research or the encounter changes", () => {
     const makeState = (
       boughtResearch: string[],
@@ -196,6 +246,15 @@ describe("fastForward play-time estimator", () => {
       gameTime: number;
       advanceMs: number;
       buyoutMs: number;
+      battleMs: number;
+      upgradesMs: number;
+      researchMs: number;
+      researchQueueMs: number;
+      buildingsMs: number;
+      unitsMs: number;
+      workerAssignmentMs: number;
+      economyPasses: number;
+      researchPurchases: number;
       totalMs: number;
     }> = [];
     const result = runFastForward({
@@ -208,8 +267,28 @@ describe("fastForward play-time estimator", () => {
     expect(stepTimings.map(({ gameTime }) => gameTime)).toEqual([60, 120, 180]);
     expect(
       stepTimings.every(
-        ({ advanceMs, buyoutMs, totalMs }) =>
-          advanceMs >= 0 && buyoutMs >= 0 && totalMs >= advanceMs + buyoutMs,
+        ({
+          advanceMs,
+          buyoutMs,
+          battleMs,
+          upgradesMs,
+          researchMs,
+          researchQueueMs,
+          buildingsMs,
+          unitsMs,
+          workerAssignmentMs,
+          totalMs,
+        }) =>
+          advanceMs >= 0 &&
+          buyoutMs >= 0 &&
+          battleMs >= 0 &&
+          upgradesMs >= 0 &&
+          researchMs >= 0 &&
+          researchQueueMs >= 0 &&
+          buildingsMs >= 0 &&
+          unitsMs >= 0 &&
+          workerAssignmentMs >= 0 &&
+          totalMs >= advanceMs + buyoutMs + battleMs,
       ),
     ).toBe(true);
 
@@ -220,6 +299,18 @@ describe("fastForward play-time estimator", () => {
 
     const allTimestamps = result.snapshots.map((s) => s.timestamp);
     expect(new Set(allTimestamps).size).toBe(allTimestamps.length);
+  }, 15_000);
+
+  it("reports selected tactics after each 15-minute refresh", () => {
+    const refreshes: number[] = [];
+    const result = runFastForward({
+      maxGameTime: 900,
+      snapshotIntervalSeconds: 900,
+      onTacticsRefresh: (gameTime) => refreshes.push(gameTime),
+    });
+
+    expect(result.gameTime).toBe(900);
+    expect(refreshes).toEqual([900]);
   }, 15_000);
 
   it("starts with autoclick 5, advances 1m steps, and respects custom snapshot interval", () => {

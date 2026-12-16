@@ -18,11 +18,16 @@ import {
 } from "../../src/game/encounters.js";
 import { researchDefinitions } from "../../src/game/research.js";
 import { upgradeDefinitions } from "../../src/game/upgrades.js";
-import { type ArmyStack } from "../../src/game/battle.js";
+import {
+  simulateBattleSummary,
+  type ArmyStack,
+} from "../../src/game/battle.js";
 import { type FormationId } from "../../src/game/formations.js";
 import { DEFAULT_ORDER, type OrderId } from "../../src/game/orders.js";
 import {
+  optimizeOwnedArmyTactics,
   simulatorCandidates,
+  solveBattlePlan,
   solveMinimumArmy,
   type BattleSimulatorContext,
   type SimulatorCostTotal,
@@ -1142,6 +1147,64 @@ const simulatorContext = (state: CivilizationState): BattleSimulatorContext => {
       winsWithTactics(composition, battleId, formations),
     winsWithFormationsAndOrders: (composition, formations, orders, battleId) =>
       winsWithTactics(composition, battleId, formations, orders),
+    getBattleMetrics: (composition, formations, orders, battleId) => {
+      const player: ArmyStack[] = [];
+      for (const [unitId, count] of composition) {
+        if (!unitStats.has(unitId)) {
+          unitStats.set(
+            unitId,
+            state.getUnitStatsWithResearch(unitId, state.boughtResearch),
+          );
+        }
+        const stats = unitStats.get(unitId);
+        if (stats) {
+          player.push({
+            unitId,
+            count,
+            stats,
+            formation: formations.get(unitId),
+            order: orders.get(unitId),
+          });
+        }
+      }
+      if (!enemyStacks.has(battleId)) {
+        enemyStacks.set(battleId, state.getEnemyStacks(battleId));
+      }
+      const enemy = enemyStacks.get(battleId) ?? [];
+      const summary = simulateBattleSummary(player, enemy);
+      let playerInitial = ExpNumber.ZERO;
+      for (const count of composition.values()) {
+        playerInitial = playerInitial.add(count);
+      }
+      let enemyInitial = ExpNumber.ZERO;
+      for (const stack of enemy) {
+        enemyInitial = enemyInitial.add(stack.count);
+      }
+      const playerSurvivors = summary.playerSurvivors;
+      const enemySurvivors = summary.enemySurvivors;
+      const playerCasualtyRate = playerInitial.isZero
+        ? 0
+        : playerInitial.sub(playerSurvivors).div(playerInitial).mul(
+            ExpNumber.fromNumber(100),
+          ).toNumber();
+      const enemyCasualtyRate = enemyInitial.isZero
+        ? 0
+        : enemyInitial.sub(enemySurvivors).div(enemyInitial).mul(
+            ExpNumber.fromNumber(100),
+          ).toNumber();
+      return {
+        playerCasualties: ExpNumber.max(
+          ExpNumber.ZERO,
+          playerInitial.sub(playerSurvivors),
+        ),
+        enemyCasualties: ExpNumber.max(
+          ExpNumber.ZERO,
+          enemyInitial.sub(enemySurvivors),
+        ),
+        playerCasualtyRate,
+        enemyCasualtyRate,
+      };
+    },
   };
 };
 
@@ -1956,11 +2019,14 @@ export const getSimulatorBattlePlan = (
   const result =
     !battle || candidates.length === 0
       ? null
-      : solveMinimumArmy(
+      : solveBattlePlan(
           battle.key,
           candidates,
           simulatorContext(state),
-          candidates.length > 1,
+          {
+            ownedArmy: new Map(Object.entries(state.unitCounts)),
+            requireMixed: candidates.length > 1,
+          },
         );
 
   if (result !== null && battle) {
@@ -2053,6 +2119,11 @@ const getRemainingSimulatorPlan = (
   return unchanged ? plan : { ...plan, composition };
 };
 
+export type FastForwardBattleTactics = {
+  readonly formations: ReadonlyMap<string, FormationId>;
+  readonly orders: ReadonlyMap<string, OrderId>;
+};
+
 /** Cached battle plan for tactics only; never invokes the battle solver. */
 export const getCachedSimulatorBattlePlan = (
   state: CivilizationState,
@@ -2072,6 +2143,42 @@ export const getCachedSimulatorBattlePlan = (
   } catch {
     return null;
   }
+};
+
+/** Optimize tactics for the army the state owns right now. */
+export const getOptimizedFastForwardBattleTactics = (
+  state: CivilizationState,
+): FastForwardBattleTactics | null => {
+  const battle = getRequiredBattle(state);
+  if (!battle) return null;
+  const ownedArmy = new Map<string, ExpNumber>();
+  for (const [unitId, count] of Object.entries(state.unitCounts)) {
+    if (count.gt(ExpNumber.ZERO)) ownedArmy.set(unitId, count);
+  }
+  if (ownedArmy.size === 0) return null;
+  const result = optimizeOwnedArmyTactics(
+    battle.key,
+    simulatorContext(state),
+    ownedArmy,
+    state.getAvailableFormations(),
+    state.getAvailableOrders(),
+    new Map(
+      [...ownedArmy.keys()].map((unitId) => [
+        unitId,
+        state.getUnitFormation(unitId),
+      ]),
+    ),
+    new Map(
+      [...ownedArmy.keys()].map((unitId) => [
+        unitId,
+        state.getUnitOrder(unitId),
+      ]),
+    ),
+    false,
+  );
+  return result
+    ? { formations: result.formations, orders: result.orders }
+    : null;
 };
 
 export type LiveBattlePlanFundingSelection = {

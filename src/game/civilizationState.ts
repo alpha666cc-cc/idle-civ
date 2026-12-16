@@ -4003,7 +4003,7 @@ export class CivilizationState {
    */
   resolveBattle(
     encounterId: string,
-    simulation?: BattleSimulation,
+    simulation: BattleSimulation,
   ): CivilizationState {
     if (this.defeatedEncounters.includes(encounterId)) return this;
     const encounter = findEncounterDefinition(encounterId);
@@ -4015,9 +4015,8 @@ export class CivilizationState {
       (a) => a.key === currentAge.key,
     );
     if (encounter.age !== currentAgeIndex) return this;
-    const result = simulation ?? this.simulateEncounter(encounterId);
-    if (!result || result.outcome !== "player") return this;
-    const finalRound = result.rounds[result.rounds.length - 1];
+    if (simulation.outcome !== "player") return this;
+    const finalRound = simulation.rounds[simulation.rounds.length - 1];
     const survivingPlayerUnitIds = (finalRound?.player ?? [])
       .filter(({ count }) => count.gt(ExpNumber.ZERO))
       .map(({ unitId }) => unitId);

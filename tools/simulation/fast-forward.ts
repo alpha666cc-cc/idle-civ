@@ -237,7 +237,8 @@ const header: string[] = [
   "trade_routes_active",
   ...tradeableResourceKeys.map((resource) => `route.${resource}`),
 ];
-const stepTimingHeader = "sim_seconds,advance_ms,buyout_ms,total_ms\n";
+const stepTimingHeader =
+  "sim_seconds,advance_ms,buyout_ms,buyout_upgrades_ms,buyout_research_ms,buyout_research_queue_ms,buyout_buildings_ms,buyout_units_ms,buyout_worker_assignment_ms,buyout_economy_passes,buyout_research_purchases,battle_ms,total_ms\n";
 for (const building of WORKER_BUILDINGS) {
   header.push(
     `bld.${building.key}.count`,
@@ -270,6 +271,8 @@ for (const unit of UNITS) {
     `unit.${unit.key}.count`,
     `unit.${unit.key}.next_cost`,
     `unit.${unit.key}.power_each`,
+    `unit.${unit.key}.formation`,
+    `unit.${unit.key}.order`,
   );
 }
 for (const resource of producerResourceKeys) {
@@ -373,6 +376,8 @@ const buildCsvRow = (
       owned.sign > 0 ? owned.toString() : "0",
       available ? costCell(state.getUnitCost(unit.key, 1)) : "",
       stats ? factor(unitPower(stats)) : "",
+      owned.sign > 0 ? state.getUnitFormation(unit.key) : "",
+      owned.sign > 0 ? state.getUnitOrder(unit.key) : "",
     );
   }
 
@@ -506,9 +511,25 @@ function main(): void {
     },
     onStepTiming: (timing) => {
       stepTimingRows.push(
-        `${timing.gameTime},${timing.advanceMs.toFixed(4)},${timing.buyoutMs.toFixed(4)},${timing.totalMs.toFixed(4)}\n`,
+        `${timing.gameTime},${timing.advanceMs.toFixed(4)},${timing.buyoutMs.toFixed(4)},${timing.upgradesMs.toFixed(4)},${timing.researchMs.toFixed(4)},${timing.researchQueueMs.toFixed(4)},${timing.buildingsMs.toFixed(4)},${timing.unitsMs.toFixed(4)},${timing.workerAssignmentMs.toFixed(4)},${timing.economyPasses},${timing.researchPurchases},${timing.battleMs.toFixed(4)},${timing.totalMs.toFixed(4)}\n`,
       );
       if (stepTimingRows.length >= 10) flushStepTimingRows();
+    },
+    onTacticsRefresh: (gameTime, state, tactics) => {
+      const battle = state.getNextBattle();
+      const lines = [
+        "",
+        `[TACTICS REFRESH] ${clock(gameTime)}; next battle: ${battle?.key ?? "none"}; optimizer: ${tactics ? "selected tactics" : "no plan"}`,
+      ];
+      const ownedStacks = Object.entries(state.unitCounts)
+        .filter(([, count]) => count.gt(ExpNumber.ZERO))
+        .sort(([left], [right]) => left.localeCompare(right));
+      for (const [unitId, count] of ownedStacks) {
+        lines.push(
+          `  ${unitId}: x${count.toString()}; formation=${tactics?.formations.get(unitId) ?? state.getUnitFormation(unitId)}; order=${tactics?.orders.get(unitId) ?? state.getUnitOrder(unitId)}`,
+        );
+      }
+      appendFileSync(traceFile, `${lines.join("\n")}\n`, "utf8");
     },
     onEvent: (event) => {
       if (event.type === "age" || event.type === "battle") {

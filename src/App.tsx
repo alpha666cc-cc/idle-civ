@@ -673,7 +673,7 @@ function App() {
     setSimError("");
   }, [simCancel]);
 
-  const simRun = useCallback(async (): Promise<void> => {
+  const simRun = useCallback(async (solverMode: "old" | "new"): Promise<void> => {
     if (simRunning || simSeedRequestRef.current !== null) return;
     const battle = encounterDefinitions.find(({ key }) => key === simBattleId);
     if (!battle) return;
@@ -873,6 +873,7 @@ function App() {
 
     const input: WorkerInput = {
       type: "start",
+      solverMode,
       battleId: battle.key,
       battleAge: battle.age,
       candidateStats,

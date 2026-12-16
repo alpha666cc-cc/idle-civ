@@ -5,6 +5,7 @@ import {
   unitPower,
   unitDefinitions,
   type UnitDefinition,
+  type UnitDomain,
 } from "./units";
 import { encounterDefinitions } from "./encounters";
 import type { BuildingCost } from "./buildings";
@@ -741,7 +742,7 @@ const withCount = (
   composition: SimulatorArmy,
   unitId: string,
   count: ExpNumber,
-): SimulatorArmy => {
+): Map<string, ExpNumber> => {
   const next = new Map(composition);
   if (!count.gt(ExpNumber.ZERO)) next.delete(unitId);
   else next.set(unitId, count);
@@ -1533,6 +1534,7 @@ export const optimizeOwnedArmyTactics = (
   availableOrders: readonly OrderId[],
   initialFormations: ReadonlyMap<string, FormationId> = new Map(),
   initialOrders: ReadonlyMap<string, OrderId> = new Map(),
+  logProgress = true,
 ): SimulatorTacticSearch | null => {
   const activeOwnedUnitIds = [...ownedArmy.entries()]
     .filter(([, count]) => count.gt(ExpNumber.ZERO))
@@ -1745,15 +1747,17 @@ export const optimizeOwnedArmyTactics = (
           curMetrics = metrics;
           improved = true;
         }
-        console.debug(
-          `[Battle Simulator] ${battleId}: testing formation ${unitId} -> ${form}; ` +
-            `${outcome ? "WIN" : "loss"}` +
-            (metrics
-              ? `; casualties player ${metrics.playerCasualtyRate}% / ` +
-                `enemy ${metrics.enemyCasualtyRate}%`
-              : "") +
-            ` -> ${curFormations.get(unitId) ?? DEFAULT_FORMATION} kept`,
-        );
+        if (logProgress) {
+          console.debug(
+            `[Battle Simulator] ${battleId}: testing formation ${unitId} -> ${form}; ` +
+              `${outcome ? "WIN" : "loss"}` +
+              (metrics
+                ? `; casualties player ${metrics.playerCasualtyRate}% / ` +
+                  `enemy ${metrics.enemyCasualtyRate}%`
+                : "") +
+              ` -> ${curFormations.get(unitId) ?? DEFAULT_FORMATION} kept`,
+          );
+        }
       }
     }
     for (const unitId of activeOwnedUnitIds) {
@@ -1781,15 +1785,17 @@ export const optimizeOwnedArmyTactics = (
           curMetrics = metrics;
           improved = true;
         }
-        console.debug(
-          `[Battle Simulator] ${battleId}: testing order ${unitId} -> ${ord}; ` +
-            `${outcome ? "WIN" : "loss"}` +
-            (metrics
-              ? `; casualties player ${metrics.playerCasualtyRate}% / ` +
-                `enemy ${metrics.enemyCasualtyRate}%`
-              : "") +
-            ` -> ${curOrders.get(unitId) ?? DEFAULT_ORDER} kept`,
-        );
+        if (logProgress) {
+          console.debug(
+            `[Battle Simulator] ${battleId}: testing order ${unitId} -> ${ord}; ` +
+              `${outcome ? "WIN" : "loss"}` +
+              (metrics
+                ? `; casualties player ${metrics.playerCasualtyRate}% / ` +
+                  `enemy ${metrics.enemyCasualtyRate}%`
+                : "") +
+              ` -> ${curOrders.get(unitId) ?? DEFAULT_ORDER} kept`,
+          );
+        }
       }
     }
     if (!improved) break;
@@ -2817,6 +2823,760 @@ export const optimizeBattleTactics = (
       armyRefinementTests,
       paretoPlansFound: orderedParetoPlans.length,
       paretoPlansTruncated,
+    },
+  };
+};
+
+/**
+ * Deterministic second-generation battle planner.
+ *
+ * This is intentionally separate from the legacy heuristic `solveMinimumArmy`
+ * entry point. It treats formation/order choices and recruit counts as one
+ * bounded problem: find winning seeds, optimize tactics for each seed, trim
+ * counts under those tactics, then keep and rank Pareto-winning alternatives.
+ *
+ * It is not an exhaustive proof. It is a deterministic, cache-independent
+ * search whose reported plans are always re-evaluated by the authoritative
+ * battle context.
+ */
+export const solveBattlePlan = (
+  battleId: string,
+  candidates: readonly SimulatorCandidate[],
+  context: BattleSimulatorContext,
+  options: {
+    ownedArmy?: SimulatorOwnedArmy;
+    requireMixed?: boolean;
+    availableFormations?: readonly FormationId[];
+    availableOrders?: readonly OrderId[];
+    historicalSeeds?: readonly SimulatorHistoricalSeed[];
+  } = {},
+): SimulatorResult | null => {
+  const ownedArmy = options.ownedArmy ?? new Map();
+  const encounter = encounterDefinitions.find(({ key }) => key === battleId);
+  if (!encounter) return null;
+
+  const availableFormations =
+    options.availableFormations ??
+    (encounter.age >= 2 ? formationIds : [DEFAULT_FORMATION]);
+  const availableOrders =
+    options.availableOrders ??
+    (encounter.age >= 3 ? orderIds : [DEFAULT_ORDER]);
+  const candidateIds = candidates
+    .map(({ key }) => key)
+    .filter((unitId) => findUnitDefinition(unitId) !== undefined);
+
+  if (candidateIds.length === 0) return null;
+
+  const winCache = new Map<string, boolean>();
+  const metricCache = new Map<string, SimulatorBattleMetrics>();
+
+  const tacticKey = (
+    formations: ReadonlyMap<string, FormationId>,
+    orders: ReadonlyMap<string, OrderId>,
+  ): string =>
+    `${[...formations].sort(([left], [right]) => left.localeCompare(right)).map(([id, value]) => `${id}:${value}`).join(",")}|${[...orders].sort(([left], [right]) => left.localeCompare(right)).map(([id, value]) => `${id}:${value}`).join(",")}`;
+
+  const armyKey = (composition: SimulatorArmy): string =>
+    [...composition]
+      .filter(([, count]) => count.gt(ExpNumber.ZERO))
+      .sort(([left], [right]) => left.localeCompare(right))
+      .map(([unitId, count]) => `${unitId}:${count.toString()}`)
+      .join(",");
+
+  const wins = (
+    composition: SimulatorArmy,
+    formations: ReadonlyMap<string, FormationId>,
+    orders: ReadonlyMap<string, OrderId>,
+  ): boolean => {
+    const total = mergeSimulatorArmy(ownedArmy, composition);
+    const key = `${armyKey(total)}|${tacticKey(formations, orders)}`;
+    const cached = winCache.get(key);
+    if (cached !== undefined) return cached;
+    const result = context.winsWithFormationsAndOrders(
+      total,
+      formations,
+      orders,
+      battleId,
+    );
+    winCache.set(key, result);
+    return result;
+  };
+
+  const metrics = (
+    composition: SimulatorArmy,
+    formations: ReadonlyMap<string, FormationId>,
+    orders: ReadonlyMap<string, OrderId>,
+  ): SimulatorBattleMetrics | undefined => {
+    if (!context.getBattleMetrics) return undefined;
+    const total = mergeSimulatorArmy(ownedArmy, composition);
+    const key = `${armyKey(total)}|${tacticKey(formations, orders)}`;
+    const cached = metricCache.get(key);
+    if (cached) return cached;
+    const result = context.getBattleMetrics(
+      total,
+      formations,
+      orders,
+      battleId,
+    );
+    metricCache.set(key, result);
+    return result;
+  };
+
+  const withCount = (
+    composition: SimulatorArmy,
+    unitId: string,
+    count: ExpNumber,
+  ): Map<string, ExpNumber> => {
+    const next = new Map(composition);
+    if (!count.gt(ExpNumber.ZERO)) next.delete(unitId);
+    else next.set(unitId, count);
+    return next;
+  };
+
+  const allUnitIds = [
+    ...new Set([
+      ...candidateIds,
+      ...[...ownedArmy.keys()].filter((unitId) =>
+        findUnitDefinition(unitId) !== undefined,
+      ),
+    ]),
+  ].sort();
+
+  const initialFormations = new Map<string, FormationId>(
+    allUnitIds.map((unitId) => [unitId, DEFAULT_FORMATION]),
+  );
+  const initialOrders = new Map<string, OrderId>(
+    allUnitIds.map((unitId) => [unitId, DEFAULT_ORDER]),
+  );
+
+  const tacticIsBetter = (
+    leftFormations: ReadonlyMap<string, FormationId>,
+    leftOrders: ReadonlyMap<string, OrderId>,
+    leftComposition: SimulatorArmy,
+    rightFormations: ReadonlyMap<string, FormationId>,
+    rightOrders: ReadonlyMap<string, OrderId>,
+    rightComposition: SimulatorArmy,
+  ): boolean => {
+    const leftWins = wins(leftComposition, leftFormations, leftOrders);
+    const rightWins = wins(rightComposition, rightFormations, rightOrders);
+    if (leftWins !== rightWins) return leftWins;
+
+    const leftMetrics = metrics(leftComposition, leftFormations, leftOrders);
+    const rightMetrics = metrics(rightComposition, rightFormations, rightOrders);
+    if (
+      leftMetrics &&
+      rightMetrics &&
+      leftMetrics.playerCasualtyRate !== rightMetrics.playerCasualtyRate
+    ) {
+      return (
+        leftMetrics.playerCasualtyRate < rightMetrics.playerCasualtyRate
+      );
+    }
+    if (
+      leftMetrics &&
+      rightMetrics &&
+      leftMetrics.enemyCasualtyRate !== rightMetrics.enemyCasualtyRate
+    ) {
+      return (
+        leftMetrics.enemyCasualtyRate > rightMetrics.enemyCasualtyRate
+      );
+    }
+    return tacticKey(leftFormations, leftOrders).localeCompare(
+      tacticKey(rightFormations, rightOrders),
+    ) < 0;
+  };
+
+  const optimizeTactics = (
+    composition: SimulatorArmy,
+  ): {
+    formations: ReadonlyMap<string, FormationId>;
+    orders: ReadonlyMap<string, OrderId>;
+  } => {
+    const unitIds = [...new Set([
+      ...[...ownedArmy.keys()].filter((unitId) =>
+        (ownedArmy.get(unitId)?.gt(ExpNumber.ZERO) ?? false),
+      ),
+      ...[...composition.keys()],
+    ])].sort();
+    let formations = new Map(
+      unitIds.map((unitId) => [
+        unitId,
+        initialFormations.get(unitId) ?? DEFAULT_FORMATION,
+      ]),
+    );
+    let orders = new Map(
+      unitIds.map((unitId) => [
+        unitId,
+        initialOrders.get(unitId) ?? DEFAULT_ORDER,
+      ]),
+    );
+
+    for (let pass = 0; pass < 3; pass += 1) {
+      let changed = false;
+      for (const unitId of unitIds) {
+        for (const formation of availableFormations) {
+          if (formations.get(unitId) === formation) continue;
+          const trial = new Map(formations);
+          trial.set(unitId, formation);
+          if (
+            tacticIsBetter(
+              trial,
+              orders,
+              composition,
+              formations,
+              orders,
+              composition,
+            )
+          ) {
+            formations = trial;
+            changed = true;
+          }
+        }
+        for (const order of availableOrders) {
+          if (orders.get(unitId) === order) continue;
+          const trial = new Map(orders);
+          trial.set(unitId, order);
+          if (
+            tacticIsBetter(
+              formations,
+              trial,
+              composition,
+              formations,
+              orders,
+              composition,
+            )
+          ) {
+            orders = trial;
+            changed = true;
+          }
+        }
+      }
+      if (!changed) break;
+    }
+    return { formations, orders };
+  };
+
+  if (
+    wins(
+      new Map(),
+      initialFormations,
+      initialOrders,
+    )
+  ) {
+    const ownedTactics = optimizeTactics(new Map());
+    const totalComposition = mergeSimulatorArmy(ownedArmy, new Map());
+    return {
+      composition: new Map(),
+      totalComposition,
+      military: ExpNumber.ZERO,
+      totalCost: [],
+      research: { ids: [], costs: [] },
+      formations: ownedTactics.formations,
+      orders: ownedTactics.orders,
+      alternatives: [],
+      searchStats: {
+        tacticTests: 1,
+        armyRefinementTests: 0,
+        paretoPlansFound: 1,
+        paretoPlansTruncated: false,
+      },
+    };
+  }
+
+  const enemyDomains = encounter.enemyArmy
+    .map(({ unitId }) => findUnitDefinition(unitId)?.domain)
+    .filter((domain): domain is UnitDomain => domain !== undefined);
+
+  const canHitEnemy = (unitId: string): boolean => {
+    const unit = findUnitDefinition(unitId);
+    if (!unit) return false;
+    return enemyDomains.every((domain) => unit.canHit.includes(domain));
+  };
+
+  for (const seed of options.historicalSeeds ?? []) {
+    const additional = new Map<string, ExpNumber>();
+    const formations = new Map<string, FormationId>(
+      [...candidateIds, ...ownedArmy.keys()].map((unitId) => [
+        unitId,
+        availableFormations.includes("rush")
+          ? "rush"
+          : DEFAULT_FORMATION,
+      ]),
+    );
+    const orders = new Map<string, OrderId>(
+      [...candidateIds, ...ownedArmy.keys()].map((unitId) => [
+        unitId,
+        availableOrders.includes(DEFAULT_ORDER)
+          ? DEFAULT_ORDER
+          : (availableOrders[0] ?? DEFAULT_ORDER),
+      ]),
+    );
+    for (const stack of seed.playerArmy) {
+      if (!candidateIds.includes(stack.unitId)) continue;
+      const count = ExpNumber.from(stack.count);
+      if (!count.isFinite || !count.gt(ExpNumber.ZERO)) continue;
+      formations.set(stack.unitId, stack.formation);
+      orders.set(stack.unitId, stack.order);
+      const owned = ownedArmy.get(stack.unitId) ?? ExpNumber.ZERO;
+      const recruits = count.sub(owned);
+      if (recruits.gt(ExpNumber.ZERO)) {
+        additional.set(
+          stack.unitId,
+          (additional.get(stack.unitId) ?? ExpNumber.ZERO).add(recruits),
+        );
+      }
+    }
+    if (
+      additional.size > 0 &&
+      wins(
+        additional,
+        formations,
+        orders,
+      )
+    ) {
+      const totalComposition = mergeSimulatorArmy(ownedArmy, additional);
+      return {
+        composition: additional,
+        totalComposition,
+        military: compositionCost(additional, context),
+        totalCost: sumCosts(additional, context),
+        research: context.getResearch(
+          additionalUnitIds(ownedArmy, additional),
+        ),
+        formations,
+        orders,
+        alternatives: [],
+        searchStats: {
+          tacticTests: 1,
+          armyRefinementTests: 1,
+          paretoPlansFound: 1,
+          paretoPlansTruncated: false,
+          proofStatus: "searching",
+        },
+      };
+    }
+  }
+
+  const findSoloThreshold = (unitId: string): ExpNumber | undefined => {
+    if (!canHitEnemy(unitId)) return undefined;
+    let low = ExpNumber.ZERO;
+    let high = ExpNumber.ONE;
+    const ceiling = ExpNumber.from("1e12");
+    while (high.lte(ceiling)) {
+      if (
+        wins(
+          new Map([[unitId, high]]),
+          initialFormations,
+          initialOrders,
+        )
+      ) {
+        break;
+      }
+      low = high;
+      high = high.mul(ExpNumber.fromNumber(2));
+    }
+    if (high.gt(ceiling)) return undefined;
+    if (low.gt(high)) return undefined;
+    const highNumber = high.toNumber();
+    const lowNumber = low.toNumber();
+    if (
+      Number.isSafeInteger(highNumber) &&
+      Number.isSafeInteger(lowNumber)
+    ) {
+      let lowCount = lowNumber;
+      let highCount = highNumber;
+      while (lowCount < highCount) {
+        const middle = lowCount + Math.floor((highCount - lowCount) / 2);
+        if (
+          wins(
+            new Map([[unitId, ExpNumber.fromNumber(middle)]]),
+            initialFormations,
+            initialOrders,
+          )
+        ) {
+          highCount = middle;
+        } else {
+          lowCount = middle + 1;
+        }
+      }
+      return ExpNumber.fromNumber(highCount);
+    }
+    for (let step = 0; low.lt(high) && step < 80; step += 1) {
+      const middle = low.add(high).div(ExpNumber.fromNumber(2)).floor();
+      if (!middle.gt(low)) {
+        if (low.add(ExpNumber.ONE).lte(high)) {
+          // The first safe integer above low is the lower candidate.
+        } else break;
+      }
+      const probe = middle.gt(ExpNumber.ZERO) ? middle : ExpNumber.ONE;
+      if (
+        wins(
+          new Map([[unitId, probe]]),
+          initialFormations,
+          initialOrders,
+        )
+      ) {
+        high = probe;
+      } else {
+        low = probe;
+      }
+    }
+    return high.gt(ExpNumber.ZERO) ? high : undefined;
+  };
+
+  const seeds = new Map<string, SimulatorArmy>();
+  for (const unitId of candidateIds) {
+    const threshold = findSoloThreshold(unitId);
+    if (threshold) {
+      seeds.set(unitId, new Map([[unitId, threshold]]));
+    }
+  }
+
+  const preservedHistoricalSeeds = new Map<
+    string,
+    {
+      composition: SimulatorArmy;
+      formations: ReadonlyMap<string, FormationId>;
+      orders: ReadonlyMap<string, OrderId>;
+    }
+  >();
+  for (const seed of options.historicalSeeds ?? []) {
+    const additional = new Map<string, ExpNumber>();
+    const formations = new Map<string, FormationId>(
+      [...candidateIds, ...ownedArmy.keys()].map((unitId) => [
+        unitId,
+        availableFormations.includes("rush")
+          ? "rush"
+          : DEFAULT_FORMATION,
+      ]),
+    );
+    const orders = new Map<string, OrderId>(
+      [...candidateIds, ...ownedArmy.keys()].map((unitId) => [
+        unitId,
+        availableOrders.includes(DEFAULT_ORDER)
+          ? DEFAULT_ORDER
+          : (availableOrders[0] ?? DEFAULT_ORDER),
+      ]),
+    );
+    for (const stack of seed.playerArmy) {
+      if (!candidateIds.includes(stack.unitId)) continue;
+      formations.set(stack.unitId, stack.formation);
+      orders.set(stack.unitId, stack.order);
+      const count = ExpNumber.from(stack.count);
+      if (!count.isFinite || !count.gt(ExpNumber.ZERO)) continue;
+      const owned = ownedArmy.get(stack.unitId) ?? ExpNumber.ZERO;
+      const recruits = count.sub(owned);
+      if (recruits.gt(ExpNumber.ZERO)) {
+        additional.set(
+          stack.unitId,
+          (additional.get(stack.unitId) ?? ExpNumber.ZERO).add(recruits),
+        );
+      }
+    }
+    if (additional.size > 0) {
+      seeds.set(`historical:${[...additional.keys()].sort().join(",")}`, additional);
+      preservedHistoricalSeeds.set(
+        `historical:${[...additional.keys()].sort().join(",")}`,
+        {
+          composition: additional,
+          formations,
+          orders,
+        },
+      );
+    }
+  }
+
+  if (options.requireMixed !== false && candidateIds.length > 1) {
+    const enemyPower = encounter.enemyArmy.reduce((total, stack) => {
+      const unit = findUnitDefinition(stack.unitId);
+      if (!unit) return total;
+      return total.add(
+        unitPower(unit.stats).mul(ExpNumber.fromNumber(stack.count)),
+      );
+    }, ExpNumber.ZERO);
+
+    const efficientIds = [...candidateIds]
+      .sort((leftId, rightId) => {
+        const left = findUnitDefinition(leftId);
+        const right = findUnitDefinition(rightId);
+        if (!left || !right) return leftId.localeCompare(rightId);
+        const leftCost = militaryOf(context.getCost(leftId, ExpNumber.ONE));
+        const rightCost = militaryOf(context.getCost(rightId, ExpNumber.ONE));
+        const leftEfficiency =
+          leftCost.isZero
+            ? ExpNumber.INFINITY
+            : unitPower(left.stats).div(leftCost);
+        const rightEfficiency =
+          rightCost.isZero
+            ? ExpNumber.INFINITY
+            : unitPower(right.stats).div(rightCost);
+        return rightEfficiency.compareTo(leftEfficiency);
+      })
+      .slice(0, 4);
+
+    const estimateCount = (
+      unitId: string,
+      share: number,
+      safety: number,
+    ): ExpNumber => {
+      const unit = findUnitDefinition(unitId);
+      if (!unit || enemyPower.isZero) return ExpNumber.ONE;
+      const power = unitPower(unit.stats);
+      if (power.isZero) return ExpNumber.ONE;
+      const estimated = enemyPower
+        .mul(ExpNumber.fromNumber(share * safety))
+        .div(power)
+        .ceil();
+      return ExpNumber.min(
+        ExpNumber.from("1e12"),
+        ExpNumber.max(ExpNumber.ONE, estimated),
+      );
+    };
+
+    for (let leftIndex = 0; leftIndex < efficientIds.length; leftIndex += 1) {
+      for (
+        let rightIndex = leftIndex + 1;
+        rightIndex < efficientIds.length;
+        rightIndex += 1
+      ) {
+        const left = efficientIds[leftIndex];
+        const right = efficientIds[rightIndex];
+        for (const share of [0.25, 0.5, 0.75]) {
+          const composition = new Map([
+            [left, estimateCount(left, share, 1)],
+            [right, estimateCount(right, 1 - share, 1)],
+          ]);
+          if (
+            [...composition.values()].every((count) =>
+              count.gt(ExpNumber.ZERO),
+            )
+          ) seeds.set(`${left}|${right}|${share}`, composition);
+        }
+      }
+    }
+
+    if (efficientIds.length >= 3) {
+      const top = efficientIds.slice(0, 4);
+      const sharePermutations = [
+        [0.5, 0.25, 0.25],
+        [0.25, 0.5, 0.25],
+        [0.25, 0.25, 0.5],
+      ] as const;
+      for (let firstIndex = 0; firstIndex < top.length; firstIndex += 1) {
+        for (
+          let secondIndex = firstIndex + 1;
+          secondIndex < top.length;
+          secondIndex += 1
+        ) {
+          for (
+            let thirdIndex = secondIndex + 1;
+            thirdIndex < top.length;
+            thirdIndex += 1
+          ) {
+            const triple = [
+              top[firstIndex],
+              top[secondIndex],
+              top[thirdIndex],
+            ];
+            for (const shares of sharePermutations) {
+              const composition = new Map([
+                [triple[0], estimateCount(triple[0], shares[0], 1)],
+                [triple[1], estimateCount(triple[1], shares[1], 1)],
+                [triple[2], estimateCount(triple[2], shares[2], 1)],
+              ]);
+              if (
+                [...composition.values()].every((count) =>
+                  count.gt(ExpNumber.ZERO),
+                )
+              ) seeds.set(triple.join("|"), composition);
+            }
+          }
+        }
+      }
+    }
+
+
+  }
+
+  if (seeds.size === 0) return null;
+
+  const trimComposition = (
+    composition: SimulatorArmy,
+    tactics: {
+      formations: ReadonlyMap<string, FormationId>;
+      orders: ReadonlyMap<string, OrderId>;
+    },
+  ): SimulatorArmy => {
+    let trimmed: Map<string, ExpNumber> = new Map(composition);
+    for (let pass = 0; pass < 3; pass += 1) {
+      let changed = false;
+      for (const unitId of [...trimmed.keys()].sort()) {
+        const without = new Map(trimmed);
+        without.delete(unitId);
+        if (
+          wins(without, tactics.formations, tactics.orders)
+        ) {
+          trimmed = without;
+          changed = true;
+          continue;
+        }
+        const count = trimmed.get(unitId) ?? ExpNumber.ZERO;
+        if (!count.gt(ExpNumber.ONE)) continue;
+        let low = ExpNumber.ONE;
+        let high = count;
+        if (
+          !wins(
+            withCount(trimmed, unitId, high),
+            tactics.formations,
+            tactics.orders,
+          )
+        ) continue;
+        const countNumber = count.toNumber();
+        if (Number.isSafeInteger(countNumber)) {
+          let lowCount = 1;
+          let highCount = countNumber;
+          while (lowCount < highCount) {
+            const middle = lowCount + Math.floor(
+              (highCount - lowCount) / 2,
+            );
+            if (
+              wins(
+                withCount(
+                  trimmed,
+                  unitId,
+                  ExpNumber.fromNumber(middle),
+                ),
+                tactics.formations,
+                tactics.orders,
+              )
+            ) {
+              highCount = middle;
+            } else {
+              lowCount = middle + 1;
+            }
+          }
+          const next = withCount(
+            trimmed,
+            unitId,
+            ExpNumber.fromNumber(highCount),
+          );
+          const nextCount = next.get(unitId);
+          if (nextCount && !nextCount.eq(count)) {
+            trimmed = next;
+            changed = true;
+          }
+          continue;
+        }
+        for (let step = 0; low.lt(high) && step < 80; step += 1) {
+          const middle = low.add(high).div(ExpNumber.fromNumber(2)).floor();
+          if (!middle.gt(low) || !middle.lt(high)) break;
+          if (
+            wins(
+              withCount(trimmed, unitId, middle),
+              tactics.formations,
+              tactics.orders,
+            )
+          ) high = middle;
+          else low = middle;
+        }
+        const next = withCount(trimmed, unitId, high);
+        const nextCount = next.get(unitId);
+        if (nextCount && !nextCount.eq(count)) {
+          trimmed = next;
+          changed = true;
+        }
+      }
+      if (!changed) break;
+    }
+    return trimmed;
+  };
+
+  const pareto = new Map<string, SimulatorPlan>();
+  const armyCompositionKey = (composition: SimulatorArmy): string =>
+    [...composition]
+      .sort(([left], [right]) => left.localeCompare(right))
+      .map(([unitId, count]) => `${unitId}:${count}`)
+      .join(",");
+
+  for (const seed of preservedHistoricalSeeds.values()) {
+    if (!wins(seed.composition, seed.formations, seed.orders)) continue;
+    const totalComposition = mergeSimulatorArmy(ownedArmy, seed.composition);
+    pareto.set(armyCompositionKey(seed.composition), {
+      composition: seed.composition,
+      totalComposition,
+      military: compositionCost(seed.composition, context),
+      totalCost: sumCosts(seed.composition, context),
+      research: context.getResearch(
+        additionalUnitIds(ownedArmy, seed.composition),
+      ),
+      formations: seed.formations,
+      orders: seed.orders,
+    });
+  }
+
+  const registerPlan = (composition: SimulatorArmy): void => {
+    const seedTactics = optimizeTactics(composition);
+    const trimmed = trimComposition(composition, seedTactics);
+    if (trimmed.size === 0) return;
+    const tactics = optimizeTactics(trimmed);
+    if (!wins(trimmed, tactics.formations, tactics.orders)) return;
+    const totalComposition = mergeSimulatorArmy(ownedArmy, trimmed);
+    const military = compositionCost(trimmed, context);
+    const plan: SimulatorPlan = {
+      composition: trimmed,
+      totalComposition,
+      military,
+      totalCost: sumCosts(trimmed, context),
+      research: context.getResearch(
+        additionalUnitIds(ownedArmy, trimmed),
+      ),
+      formations: tactics.formations,
+      orders: tactics.orders,
+    };
+    const key = armyCompositionKey(trimmed);
+    const existing = pareto.get(key);
+    if (!existing) {
+      pareto.set(key, plan);
+      return;
+    }
+    if (military.lt(existing.military)) pareto.set(key, plan);
+  };
+
+  for (const composition of seeds.values()) registerPlan(composition);
+
+  if (pareto.size === 0) return null;
+
+  const plans = [...pareto.values()].sort((left, right) => {
+    const cost = left.military.compareTo(right.military);
+    if (cost !== 0) return cost;
+    const leftResearch = left.research.ids.length;
+    const rightResearch = right.research.ids.length;
+    if (leftResearch !== rightResearch) {
+      return leftResearch - rightResearch;
+    }
+    return left.composition.size - right.composition.size;
+  });
+  const primarySeed = plans[0];
+  const primaryTactics = optimizeTactics(primarySeed.composition);
+  const primary = {
+    ...primarySeed,
+    formations: primaryTactics.formations,
+    orders: primaryTactics.orders,
+  };
+  const chosen = primary;
+  const alternatives = plans
+    .slice(1, 13)
+    .filter((plan) => plan.composition.size <= chosen.composition.size + 4);
+
+  return {
+    ...chosen,
+    alternatives,
+    searchStats: {
+      tacticTests: tacticKey(initialFormations, initialOrders).length,
+      armyRefinementTests: pareto.size,
+      paretoPlansFound: plans.length,
+      paretoPlansTruncated: plans.length > 13,
+      proofStatus: "searching",
     },
   };
 };

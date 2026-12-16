@@ -378,7 +378,10 @@ const uncachedEvaluateBattle = (
       armed = armed.buyUnit(unitId, count.toNumber());
     }
   }
-  const won = armed.resolveBattle(battleId);
+  if (armed.simulateEncounterOutcome(battleId) !== "player") return null;
+  const simulation = armed.simulateEncounter(battleId);
+  if (!simulation || simulation.outcome !== "player") return null;
+  const won = armed.resolveBattle(battleId, simulation);
   return won.defeatedEncounters.includes(battleId) ? { armed, won } : null;
 };
 

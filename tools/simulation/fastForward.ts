@@ -38,7 +38,9 @@ import {
 import {
   ensureDiskCacheLoaded,
   getCachedSimulatorBattlePlan,
+  getOptimizedFastForwardBattleTactics,
   getPlayerResearchQueue,
+  getSimulatorBattlePlan,
 } from "./strategies.js";
 
 export interface FastForwardMilestone {
@@ -71,6 +73,11 @@ export interface FastForwardConfig {
   onEvent?: (event: SimulationEvent) => void;
   onMilestone?: (milestone: FastForwardMilestone) => void;
   onStepTiming?: (timing: FastForwardStepTiming) => void;
+  onTacticsRefresh?: (
+    gameTime: number,
+    state: CivilizationState,
+    tactics: FastForwardBattleTactics,
+  ) => void;
 }
 
 export interface FastForwardResult {
@@ -85,10 +92,23 @@ export interface FastForwardResult {
   milestones: FastForwardMilestone[];
 }
 
-export interface FastForwardStepTiming {
+export interface FastForwardBuyoutTiming {
+  upgradesMs: number;
+  researchMs: number;
+  /** Included in researchMs; isolates queue construction and ranking. */
+  researchQueueMs: number;
+  buildingsMs: number;
+  unitsMs: number;
+  workerAssignmentMs: number;
+  economyPasses: number;
+  researchPurchases: number;
+}
+
+export interface FastForwardStepTiming extends FastForwardBuyoutTiming {
   gameTime: number;
   advanceMs: number;
   buyoutMs: number;
+  battleMs: number;
   totalMs: number;
 }
 
@@ -115,7 +135,7 @@ const workerResourceKeys = Object.keys(
 ) as ProductionResourceKey[];
 
 export type FastForwardBattleTactics = Pick<
-  NonNullable<ReturnType<typeof getCachedSimulatorBattlePlan>>,
+  NonNullable<ReturnType<typeof getOptimizedFastForwardBattleTactics>>,
   "formations" | "orders"
 > | null;
 
@@ -130,10 +150,7 @@ export type FastForwardBattleTacticsResolver = (
  */
 export const createFastForwardBattleTacticsResolver = (
   resolve: (state: CivilizationState) => FastForwardBattleTactics = (state) => {
-    const plan = getCachedSimulatorBattlePlan(state);
-    return plan
-      ? { formations: plan.formations, orders: plan.orders }
-      : null;
+    return getOptimizedFastForwardBattleTactics(state);
   },
 ): FastForwardBattleTacticsResolver => {
   const cache = new Map<string, FastForwardBattleTactics>();
@@ -205,140 +222,136 @@ export function assignWorkersEqually(
   return next;
 }
 
-/**
- * Resolve winnable battles, enter any completed age, and buy everything
- * affordable under current resources (upgrades, research in `player` order,
- * buildings, and roster units) without deducting resources.
- */
-export function buyAllAffordableFree(
+/** Resolve every currently winnable battle using the selected tactics. */
+export function resolveAvailableBattles(
   state: CivilizationState,
   getBattleTactics: FastForwardBattleTacticsResolver =
     createFastForwardBattleTacticsResolver(),
 ): CivilizationState {
   let next = state;
-  const maxPasses = 50;
-
-  for (let pass = 0; pass < maxPasses; pass += 1) {
-    let changed = false;
-
-    while (true) {
-      const battle = next.getNextBattle();
-      if (!battle) break;
-      const currentAgeIndex = ageDefinitions.findIndex(
-        ({ key }) => key === next.getCurrentAge()?.key,
-      );
-      if (currentAgeIndex > 2) {
-        const tactics = getBattleTactics(next, battle.key);
-        if (tactics) {
-          for (const [unitId, formation] of tactics.formations) {
-            next = next.setUnitFormation(unitId, formation);
-          }
-          for (const [unitId, order] of tactics.orders) {
-            next = next.setUnitOrder(unitId, order);
-          }
-        }
+  while (true) {
+    const battle = next.getNextBattle();
+    if (!battle) break;
+    const tactics = getBattleTactics(next, battle.key);
+    if (tactics) {
+      for (const [unitId, formation] of tactics.formations) {
+        next = next.setUnitFormation(unitId, formation);
       }
-      const outcome = next.simulateEncounterOutcome(battle.key);
-      if (outcome !== "player") break;
-      const resolved = next.resolveBattle(battle.key);
-      if (resolved === next) break;
-      next = resolved;
-      changed = true;
-    }
-
-    const currentAge = next.getCurrentAge();
-    if (currentAge && next.canEnterAge(currentAge.key)) {
-      const entered = next.enterAge(currentAge.key);
-      if (entered !== next) {
-        next = entered;
-        changed = true;
+      for (const [unitId, order] of tactics.orders) {
+        next = next.setUnitOrder(unitId, order);
       }
     }
+    if (next.simulateEncounterOutcome(battle.key) !== "player") break;
+    const simulation = next.simulateEncounter(battle.key);
+    if (!simulation || simulation.outcome !== "player") break;
+    const resolved = next.resolveBattle(battle.key, simulation);
+    if (resolved === next) break;
+    next = resolved;
+  }
+  return next;
+}
 
-    let economyChanged = true;
-    while (economyChanged) {
-      economyChanged = false;
+/**
+ * Buy everything affordable under current resources (upgrades, research in
+ * `player` order, buildings, and roster units) without deducting resources.
+ */
+export function buyAllAffordableFree(
+  state: CivilizationState,
+  onTiming?: (timing: FastForwardBuyoutTiming) => void,
+): CivilizationState {
+  let next = state;
+  const timing: FastForwardBuyoutTiming = {
+    upgradesMs: 0,
+    researchMs: 0,
+    researchQueueMs: 0,
+    buildingsMs: 0,
+    unitsMs: 0,
+    workerAssignmentMs: 0,
+    economyPasses: 0,
+    researchPurchases: 0,
+  };
+  let economyChanged = true;
+  while (economyChanged) {
+    timing.economyPasses += 1;
+    economyChanged = false;
 
-      for (const upgrade of upgradeDefinitions) {
-        if (next.getUpgradeFailureReason(upgrade.key) === null) {
-          const bought = next
-            .setFreeUpgrades(true)
-            .buyUpgrade(upgrade.key)
-            .setFreeUpgrades(false);
-          if (bought !== next) {
-            next = bought;
-            economyChanged = true;
-            changed = true;
-          }
-        }
-      }
-
-      while (true) {
-        // Research purchases share the next ordinal cost: if that cost is under
-        // the current science balance, buy the next unlocked tech without
-        // deducting from that balance.
-        const nextResearchCost = next.getResearchNextCost();
-        if (
-          nextResearchCost.some(
-            ({ resource, base }) => next.resources[resource].lt(base),
-          )
-        ) break;
-        const queue = getPlayerResearchQueue(next);
-        const nextResearch = queue.find(
-          (id) => !next.isResearchBought(id) && next.isResearchUnlocked(id),
-        );
-        if (!nextResearch) break;
-        const bought = next.buyResearch(nextResearch, true);
-        if (bought === next) break;
-        next = bought;
-        economyChanged = true;
-        changed = true;
-      }
-
-      for (const building of buildingDefinitions) {
-        if (!next.isBuildingAvailable(building.key)) continue;
-        if (next.isBuildingAtCapacity(building.key)) continue;
-        const count = next.getMaxAffordableBuildings(building.key);
-        if (count > 0) {
-          const built = next
-            .setFreeBuildings(true)
-            .build(building.key, count)
-            .setFreeBuildings(false);
-          if (built !== next) {
-            next = built;
-            economyChanged = true;
-            changed = true;
-          }
-        }
-      }
-    }
-
-    let unitsChanged = false;
-    for (const unit of next.getRosterUnits()) {
-      const count = next.getMaxAffordableUnits(unit.key);
-      if (count > 0) {
+    let phaseStarted = performance.now();
+    for (const upgrade of upgradeDefinitions) {
+      if (next.getUpgradeFailureReason(upgrade.key) === null) {
         const bought = next
-          .setFreeUnits(true)
-          .buyUnit(unit.key, count)
-          .setFreeUnits(false);
+          .setFreeUpgrades(true)
+          .buyUpgrade(upgrade.key)
+          .setFreeUpgrades(false);
         if (bought !== next) {
           next = bought;
-          unitsChanged = true;
+          economyChanged = true;
         }
       }
     }
+    timing.upgradesMs += performance.now() - phaseStarted;
 
-    if (!changed && !unitsChanged) break;
-    // If only units were bought and no battle is winnable, no need for another pass.
-    if (!changed && unitsChanged) {
-      const battle = next.getNextBattle();
-      if (!battle || next.simulateEncounterOutcome(battle.key) !== "player") {
-        break;
+    phaseStarted = performance.now();
+    while (true) {
+      // Research purchases share the next ordinal cost: if that cost is under
+      // the current science balance, buy the next unlocked tech without
+      // deducting from that balance.
+      const nextResearchCost = next.getResearchNextCost();
+      if (
+        nextResearchCost.some(
+          ({ resource, base }) => next.resources[resource].lt(base),
+        )
+      ) break;
+      const queueStarted = performance.now();
+      const queue = getPlayerResearchQueue(next);
+      timing.researchQueueMs += performance.now() - queueStarted;
+      const nextResearch = queue.find(
+        (id) => !next.isResearchBought(id) && next.isResearchUnlocked(id),
+      );
+      if (!nextResearch) break;
+      const bought = next.buyResearch(nextResearch, true);
+      if (bought === next) break;
+      next = bought;
+      timing.researchPurchases += 1;
+      economyChanged = true;
+    }
+    timing.researchMs += performance.now() - phaseStarted;
+
+    phaseStarted = performance.now();
+    for (const building of buildingDefinitions) {
+      if (!next.isBuildingAvailable(building.key)) continue;
+      if (next.isBuildingAtCapacity(building.key)) continue;
+      const count = next.getMaxAffordableBuildings(building.key);
+      if (count > 0) {
+        const built = next
+          .setFreeBuildings(true)
+          .build(building.key, count)
+          .setFreeBuildings(false);
+        if (built !== next) {
+          next = built;
+          economyChanged = true;
+        }
       }
     }
+    timing.buildingsMs += performance.now() - phaseStarted;
   }
 
-  return assignWorkersEqually(next);
+  let phaseStarted = performance.now();
+  for (const unit of next.getRosterUnits()) {
+    const count = next.getMaxAffordableUnits(unit.key);
+    if (count > 0) {
+      next = next
+        .setFreeUnits(true)
+        .buyUnit(unit.key, count)
+        .setFreeUnits(false);
+    }
+  }
+  timing.unitsMs = performance.now() - phaseStarted;
+
+  phaseStarted = performance.now();
+  next = assignWorkersEqually(next);
+  timing.workerAssignmentMs = performance.now() - phaseStarted;
+  onTiming?.(timing);
+  return next;
 }
 
 const buildStateSummary = (state: CivilizationState) => {
@@ -434,7 +447,33 @@ export function runFastForward(
   let state = (config.initialState ?? new CivilizationState())
     .setAutoClicksPerSecond(config.autoClicksPerSecond);
   state = assignWorkersEqually(state);
-  const getBattleTactics = createFastForwardBattleTacticsResolver();
+  const tacticMode =
+    process.env.FAST_FORWARD_TACTIC_MODE?.trim().toLowerCase() ??
+    "optimizer";
+  const resolveBattleTactics = (tacticState: CivilizationState) => {
+    if (tacticMode === "cache") {
+      const plan = getCachedSimulatorBattlePlan(tacticState);
+      return plan
+        ? { formations: plan.formations, orders: plan.orders }
+        : null;
+    }
+    if (tacticMode === "solver") {
+      const plan = getSimulatorBattlePlan(tacticState);
+      return plan
+        ? { formations: plan.formations, orders: plan.orders }
+        : null;
+    }
+    return getOptimizedFastForwardBattleTactics(tacticState);
+  };
+  let optimizedBattleTactics = resolveBattleTactics(state);
+  const getBattleTactics: FastForwardBattleTacticsResolver = () =>
+    optimizedBattleTactics;
+  const enterCompletedAge = (currentState: CivilizationState) => {
+    const currentAge = currentState.getCurrentAge();
+    return currentAge && currentState.canEnterAge(currentAge.key)
+      ? currentState.enterAge(currentAge.key)
+      : currentState;
+  };
 
   let gameTime = 0;
   let stepCount = 0;
@@ -618,7 +657,9 @@ export function runFastForward(
   };
 
   // Initial buyout/check at t = 0 (useful when resuming from a save).
-  state = buyAllAffordableFree(state, getBattleTactics);
+  state = buyAllAffordableFree(state);
+  state = resolveAvailableBattles(state, getBattleTactics);
+  state = enterCompletedAge(state);
   checkMilestonesAndEvents();
 
   if (isTargetReached(state, resolvedTargetAge, config.stopPopulation)) {
@@ -647,8 +688,31 @@ export function runFastForward(
     gameTime += dt;
 
     const buyoutStarted = performance.now();
-    state = buyAllAffordableFree(state, getBattleTactics);
+    let buyoutTiming: FastForwardBuyoutTiming = {
+      upgradesMs: 0,
+      researchMs: 0,
+      researchQueueMs: 0,
+      buildingsMs: 0,
+      unitsMs: 0,
+      workerAssignmentMs: 0,
+      economyPasses: 0,
+      researchPurchases: 0,
+    };
+    state = buyAllAffordableFree(
+      state,
+      (timing) => (buyoutTiming = timing),
+    );
     const buyoutMs = performance.now() - buyoutStarted;
+
+    const battleStarted = performance.now();
+    state = resolveAvailableBattles(state, getBattleTactics);
+    const battleMs = performance.now() - battleStarted;
+    state = enterCompletedAge(state);
+
+    if (gameTime % 900 === 0) {
+      optimizedBattleTactics = resolveBattleTactics(state);
+      config.onTacticsRefresh?.(gameTime, state, optimizedBattleTactics);
+    }
 
     const elapsed = performance.now() - stepStarted;
     stepCount += 1;
@@ -658,6 +722,8 @@ export function runFastForward(
       gameTime,
       advanceMs,
       buyoutMs,
+      battleMs,
+      ...buyoutTiming,
       totalMs: elapsed,
     });
 

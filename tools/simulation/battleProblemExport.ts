@@ -96,8 +96,8 @@ export type SerializedResearch = {
 };
 
 export type BattleProblem = {
-  schemaVersion: 1;
-  rulesVersion: "battle-v1";
+  schemaVersion: 2;
+  rulesVersion: "battle-v2";
   battleId: string;
   battleAge: number;
   baseline: "scratch";
@@ -330,8 +330,8 @@ export const battleProblemForState = (
   })();
   
   const semantic: Omit<BattleProblem, "fingerprint" | "source"> = {
-    schemaVersion: 1,
-    rulesVersion: "battle-v1",
+    schemaVersion: 2,
+    rulesVersion: "battle-v2",
     battleId: battle.key,
     battleAge: battle.age,
     baseline: "scratch",

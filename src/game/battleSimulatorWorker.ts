@@ -18,9 +18,8 @@ import { DEFAULT_FORMATION } from "./formations";
 import type { OrderId } from "./orders";
 import { DEFAULT_ORDER } from "./orders";
 import {
+  solveBattlePlan,
   optimizeBattleTactics,
-  optimizeOwnedArmyTactics,
-  proveMinimumMilitaryWinner,
   type SimulatorArmy,
   type SimulatorOwnedArmy,
   type SimulatorTotalArmy,
@@ -74,6 +73,7 @@ export type SerializedArmyStack = {
 
 export type WorkerInput = {
   type: "start";
+  solverMode?: "old" | "new";
   battleId: string;
   battleAge: number;
   /** Pre-computed stats for every candidate unit, keyed by unitId. */
@@ -212,6 +212,7 @@ self.onmessage = async (event: MessageEvent<WorkerInput>) => {
 
   const {
     battleId,
+    solverMode = "new",
     candidateStats,
     candidateIds,
     candidateCosts,
@@ -222,8 +223,8 @@ self.onmessage = async (event: MessageEvent<WorkerInput>) => {
     availableFormations,
     availableOrders,
     requireMixed,
-    currentFormations,
-    currentOrders,
+    currentFormations = [],
+    currentOrders = [],
     historicalSeeds = [],
   } = event.data;
 
@@ -421,186 +422,68 @@ self.onmessage = async (event: MessageEvent<WorkerInput>) => {
       key,
     }));
 
-    // Test current tactics first, but still search alternatives for cheaper wins.
-    let currentFormationsMap = new Map<string, FormationId>(currentFormations ?? []);
-    let currentOrdersMap = new Map<string, OrderId>(currentOrders ?? []);
-
-    // Step 0: Check if the already-owned army can win with tactics alone (no purchases needed).
-    // If so, cost is 0, which is the proven global minimum.
-    if ([...ownedArmy.values()].some((c) => c.gt(ExpNumber.ZERO))) {
-      post({
-        type: "progress",
-        phase: "Testing current army tactics (no recruits needed)…",
-      });
-      await tick();
-
-      const ownedTactics = optimizeOwnedArmyTactics(
-        battleId,
-        context,
-        ownedArmy,
-        availableFormations,
-        availableOrders,
-        currentFormationsMap,
-        currentOrdersMap,
-      );
-
-      if (ownedTactics?.wins) {
-        const fullResult = serializeResult(
-          new Map(),
-          ownedArmy,
-          ExpNumber.ZERO,
-          [],
-          ownedTactics.formations,
-          ownedTactics.orders,
-          {
-            alternatives: [],
-            searchStats: {
-              tacticTests: 0,
-              armyRefinementTests: 0,
-              paretoPlansFound: 1,
-              paretoPlansTruncated: false,
-              proofStatus: "proven",
-              armyCompositionsTested: 1,
-              tacticalSetupsTested: 0,
-            },
-          },
-        );
-        post({
-          type: "progress",
-          phase: "Victory with current army! No purchases needed.",
-          result: fullResult,
-        });
-      }
-      if (ownedTactics) {
-        currentFormationsMap = new Map(ownedTactics.formations);
-        currentOrdersMap = new Map(ownedTactics.orders);
-      }
-      await tick();
-    }
-
     post({
       type: "progress",
-      phase: "Optimizing formations/orders across starting armies…",
+      phase:
+        solverMode === "old"
+          ? "Running the old battle simulator…"
+          : "Running the new battle simulator…",
     });
     await tick();
 
-    const refined = optimizeBattleTactics(
-      battleId,
-      candidateDefs,
-      context,
-      requireMixed,
-      ownedArmy,
-      currentFormationsMap,
-      currentOrdersMap,
-      availableFormations,
-      availableOrders,
-      (intermediate, phase, improved) => {
-        const formatArmy = (army: ReadonlyMap<string, ExpNumber>): string =>
-          [...army]
-            .map(([unitId, count]) => `${unitId}:${count.toString()}`)
-            .join(", ") || "(none)";
-        const formatTactics = (tactics: ReadonlyMap<string, string>): string =>
-          [...tactics]
-            .map(([unitId, tactic]) => `${unitId}:${tactic}`)
-            .join(", ") || "(default)";
-        console.debug(
-          `[Battle Simulator] ${battleId}: ${phase}` +
-            (improved ? " — new best winning plan" : "") +
-            `; army {${formatArmy(intermediate.totalComposition)}}; ` +
-            `formations {${formatTactics(intermediate.formations)}}; ` +
-            `orders {${formatTactics(intermediate.orders)}}`,
-        );
-        post({
-          type: "progress",
-          phase: improved ? `Better winning plan found: ${phase}` : phase,
-          result: serializeResult(
-            intermediate.composition,
-            intermediate.totalComposition,
-            intermediate.military,
-            intermediate.totalCost,
-            intermediate.formations,
-            intermediate.orders,
-            intermediate,
-          ),
-        });
-      },
-      historicalSeeds,
-    );
-    const result = refined;
-    if (result) {
-      post({
-        type: "progress",
-        phase: "Proving the lowest military-cost winning plan…",
-        result: serializeResult(
-          result.composition,
-          result.totalComposition,
-          result.military,
-          result.totalCost,
-          result.formations,
-          result.orders,
-          {
-            ...result,
-            alternatives: [],
-            searchStats: {
-              tacticTests: 0,
-              armyRefinementTests: 0,
-              paretoPlansFound: 1,
-              paretoPlansTruncated: false,
-              proofStatus: "searching",
-              armyCompositionsTested: 0,
-              tacticalSetupsTested: 0,
+    const result =
+      solverMode === "old"
+        ? optimizeBattleTactics(
+            battleId,
+            candidateDefs,
+            context,
+            requireMixed,
+            ownedArmy,
+            new Map(currentFormations),
+            new Map(currentOrders),
+            availableFormations,
+            availableOrders,
+            (intermediate, phase, improved) => {
+              post({
+                type: "progress",
+                phase: improved ? `Better plan found: ${phase}` : phase,
+                result: serializeResult(
+                  intermediate.composition,
+                  intermediate.totalComposition,
+                  intermediate.military,
+                  intermediate.totalCost,
+                  intermediate.formations,
+                  intermediate.orders,
+                  intermediate,
+                ),
+              });
             },
-          },
-        ),
-      });
-      await tick();
-    }
-
-    const proven = result
-      ? await proveMinimumMilitaryWinner(
-          battleId,
-          candidateDefs,
-          context,
-          ownedArmy,
-          availableFormations,
-          result,
-          (intermediate, armyCompositionsTested, tacticalSetupsTested) => {
-            console.debug(
-              `[Battle Simulator] ${battleId}: proof tested ` +
-                `${armyCompositionsTested} armies and ` +
-                `${tacticalSetupsTested} formation/order setups`,
-            );
-            post({
-              type: "progress",
-              phase:
-                `Proving minimum military cost: ${armyCompositionsTested} ` +
-                `armies, ${tacticalSetupsTested} tactic setups tested…`,
-              result: serializeResult(
-                intermediate.composition,
-                intermediate.totalComposition,
-                intermediate.military,
-                intermediate.totalCost,
-                intermediate.formations,
-                intermediate.orders,
-                intermediate,
-              ),
-            });
-          },
-          tick,
-        )
-      : null;
+            historicalSeeds,
+          )
+        : solveBattlePlan(
+            battleId,
+            candidateDefs,
+            context,
+            {
+              ownedArmy,
+              requireMixed,
+              availableFormations,
+              availableOrders,
+              historicalSeeds,
+            },
+          );
 
     post({
       type: "done",
-      result: proven
+      result: result
         ? serializeResult(
-            proven.composition,
-            proven.totalComposition,
-            proven.military,
-            proven.totalCost,
-            proven.formations,
-            proven.orders,
-            proven,
+            result.composition,
+            result.totalComposition,
+            result.military,
+            result.totalCost,
+            result.formations,
+            result.orders,
+            result,
           )
         : null,
     });

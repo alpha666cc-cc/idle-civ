@@ -122,6 +122,25 @@ const addSeed = (battleId, source, playerArmy) => {
   battleSeeds.set(battleId, seeds);
 };
 
+addSeed("age2_boss_gaugamela", "checkpoint:before b10-2.json", [
+  { unitId: "war_galley_iron", count: "8.666e3", formation: "rush", order: "focus_weak" },
+  { unitId: "spearman_iron", count: "2.8099e4", formation: "frontline", order: "focus_weak" },
+  { unitId: "chariot_iron", count: "1.5118e4", formation: "frontline", order: "focus_weak" },
+  { unitId: "swordsman_iron", count: "2.7706e4", formation: "frontline", order: "focus_weak" },
+  { unitId: "quinquereme", count: "8.137e3", formation: "rush", order: "focus_weak" },
+  { unitId: "ballista", count: "8.182e3", formation: "backline", order: "focus_weak" },
+  { unitId: "elephant_iron", count: "1.1975e4", formation: "rush", order: "focus_weak" },
+  { unitId: "berserker", count: "8.2868e4", formation: "frontline", order: "focus_weak" },
+  { unitId: "companion", count: "1.6912e5", formation: "rush", order: "focus_weak" },
+  { unitId: "hoplite", count: "3.72049e5", formation: "rush", order: "focus_weak" },
+  { unitId: "legionary", count: "3.97489e5", formation: "rush", order: "focus_weak" },
+  { unitId: "archer_classical", count: "8.9769e4", formation: "backline", order: "focus_weak" },
+  { unitId: "assassin", count: "1.31749e5", formation: "rush", order: "focus_weak" },
+  { unitId: "trader_classical", count: "1.6237e4", formation: "standard", order: "focus_weak" },
+  { unitId: "fire_ship", count: "2.2082e4", formation: "standard", order: "focus_weak" },
+  { unitId: "onager", count: "4.7651e4", formation: "turtle", order: "focus_weak" },
+]);
+
 const checkpointFiles = (await listFiles(savesDirectory))
   .filter(
     (file) =>

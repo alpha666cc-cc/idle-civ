@@ -66,7 +66,7 @@ export type SimulatorPanelState = {
 export type SimulatorPanelActions = {
   selectBattle: (id: string) => void;
   toggleUnit: (unitId: string) => void;
-  run: () => void;
+  run: (solverMode: "old" | "new") => void;
   cancel: () => void;
   reset: () => void;
 };
@@ -199,10 +199,22 @@ export default function BattleSimulatorPanel({
               type="button"
               className="dev-tools-toggle"
               disabled={running}
-              onClick={run}
+              aria-pressed={false}
+              onClick={() => run("old")}
             >
               <span>
-                {running ? "Searching…" : "Find proven winning plan"}
+                {running ? "Searching…" : "Run old battle simulator"}
+              </span>
+            </button>
+            <button
+              type="button"
+              className="dev-tools-toggle"
+              disabled={running}
+              aria-pressed={false}
+              onClick={() => run("new")}
+            >
+              <span>
+                {running ? "Searching…" : "Run new battle simulator"}
               </span>
             </button>
             {running && (

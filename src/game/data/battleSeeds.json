@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-09T10:58:39.647Z",
+  "generatedAt": "2026-12-16T08:27:21.552Z",
   "seeds": [
     {
       "battleId": "age1_boss_iron_collapse",
@@ -117,6 +117,25 @@
     },
     {
       "battleId": "age2_2_cannae",
+      "source": "checkpoint:before b10-1.json",
+      "playerArmy": [
+        {"unitId":"war_galley_iron","count":"7.96e2","formation":"frontline","order":"focus_weak"},
+        {"unitId":"spearman_iron","count":"4.182e3","formation":"rush","order":"focus_weak"},
+        {"unitId":"chariot_iron","count":"1.361e3","formation":"rush","order":"focus_weak"},
+        {"unitId":"swordsman_iron","count":"3.837e3","formation":"rush","order":"focus_weak"},
+        {"unitId":"quinquereme","count":"6.52e2","formation":"rush","order":"focus_weak"},
+        {"unitId":"ballista","count":"1.458e3","formation":"backline","order":"focus_weak"},
+        {"unitId":"elephant_iron","count":"2.034e3","formation":"standard","order":"focus_weak"},
+        {"unitId":"berserker","count":"1.0319e4","formation":"turtle","order":"focus_weak"},
+        {"unitId":"companion","count":"1.6121e4","formation":"standard","order":"focus_weak"},
+        {"unitId":"hoplite","count":"3.2063e4","formation":"backline","order":"focus_weak"},
+        {"unitId":"legionary","count":"3.2067e4","formation":"turtle","order":"focus_weak"},
+        {"unitId":"archer_classical","count":"1.0224e4","formation":"backline","order":"focus_weak"},
+        {"unitId":"assassin","count":"1.469e4","formation":"rush","order":"focus_weak"}
+      ]
+    },
+    {
+      "battleId": "age2_2_cannae",
       "source": "checkpoint:b9-240.json",
       "playerArmy": [
         {"unitId":"war_galley_iron","count":"2.452e3","formation":"standard","order":"focus_weak"},
@@ -131,6 +150,133 @@
         {"unitId":"hoplite","count":"7.7674e4","formation":"rush","order":"focus_weak"},
         {"unitId":"legionary","count":"7.929e4","formation":"rush","order":"focus_weak"},
         {"unitId":"archer_classical","count":"2.3384e4","formation":"standard","order":"focus_weak"}
+      ]
+    },
+    {
+      "battleId": "age2_boss_gaugamela",
+      "source": "checkpoint:before b10-2.json",
+      "playerArmy": [
+        {"unitId":"war_galley_iron","count":"8.666e3","formation":"rush","order":"focus_weak"},
+        {"unitId":"spearman_iron","count":"2.8099e4","formation":"frontline","order":"focus_weak"},
+        {"unitId":"chariot_iron","count":"1.5118e4","formation":"frontline","order":"focus_weak"},
+        {"unitId":"swordsman_iron","count":"2.7706e4","formation":"frontline","order":"focus_weak"},
+        {"unitId":"quinquereme","count":"8.137e3","formation":"rush","order":"focus_weak"},
+        {"unitId":"ballista","count":"8.182e3","formation":"backline","order":"focus_weak"},
+        {"unitId":"elephant_iron","count":"1.1975e4","formation":"rush","order":"focus_weak"},
+        {"unitId":"berserker","count":"8.2868e4","formation":"frontline","order":"focus_weak"},
+        {"unitId":"companion","count":"1.6912e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"hoplite","count":"3.72049e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"legionary","count":"3.97489e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"archer_classical","count":"8.9769e4","formation":"backline","order":"focus_weak"},
+        {"unitId":"assassin","count":"1.31749e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"trader_classical","count":"1.6237e4","formation":"standard","order":"focus_weak"},
+        {"unitId":"fire_ship","count":"2.2082e4","formation":"standard","order":"focus_weak"},
+        {"unitId":"onager","count":"4.7651e4","formation":"turtle","order":"focus_weak"}
+      ]
+    },
+    {
+      "battleId": "age2_boss_gaugamela",
+      "source": "checkpoint:a3-b11-prep-7h25.json",
+      "playerArmy": [
+        {"unitId":"hoplite","count":"1.011244e6","formation":"turtle","order":"focus_weak"},
+        {"unitId":"companion","count":"4.2374e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"assassin","count":"4.94624e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"trader_classical","count":"6.6932e4","formation":"rush","order":"focus_weak"},
+        {"unitId":"fire_ship","count":"7.9991e4","formation":"standard","order":"focus_weak"},
+        {"unitId":"onager","count":"1.61448e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"longbow","count":"8.29107e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"man_at_arms","count":"2.85642e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"knight","count":"5.76987e5","formation":"rush","order":"focus_weak"}
+      ]
+    },
+    {
+      "battleId": "age3_1_tours",
+      "source": "battle-log:battle-debug-age3_1_tours-2026-11-12T15-37-14-574Z.json",
+      "playerArmy": [
+        {"unitId":"hoplite","count":"1.011244e6","formation":"turtle","order":"focus_weak"},
+        {"unitId":"companion","count":"4.2374e5","formation":"backline","order":"focus_weak"},
+        {"unitId":"onager","count":"1.61448e5","formation":"standard","order":"protect_ranged"},
+        {"unitId":"fire_ship","count":"7.9991e4","formation":"standard","order":"focus_weak"},
+        {"unitId":"assassin","count":"4.94624e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"trader_classical","count":"6.6932e4","formation":"rush","order":"focus_weak"},
+        {"unitId":"knight","count":"5.80731e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"longbow","count":"8.5336e5","formation":"rush","order":"focus_strong"},
+        {"unitId":"man_at_arms","count":"2.8577e5","formation":"standard","order":"focus_weak"}
+      ]
+    },
+    {
+      "battleId": "age3_1_tours",
+      "source": "battle-log:battle-debug-age3_1_tours-2026-11-12T15-24-07-886Z.json",
+      "playerArmy": [
+        {"unitId":"hoplite","count":"1.011351e6","formation":"turtle","order":"focus_weak"},
+        {"unitId":"companion","count":"4.2374e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"onager","count":"1.6168e5","formation":"standard","order":"protect_ranged"},
+        {"unitId":"fire_ship","count":"7.9991e4","formation":"standard","order":"focus_weak"},
+        {"unitId":"assassin","count":"4.94579e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"trader_classical","count":"6.6932e4","formation":"rush","order":"focus_weak"},
+        {"unitId":"knight","count":"5.55516e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"longbow","count":"8.30366e5","formation":"rush","order":"focus_strong"},
+        {"unitId":"man_at_arms","count":"2.81704e5","formation":"rush","order":"focus_weak"}
+      ]
+    },
+    {
+      "battleId": "age3_1_tours",
+      "source": "battle-log:battle-debug-age3_1_tours-2026-11-12T15-04-02-967Z.json",
+      "playerArmy": [
+        {"unitId":"hoplite","count":"1.011244e6","formation":"turtle","order":"focus_weak"},
+        {"unitId":"companion","count":"4.2374e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"onager","count":"1.61448e5","formation":"standard","order":"protect_ranged"},
+        {"unitId":"fire_ship","count":"7.9991e4","formation":"standard","order":"focus_weak"},
+        {"unitId":"assassin","count":"4.94579e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"trader_classical","count":"6.6932e4","formation":"rush","order":"focus_weak"},
+        {"unitId":"knight","count":"5.37986e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"longbow","count":"8.19377e5","formation":"rush","order":"focus_strong"},
+        {"unitId":"man_at_arms","count":"2.81592e5","formation":"rush","order":"focus_weak"}
+      ]
+    },
+    {
+      "battleId": "age3_1_tours",
+      "source": "checkpoint:a3-before-b12+caravel.json",
+      "playerArmy": [
+        {"unitId":"hoplite","count":"8.60927e5","formation":"turtle","order":"focus_weak"},
+        {"unitId":"companion","count":"3.45293e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"assassin","count":"3.84651e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"trader_classical","count":"5.3513e4","formation":"rush","order":"focus_weak"},
+        {"unitId":"fire_ship","count":"6.4958e4","formation":"standard","order":"focus_weak"},
+        {"unitId":"onager","count":"1.32901e5","formation":"turtle","order":"focus_weak"},
+        {"unitId":"knight","count":"9.20814e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"man_at_arms","count":"4.23712e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"longbow","count":"1.391862e6","formation":"backline","order":"focus_weak"}
+      ]
+    },
+    {
+      "battleId": "age3_1_tours",
+      "source": "checkpoint:a3-b12-prep4-8h30.json",
+      "playerArmy": [
+        {"unitId":"hoplite","count":"1.011244e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"companion","count":"4.2374e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"assassin","count":"4.94624e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"trader_classical","count":"6.6932e4","formation":"standard","order":"focus_weak"},
+        {"unitId":"fire_ship","count":"7.9991e4","formation":"standard","order":"focus_weak"},
+        {"unitId":"onager","count":"1.61448e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"longbow","count":"8.5336e5","formation":"skirmish","order":"focus_weak"},
+        {"unitId":"man_at_arms","count":"2.8577e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"knight","count":"5.80731e5","formation":"standard","order":"focus_weak"}
+      ]
+    },
+    {
+      "battleId": "age3_1_tours",
+      "source": "checkpoint:a3-b12-prep-8h.json",
+      "playerArmy": [
+        {"unitId":"hoplite","count":"1.011244e6","formation":"frontline","order":"focus_weak"},
+        {"unitId":"companion","count":"4.2374e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"assassin","count":"4.94624e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"trader_classical","count":"6.6932e4","formation":"frontline","order":"focus_weak"},
+        {"unitId":"fire_ship","count":"7.9991e4","formation":"standard","order":"focus_weak"},
+        {"unitId":"onager","count":"1.61448e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"longbow","count":"8.5336e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"man_at_arms","count":"2.8577e5","formation":"frontline","order":"focus_weak"},
+        {"unitId":"knight","count":"5.80731e5","formation":"standard","order":"focus_weak"}
       ]
     },
     {
@@ -150,36 +296,457 @@
     },
     {
       "battleId": "age3_1_tours",
-      "source": "checkpoint:a3-b11-8h30.json",
+      "source": "checkpoint:a3-b11-7h30.json",
       "playerArmy": [
-        {"unitId":"hoplite","count":"8.60927e5","formation":"turtle","order":"focus_weak"},
-        {"unitId":"companion","count":"3.45293e5","formation":"rush","order":"focus_weak"},
-        {"unitId":"assassin","count":"3.84651e5","formation":"rush","order":"focus_weak"},
-        {"unitId":"trader_classical","count":"5.3513e4","formation":"rush","order":"focus_weak"},
-        {"unitId":"fire_ship","count":"6.4958e4","formation":"standard","order":"focus_weak"},
-        {"unitId":"onager","count":"1.32901e5","formation":"turtle","order":"focus_weak"},
-        {"unitId":"knight","count":"9.20814e5","formation":"rush","order":"focus_weak"},
-        {"unitId":"man_at_arms","count":"4.23712e5","formation":"rush","order":"focus_weak"},
-        {"unitId":"longbow","count":"1.391862e6","formation":"backline","order":"focus_weak"}
+        {"unitId":"hoplite","count":"1.011244e6","formation":"turtle","order":"focus_weak"},
+        {"unitId":"companion","count":"4.2374e5","formation":"backline","order":"focus_weak"},
+        {"unitId":"assassin","count":"4.94624e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"trader_classical","count":"6.6932e4","formation":"rush","order":"focus_weak"},
+        {"unitId":"fire_ship","count":"7.9991e4","formation":"standard","order":"focus_weak"},
+        {"unitId":"onager","count":"1.61448e5","formation":"standard","order":"protect_ranged"},
+        {"unitId":"longbow","count":"8.5336e5","formation":"rush","order":"focus_strong"},
+        {"unitId":"man_at_arms","count":"2.8577e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"knight","count":"5.80731e5","formation":"rush","order":"focus_weak"}
       ]
     },
     {
       "battleId": "age3_2_hastings",
-      "source": "checkpoint:a3-b12-2j.json",
+      "source": "battle-log:battle-debug-age3_2_hastings-2026-11-13T10-28-22-366Z_win.json",
       "playerArmy": [
-        {"unitId":"hoplite","count":"1.218909e6","formation":"frontline","order":"focus_weak"},
-        {"unitId":"companion","count":"5.36246e5","formation":"frontline","order":"focus_weak"},
-        {"unitId":"assassin","count":"6.35445e5","formation":"frontline","order":"focus_weak"},
-        {"unitId":"fire_ship","count":"1.0028e5","formation":"rush","order":"focus_weak"},
-        {"unitId":"onager","count":"1.97893e5","formation":"rush","order":"focus_strong"},
-        {"unitId":"knight","count":"9.52704e5","formation":"rush","order":"focus_weak"},
-        {"unitId":"man_at_arms","count":"5.4821e5","formation":"frontline","order":"focus_weak"},
-        {"unitId":"longbow","count":"1.493596e6","formation":"skirmish","order":"focus_strong"},
-        {"unitId":"crossbow","count":"4.34603e5","formation":"rush","order":"focus_weak"},
-        {"unitId":"longship","count":"1.49834e5","formation":"skirmish","order":"focus_weak"},
-        {"unitId":"cog","count":"2.39149e5","formation":"rush","order":"focus_weak"},
-        {"unitId":"trebuchet","count":"1.46085e5","formation":"rush","order":"focus_weak"},
-        {"unitId":"caravel","count":"9.8451e4","formation":"skirmish","order":"focus_weak"}
+        {"unitId":"hoplite","count":"1.155086e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"companion","count":"4.97638e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"onager","count":"1.83996e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"fire_ship","count":"9.3358e4","formation":"standard","order":"focus_weak"},
+        {"unitId":"assassin","count":"5.91022e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"knight","count":"7.73488e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"longbow","count":"1.337604e6","formation":"skirmish","order":"focus_weak"},
+        {"unitId":"man_at_arms","count":"4.29551e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"trebuchet","count":"1.04416e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"cog","count":"1.60377e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"longship","count":"9.3429e4","formation":"skirmish","order":"focus_weak"},
+        {"unitId":"caravel","count":"7.5124e4","formation":"skirmish","order":"focus_weak"}
+      ]
+    },
+    {
+      "battleId": "age3_2_hastings",
+      "source": "battle-log:battle-debug-age3_2_hastings-2026-11-12T17-28-36-513Z_win.json",
+      "playerArmy": [
+        {"unitId":"hoplite","count":"1.155086e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"companion","count":"4.97638e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"onager","count":"1.83996e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"fire_ship","count":"9.3358e4","formation":"standard","order":"focus_weak"},
+        {"unitId":"assassin","count":"5.90782e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"knight","count":"7.73488e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"longbow","count":"1.337604e6","formation":"skirmish","order":"focus_weak"},
+        {"unitId":"man_at_arms","count":"4.29551e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"trebuchet","count":"1.04416e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"cog","count":"1.60377e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"longship","count":"9.3429e4","formation":"skirmish","order":"focus_weak"},
+        {"unitId":"caravel","count":"7.5124e4","formation":"skirmish","order":"focus_weak"}
+      ]
+    },
+    {
+      "battleId": "age3_2_hastings",
+      "source": "battle-log:battle-debug-age3_2_hastings-2026-11-12T17-23-56-972Z_win.json",
+      "playerArmy": [
+        {"unitId":"hoplite","count":"1.15124e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"companion","count":"4.95455e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"onager","count":"1.82529e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"fire_ship","count":"9.2594e4","formation":"standard","order":"focus_weak"},
+        {"unitId":"assassin","count":"5.85115e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"knight","count":"6.70574e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"longbow","count":"1.130051e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"man_at_arms","count":"3.65008e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"trebuchet","count":"9.4958e4","formation":"standard","order":"focus_weak"},
+        {"unitId":"cog","count":"1.29065e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"longship","count":"8.7823e4","formation":"standard","order":"focus_weak"},
+        {"unitId":"caravel","count":"6.4305e4","formation":"skirmish","order":"focus_weak"}
+      ]
+    },
+    {
+      "battleId": "age3_2_hastings",
+      "source": "battle-log:battle-debug-age3_2_hastings-2026-11-12T16-04-43-124Z_win.json",
+      "playerArmy": [
+        {"unitId":"hoplite","count":"1.148919e6","formation":"frontline","order":"focus_weak"},
+        {"unitId":"companion","count":"4.9223e5","formation":"frontline","order":"focus_weak"},
+        {"unitId":"onager","count":"1.78784e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"fire_ship","count":"9.065e4","formation":"rush","order":"focus_weak"},
+        {"unitId":"assassin","count":"5.64388e5","formation":"frontline","order":"focus_weak"},
+        {"unitId":"knight","count":"6.50228e5","formation":"frontline","order":"focus_weak"},
+        {"unitId":"longbow","count":"1.037846e6","formation":"rush","order":"focus_weak"},
+        {"unitId":"man_at_arms","count":"3.36966e5","formation":"frontline","order":"focus_weak"},
+        {"unitId":"trebuchet","count":"1.05713e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"cog","count":"1.13609e5","formation":"frontline","order":"focus_weak"},
+        {"unitId":"longship","count":"8.7529e4","formation":"skirmish","order":"focus_weak"},
+        {"unitId":"caravel","count":"6.5903e4","formation":"skirmish","order":"focus_weak"}
+      ]
+    },
+    {
+      "battleId": "age3_2_hastings",
+      "source": "battle-log:battle-debug-age3_2_hastings-2026-11-12T10-22-11-072Z.json",
+      "playerArmy": [
+        {"unitId":"hoplite","count":"1.165298e6","formation":"turtle","order":"focus_weak"},
+        {"unitId":"companion","count":"5.05137e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"onager","count":"1.88266e5","formation":"turtle","order":"focus_weak"},
+        {"unitId":"fire_ship","count":"9.4656e4","formation":"standard","order":"focus_weak"},
+        {"unitId":"assassin","count":"5.94767e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"knight","count":"9.20868e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"longbow","count":"1.393293e6","formation":"backline","order":"focus_weak"},
+        {"unitId":"man_at_arms","count":"4.28149e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"trebuchet","count":"8.4383e4","formation":"standard","order":"focus_weak"},
+        {"unitId":"cog","count":"1.95562e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"longship","count":"1.05786e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"caravel","count":"8.1055e4","formation":"skirmish","order":"focus_weak"}
+      ]
+    },
+    {
+      "battleId": "age3_2_hastings",
+      "source": "battle-log:battle-debug-age3_2_hastings-2026-11-12T10-11-25-595Z.json",
+      "playerArmy": [
+        {"unitId":"hoplite","count":"1.165298e6","formation":"frontline","order":"focus_weak"},
+        {"unitId":"companion","count":"5.05137e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"onager","count":"1.88266e5","formation":"rush","order":"focus_strong"},
+        {"unitId":"fire_ship","count":"9.4656e4","formation":"standard","order":"focus_weak"},
+        {"unitId":"assassin","count":"5.94767e5","formation":"turtle","order":"focus_weak"},
+        {"unitId":"knight","count":"9.20868e5","formation":"turtle","order":"focus_weak"},
+        {"unitId":"longbow","count":"1.393293e6","formation":"skirmish","order":"focus_weak"},
+        {"unitId":"man_at_arms","count":"4.28149e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"trebuchet","count":"8.4383e4","formation":"rush","order":"focus_weak"},
+        {"unitId":"cog","count":"1.95562e5","formation":"frontline","order":"focus_weak"},
+        {"unitId":"longship","count":"1.05786e5","formation":"skirmish","order":"focus_weak"},
+        {"unitId":"caravel","count":"8.0271e4","formation":"skirmish","order":"focus_weak"}
+      ]
+    },
+    {
+      "battleId": "age3_2_hastings",
+      "source": "battle-log:battle-debug-age3_2_hastings-2026-11-11T19-57-52-230Z.json",
+      "playerArmy": [
+        {"unitId":"hoplite","count":"1.165298e6","formation":"turtle","order":"focus_weak"},
+        {"unitId":"companion","count":"5.08473e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"onager","count":"1.8893e5","formation":"turtle","order":"focus_weak"},
+        {"unitId":"fire_ship","count":"9.57e4","formation":"standard","order":"focus_weak"},
+        {"unitId":"assassin","count":"5.98538e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"knight","count":"9.21014e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"longbow","count":"1.393293e6","formation":"backline","order":"focus_weak"},
+        {"unitId":"man_at_arms","count":"4.29942e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"trebuchet","count":"8.752e4","formation":"standard","order":"focus_weak"},
+        {"unitId":"cog","count":"1.95574e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"longship","count":"1.05817e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"caravel","count":"7.6554e4","formation":"skirmish","order":"focus_weak"}
+      ]
+    },
+    {
+      "battleId": "age3_2_hastings",
+      "source": "battle-log:battle-debug-age3_2_hastings-2026-11-11T19-53-23-522Z.json",
+      "playerArmy": [
+        {"unitId":"hoplite","count":"1.165298e6","formation":"turtle","order":"focus_weak"},
+        {"unitId":"companion","count":"5.08473e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"onager","count":"1.8893e5","formation":"turtle","order":"focus_weak"},
+        {"unitId":"fire_ship","count":"9.57e4","formation":"standard","order":"focus_weak"},
+        {"unitId":"assassin","count":"5.98538e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"knight","count":"9.21014e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"longbow","count":"1.393293e6","formation":"backline","order":"focus_weak"},
+        {"unitId":"man_at_arms","count":"4.29942e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"trebuchet","count":"8.752e4","formation":"standard","order":"focus_weak"},
+        {"unitId":"cog","count":"1.95574e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"longship","count":"1.05817e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"caravel","count":"7.6687e4","formation":"skirmish","order":"focus_weak"}
+      ]
+    },
+    {
+      "battleId": "age3_boss_castillon",
+      "source": "battle-log:battle-debug-age3_boss_castillon-2026-11-13T15-25-20-790Z_win.json",
+      "playerArmy": [
+        {"unitId":"hoplite","count":"1.748835e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"companion","count":"7.584e5","formation":"frontline","order":"focus_weak"},
+        {"unitId":"onager","count":"2.39776e5","formation":"backline","order":"focus_weak"},
+        {"unitId":"fire_ship","count":"1.19374e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"assassin","count":"9.1404e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"knight","count":"1.528326e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"longbow","count":"3.156345e6","formation":"rush","order":"focus_weak"},
+        {"unitId":"crossbow","count":"1.146503e6","formation":"rush","order":"focus_weak"},
+        {"unitId":"man_at_arms","count":"1.346524e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"trebuchet","count":"4.00955e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"cog","count":"5.75404e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"longship","count":"3.36719e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"bombard","count":"2.91394e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"caravel","count":"3.16191e5","formation":"rush","order":"focus_weak"}
+      ]
+    },
+    {
+      "battleId": "age4_1_pavia",
+      "source": "battle-log:battle-debug-age4_1_pavia-2026-12-02T15-40-39-789Z_win.json",
+      "playerArmy": [
+        {"unitId":"knight","count":"4.914966e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"longbow","count":"7.560159e6","formation":"rush","order":"focus_weak"},
+        {"unitId":"crossbow","count":"2.337678e6","formation":"rush","order":"focus_weak"},
+        {"unitId":"man_at_arms","count":"2.938662e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"trebuchet","count":"1.063406e6","formation":"rush","order":"focus_weak"},
+        {"unitId":"cog","count":"1.42717e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"longship","count":"8.24226e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"bombard","count":"6.76964e5","formation":"skirmish","order":"focus_weak"},
+        {"unitId":"caravel","count":"5.86643e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"cannon","count":"2.315254e6","formation":"rush","order":"focus_weak"},
+        {"unitId":"galleon","count":"1.231371e6","formation":"skirmish","order":"focus_weak"}
+      ]
+    },
+    {
+      "battleId": "age4_1_pavia",
+      "source": "battle-log:battle-debug-age4_1_pavia-2026-12-02T15-31-16-474Z_win.json",
+      "playerArmy": [
+        {"unitId":"knight","count":"5.244078e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"longbow","count":"7.862574e6","formation":"rush","order":"focus_weak"},
+        {"unitId":"man_at_arms","count":"2.978062e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"trebuchet","count":"9.97327e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"cog","count":"1.463285e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"longship","count":"8.49847e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"bombard","count":"6.91685e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"caravel","count":"5.72723e5","formation":"turtle","order":"focus_weak"},
+        {"unitId":"musketeer","count":"6.972208e6","formation":"rush","order":"focus_weak"},
+        {"unitId":"dragoon_ren","count":"3.979854e6","formation":"rush","order":"focus_strong"},
+        {"unitId":"cannon","count":"2.445757e6","formation":"standard","order":"focus_weak"}
+      ]
+    },
+    {
+      "battleId": "age4_1_pavia",
+      "source": "battle-log:battle-debug-age4_1_pavia-2026-12-02T13-46-43-717Z_win.json",
+      "playerArmy": [
+        {"unitId":"knight","count":"4.651019e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"longbow","count":"6.616802e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"crossbow","count":"2.221109e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"man_at_arms","count":"2.747868e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"trebuchet","count":"9.42074e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"cog","count":"1.334594e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"longship","count":"7.74603e5","formation":"backline","order":"focus_weak"},
+        {"unitId":"bombard","count":"6.3947e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"caravel","count":"5.29915e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"cannon","count":"1.934412e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"galleon","count":"3.20206e6","formation":"skirmish","order":"focus_weak"}
+      ]
+    },
+    {
+      "battleId": "age4_1_pavia",
+      "source": "battle-log:battle-debug-age4_1_pavia-2026-12-02T12-22-33-981Z_win.json",
+      "playerArmy": [
+        {"unitId":"knight","count":"4.288551e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"longbow","count":"7.116054e6","formation":"skirmish","order":"focus_weak"},
+        {"unitId":"man_at_arms","count":"2.657637e6","formation":"rush","order":"focus_weak"},
+        {"unitId":"trebuchet","count":"9.0925e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"cog","count":"1.430684e6","formation":"rush","order":"focus_weak"},
+        {"unitId":"longship","count":"8.42626e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"bombard","count":"6.85854e5","formation":"skirmish","order":"focus_counter"},
+        {"unitId":"caravel","count":"5.64535e5","formation":"frontline","order":"focus_weak"},
+        {"unitId":"musketeer","count":"6.942673e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"dragoon_ren","count":"3.959011e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"cannon","count":"2.203248e6","formation":"standard","order":"focus_weak"}
+      ]
+    },
+    {
+      "battleId": "age4_1_pavia",
+      "source": "battle-log:battle-debug-age4_1_pavia-2026-12-02T10-26-39-768Z_win.json",
+      "playerArmy": [
+        {"unitId":"knight","count":"4.193266e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"longbow","count":"5.975163e6","formation":"skirmish","order":"focus_weak"},
+        {"unitId":"crossbow","count":"1.967536e6","formation":"rush","order":"focus_weak"},
+        {"unitId":"man_at_arms","count":"2.4688e6","formation":"rush","order":"focus_weak"},
+        {"unitId":"trebuchet","count":"8.40673e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"cog","count":"5.75404e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"longship","count":"6.91832e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"bombard","count":"5.71193e5","formation":"skirmish","order":"focus_counter"},
+        {"unitId":"caravel","count":"4.66654e5","formation":"frontline","order":"focus_weak"}
+      ]
+    },
+    {
+      "battleId": "age4_1_pavia",
+      "source": "battle-log:battle-debug-age4_1_pavia-2026-12-02T09-01-29-789Z_win.json",
+      "playerArmy": [
+        {"unitId":"knight","count":"4.651019e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"longbow","count":"6.616802e6","formation":"rush","order":"focus_weak"},
+        {"unitId":"man_at_arms","count":"2.747868e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"trebuchet","count":"9.42074e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"cog","count":"1.334594e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"longship","count":"7.74603e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"bombard","count":"6.3947e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"caravel","count":"5.29915e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"musketeer","count":"1.110554e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"cannon","count":"2.016975e6","formation":"standard","order":"focus_weak"}
+      ]
+    },
+    {
+      "battleId": "age4_1_pavia",
+      "source": "battle-log:battle-debug-age4_1_pavia-2026-12-01T15-38-00-191Z_win.json",
+      "playerArmy": [
+        {"unitId":"knight","count":"4.866284e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"longbow","count":"6.891678e6","formation":"rush","order":"focus_weak"},
+        {"unitId":"crossbow","count":"2.176779e6","formation":"rush","order":"focus_weak"},
+        {"unitId":"man_at_arms","count":"2.762627e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"trebuchet","count":"8.71591e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"cog","count":"1.253778e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"longship","count":"7.23547e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"bombard","count":"5.92016e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"caravel","count":"4.828e5","formation":"rush","order":"focus_weak"}
+      ]
+    },
+    {
+      "battleId": "age4_1_pavia",
+      "source": "battle-log:battle-debug-age4_1_pavia-2026-11-23T09-20-17-291Z_win.json",
+      "playerArmy": [
+        {"unitId":"knight","count":"1.528326e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"longbow","count":"3.156345e6","formation":"rush","order":"focus_weak"},
+        {"unitId":"man_at_arms","count":"1.346524e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"trebuchet","count":"4.00955e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"cog","count":"5.75404e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"longship","count":"3.36719e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"bombard","count":"2.91394e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"caravel","count":"3.16191e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"musketeer","count":"5.73251e5","formation":"standard","order":"focus_weak"}
+      ]
+    },
+    {
+      "battleId": "age4_2_lepanto",
+      "source": "battle-log:battle-debug-age4_2_lepanto-2026-12-03T08-02-14-730Z_win.json",
+      "playerArmy": [
+        {"unitId":"knight","count":"4.914966e6","formation":"turtle","order":"focus_weak"},
+        {"unitId":"longbow","count":"7.560159e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"man_at_arms","count":"2.938662e6","formation":"frontline","order":"focus_weak"},
+        {"unitId":"trebuchet","count":"1.063406e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"cog","count":"1.42717e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"longship","count":"8.24226e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"bombard","count":"6.76964e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"caravel","count":"7.97488e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"musketeer","count":"1.0503718e7","formation":"standard","order":"focus_weak"},
+        {"unitId":"pikeman_ren","count":"8.28439e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"cannon","count":"2.315254e6","formation":"turtle","order":"focus_weak"},
+        {"unitId":"galleon","count":"2.3093e6","formation":"rush","order":"focus_weak"},
+        {"unitId":"frigate_sail","count":"1.665507e6","formation":"rush","order":"focus_strong"}
+      ]
+    },
+    {
+      "battleId": "age4_2_lepanto",
+      "source": "battle-log:battle-debug-age4_2_lepanto-2026-12-02T09-29-27-465Z_win.json",
+      "playerArmy": [
+        {"unitId":"knight","count":"4.651019e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"longbow","count":"6.616802e6","formation":"rush","order":"focus_weak"},
+        {"unitId":"man_at_arms","count":"2.747868e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"trebuchet","count":"9.42074e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"cog","count":"1.334594e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"longship","count":"7.74603e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"bombard","count":"6.3947e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"caravel","count":"5.29915e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"musketeer","count":"1.110554e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"cannon","count":"2.016975e6","formation":"standard","order":"focus_weak"}
+      ]
+    },
+    {
+      "battleId": "age4_2_lepanto",
+      "source": "battle-log:battle-debug-age4_2_lepanto-2026-11-23T09-20-24-888Z_win.json",
+      "playerArmy": [
+        {"unitId":"knight","count":"1.528326e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"longbow","count":"3.156345e6","formation":"rush","order":"focus_weak"},
+        {"unitId":"man_at_arms","count":"1.346524e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"trebuchet","count":"4.00955e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"cog","count":"5.75404e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"longship","count":"3.36719e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"bombard","count":"2.91394e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"caravel","count":"3.16191e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"musketeer","count":"5.73251e5","formation":"standard","order":"focus_weak"}
+      ]
+    },
+    {
+      "battleId": "age4_boss_vienna",
+      "source": "battle-log:battle-debug-age4_boss_vienna-2026-12-03T15-09-12-254Z_win.json",
+      "playerArmy": [
+        {"unitId":"knight","count":"9.631246e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"longbow","count":"1.4639837e7","formation":"standard","order":"focus_weak"},
+        {"unitId":"man_at_arms","count":"6.138659e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"trebuchet","count":"2.190925e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"cog","count":"3.057402e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"longship","count":"1.799451e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"bombard","count":"1.484693e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"caravel","count":"1.248251e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"musketeer","count":"1.7218524e7","formation":"rush","order":"focus_weak"},
+        {"unitId":"pikeman_ren","count":"1.3535612e7","formation":"standard","order":"focus_weak"},
+        {"unitId":"dragoon_ren","count":"9.54401e6","formation":"skirmish","order":"focus_weak"},
+        {"unitId":"cuirassier","count":"7.878828e6","formation":"rush","order":"focus_weak"},
+        {"unitId":"cannon","count":"5.446214e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"galleon","count":"3.598054e6","formation":"skirmish","order":"focus_weak"},
+        {"unitId":"frigate_sail","count":"3.302368e6","formation":"skirmish","order":"focus_weak"},
+        {"unitId":"privateer","count":"2.402998e6","formation":"rush","order":"focus_weak"}
+      ]
+    },
+    {
+      "battleId": "age4_boss_vienna",
+      "source": "battle-log:battle-debug-age4_boss_vienna-2026-12-03T14-38-31-353Z_win.json",
+      "playerArmy": [
+        {"unitId":"knight","count":"9.631246e6","formation":"rush","order":"focus_weak"},
+        {"unitId":"longbow","count":"1.4639837e7","formation":"skirmish","order":"focus_weak"},
+        {"unitId":"man_at_arms","count":"6.138659e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"trebuchet","count":"2.190925e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"cog","count":"3.057402e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"longship","count":"1.799451e6","formation":"rush","order":"focus_weak"},
+        {"unitId":"bombard","count":"1.484693e6","formation":"skirmish","order":"focus_weak"},
+        {"unitId":"caravel","count":"1.248251e6","formation":"turtle","order":"focus_weak"},
+        {"unitId":"musketeer","count":"1.7218524e7","formation":"rush","order":"focus_weak"},
+        {"unitId":"pikeman_ren","count":"1.3535612e7","formation":"standard","order":"focus_weak"},
+        {"unitId":"dragoon_ren","count":"9.54401e6","formation":"rush","order":"focus_weak"},
+        {"unitId":"cuirassier","count":"7.878828e6","formation":"turtle","order":"focus_weak"},
+        {"unitId":"cannon","count":"5.446214e6","formation":"rush","order":"focus_weak"},
+        {"unitId":"galleon","count":"3.575773e6","formation":"skirmish","order":"focus_weak"},
+        {"unitId":"frigate_sail","count":"3.226864e6","formation":"skirmish","order":"focus_weak"},
+        {"unitId":"privateer","count":"2.401245e6","formation":"skirmish","order":"focus_weak"}
+      ]
+    },
+    {
+      "battleId": "age4_boss_vienna",
+      "source": "battle-log:battle-debug-age4_boss_vienna-2026-12-02T09-29-36-447Z_win.json",
+      "playerArmy": [
+        {"unitId":"knight","count":"4.651019e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"longbow","count":"6.616802e6","formation":"rush","order":"focus_weak"},
+        {"unitId":"man_at_arms","count":"2.747868e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"trebuchet","count":"9.42074e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"cog","count":"1.334594e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"longship","count":"7.74603e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"bombard","count":"6.3947e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"caravel","count":"5.29915e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"musketeer","count":"1.110554e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"cannon","count":"2.016975e6","formation":"standard","order":"focus_weak"}
+      ]
+    },
+    {
+      "battleId": "age4_boss_vienna",
+      "source": "battle-log:battle-debug-age4_boss_vienna-2026-11-23T09-21-00-617Z_win.json",
+      "playerArmy": [
+        {"unitId":"knight","count":"1.528326e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"longbow","count":"3.156345e6","formation":"rush","order":"focus_weak"},
+        {"unitId":"man_at_arms","count":"1.346524e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"trebuchet","count":"4.00955e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"cog","count":"5.75404e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"longship","count":"3.36719e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"bombard","count":"2.91394e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"caravel","count":"3.16191e5","formation":"rush","order":"focus_weak"},
+        {"unitId":"musketeer","count":"5.73251e5","formation":"standard","order":"focus_weak"},
+        {"unitId":"dragoon_ren","count":"2.408773e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"cuirassier","count":"1.783266e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"cannon","count":"1.4767e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"galleon","count":"2.369277e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"frigate_sail","count":"2.38939e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"privateer","count":"1e6","formation":"standard","order":"focus_weak"}
+      ]
+    },
+    {
+      "battleId": "age5_1_waterloo",
+      "source": "battle-log:battle-debug-age5_1_waterloo-2026-12-15T15-38-16-642Z_win.json",
+      "playerArmy": [
+        {"unitId":"pikeman_ren","count":"5.6330802e7","formation":"standard","order":"focus_weak"},
+        {"unitId":"cuirassier","count":"3.3529739e7","formation":"rush","order":"focus_weak"},
+        {"unitId":"cannon","count":"2.4772259e7","formation":"backline","order":"focus_weak"},
+        {"unitId":"galleon","count":"1.1566002e7","formation":"standard","order":"focus_weak"},
+        {"unitId":"frigate_sail","count":"1.0461047e7","formation":"frontline","order":"focus_weak"},
+        {"unitId":"privateer","count":"8.898346e6","formation":"standard","order":"focus_weak"},
+        {"unitId":"line_infantry","count":"2.7919218e7","formation":"standard","order":"focus_weak"},
+        {"unitId":"rifleman","count":"2.2198625e7","formation":"standard","order":"focus_weak"},
+        {"unitId":"dragoon_ind","count":"1.7730301e7","formation":"skirmish","order":"focus_strong"},
+        {"unitId":"lancer","count":"1.4464524e7","formation":"standard","order":"focus_weak"}
       ]
     }
   ]

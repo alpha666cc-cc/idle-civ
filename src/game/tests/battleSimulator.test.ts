@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   mergeSimulatorArmy,
+  solveBattlePlan,
   solveMinimumArmy,
   solveOwnedArmyTactics,
+  type SimulatorHistoricalSeed,
   type SimulatorOwnedArmy,
   type SimulatorTotalArmy,
 } from "../battleSimulator";
@@ -38,6 +40,57 @@ const context = () => ({
 });
 
 describe("battle simulator current army", () => {
+  it("accepts a matching historical seed as an immediate winning plan", () => {
+    const historicalSeeds: readonly SimulatorHistoricalSeed[] = [{
+      playerArmy: [{
+        unitId: "warrior",
+        count: "5",
+        formation: "standard",
+        order: "focus_weak",
+      }],
+    }];
+    const result = solveBattlePlan(
+      battleId,
+      [warrior],
+      context(),
+      {
+        ownedArmy: ownedWarriors(4),
+        historicalSeeds,
+        requireMixed: false,
+      },
+    );
+
+    expect(result).not.toBeNull();
+    expect(result?.composition.get("warrior")?.toNumber()).toBe(1);
+    expect(result?.military.toNumber()).toBe(20);
+  });
+
+  it("returns a zero-cost plan when the owned army wins", () => {
+    const result = solveBattlePlan(
+      battleId,
+      [warrior],
+      context(),
+      { ownedArmy: ownedWarriors(5) },
+    );
+
+    expect(result).not.toBeNull();
+    expect(result?.composition.size).toBe(0);
+    expect(result?.military.isZero).toBe(true);
+  });
+
+  it("finds the minimum recruit threshold with the deterministic planner", () => {
+    const result = solveBattlePlan(
+      battleId,
+      [warrior],
+      context(),
+      { ownedArmy: ownedWarriors(2) },
+    );
+
+    expect(result).not.toBeNull();
+    expect(result?.composition.get("warrior")?.toNumber()).toBe(3);
+    expect(result?.military.toNumber()).toBe(60);
+  });
+
   it("lets a standard elephant close two positions to attack hoplites", () => {
     const elephant = findUnitDefinition("elephant_iron");
     const hoplite = findUnitDefinition("hoplite");

@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { ResourceKey } from "../../src/game/attributes";
 import {
-  optimizeBattleTactics,
+  solveBattlePlan,
   simulatorCandidates,
   type BattleSimulatorContext,
   type SimulatorOwnedArmy,
@@ -308,22 +308,16 @@ const solveBoundary = (
   console.debug = () => {};
   console.log = () => {};
   try {
-    const formationEntries = Object.entries(state.unitFormations).filter(
-      (entry): entry is [string, FormationId] => entry[1] !== undefined,
-    );
-    const orderEntries = Object.entries(state.unitOrders).filter(
-      (entry): entry is [string, OrderId] => entry[1] !== undefined,
-    );
-    return optimizeBattleTactics(
+    return solveBattlePlan(
       battle.key,
       candidates.map(({ key }) => ({ key })),
       context,
-      true,
-      ownedArmy,
-      new Map(formationEntries),
-      new Map(orderEntries),
-      [...state.getAvailableFormations()],
-      [...state.getAvailableOrders()],
+      {
+        ownedArmy,
+        requireMixed: true,
+        availableFormations: [...state.getAvailableFormations()],
+        availableOrders: [...state.getAvailableOrders()],
+      },
     );
   } finally {
     console.debug = originalDebug;
