@@ -117,6 +117,107 @@ describe("the parameterized building cost curve", () => {
     expect(farmCost(state, 0, max + 1)).toBeGreaterThan(1e6);
   });
 
+  it("inverts the cumulative curve across owned counts and custom exponents", () => {
+    const stocks = [0, 10, 25, 100, 1_000, 1e6];
+    for (const exponent of [0.5, 1]) {
+      const base = stateWith().upgradeBuildingCosts("farm", [
+        {
+          resource: "food",
+          base: ExpNumber.fromNumber(10),
+          factor: 8,
+          exponent,
+        },
+      ]);
+      for (const owned of [0, 3, 10, 25]) {
+        for (const stock of stocks) {
+          const state = new CivilizationState(
+            { ...base.resources, food: ExpNumber.fromNumber(stock) },
+            base.workers,
+            { ...base.builtBuildings, farm: owned },
+            base.resourceFactors,
+            base.buildingCostOverrides,
+            base.autoClicksPerSecond,
+            base.boughtUpgrades,
+            base.defeatedEncounters,
+            base.enteredAges,
+            base.earnedAchievements,
+            base.statistics,
+          ).upgradeBuildingLimit("farm", 1_000_000);
+          const max = state.getMaxAffordableBuildings("farm");
+
+          expect(farmCost(state, owned, max)).toBeLessThanOrEqual(stock);
+          expect(farmCost(state, owned, max + 1)).toBeGreaterThan(stock);
+        }
+      }
+    }
+  });
+
+  it("matches the former probe result across budgets and growth curves", () => {
+    const stocks = [0, 10, 25, 100, 1_000, 1e6];
+    const oldSearch = (
+      state: CivilizationState,
+      owned: number,
+      upperBound: number,
+    ): number => {
+      const canAfford = (count: number): boolean =>
+        state
+          .getBuildingCost("farm", owned, count)
+          .every(({ resource, base }) => state.resources[resource].gte(base));
+      if (!canAfford(1)) return 0;
+      let probe = 1;
+      while (probe < upperBound && canAfford(probe * 2)) probe *= 2;
+      if (probe >= upperBound && canAfford(upperBound)) return upperBound;
+      let low = probe;
+      let high = Math.min(probe * 2, upperBound);
+      while (low < high) {
+        const middle = Math.ceil((low + high) / 2);
+        if (canAfford(middle)) low = middle;
+        else high = middle - 1;
+      }
+      return low;
+    };
+
+    const upgradeSets = [
+      [],
+      ["farmEnhancer9", "farmEnhancer98", "farmEnhancer980"],
+    ];
+    for (const factor of [2.5, 8, 15]) {
+      for (const exponent of [0.5, 1]) {
+        for (const upgrades of upgradeSets) {
+          const base = stateWith().upgradeBuildingCosts("farm", [
+            {
+              resource: "food",
+              base: ExpNumber.fromNumber(10),
+              factor,
+              exponent,
+            },
+          ]);
+          for (const owned of [0, 3, 10, 25]) {
+            for (const stock of stocks) {
+              const state = new CivilizationState(
+                { ...base.resources, food: ExpNumber.fromNumber(stock) },
+                base.workers,
+                { ...base.builtBuildings, farm: owned },
+                base.resourceFactors,
+                base.buildingCostOverrides,
+                base.autoClicksPerSecond,
+                upgrades,
+                base.defeatedEncounters,
+                base.enteredAges,
+                base.earnedAchievements,
+                base.statistics,
+              ).upgradeBuildingLimit("farm", 1_000_000);
+
+              expect(state.getMaxAffordableBuildings("farm")).toBe(
+                oldSearch(state, owned, 1_000_000),
+              );
+            }
+          }
+        }
+      }
+    }
+  });
+
   it("turns a zero-cost override into a free building", () => {
     const state = stateWith().upgradeBuildingCosts("farm", [
       {

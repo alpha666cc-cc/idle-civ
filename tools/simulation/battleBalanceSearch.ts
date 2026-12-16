@@ -28,6 +28,12 @@ type Options = {
 const targetStatus = (status: BattleBalanceStatus): boolean =>
   !status.minSucceeds && status.maxSucceeds;
 
+const easyStatus = (status: BattleBalanceStatus): boolean =>
+  status.minSucceeds && status.maxSucceeds;
+
+const hardStatus = (status: BattleBalanceStatus): boolean =>
+  !status.minSucceeds && !status.maxSucceeds;
+
 const countKey = (counts: EnemyCounts): string =>
   [...counts.entries()]
     .sort(([left], [right]) => left.localeCompare(right))
@@ -37,11 +43,12 @@ const countKey = (counts: EnemyCounts): string =>
 const scaleCounts = (
   counts: EnemyCounts,
   scale: number,
+  maxCount: number,
 ): Map<string, number> =>
   new Map(
     [...counts.entries()].map(([unitId, count]) => [
       unitId,
-      Math.max(1, Math.round(count * scale)),
+      Math.min(maxCount, Math.max(1, Math.round(count * scale))),
     ]),
   );
 
@@ -55,10 +62,18 @@ const withCount = (
   return next;
 };
 
+const getSearchReason = (
+  evaluations: number,
+  maxEvaluations: number | undefined,
+): BattleBalanceSearchResult["reason"] =>
+  maxEvaluations !== undefined && evaluations >= maxEvaluations
+    ? "budget-exhausted"
+    : "no-target-found";
+
 export const searchEnemyComposition = ({
   initialCounts,
   evaluate,
-  maxEvaluations = 40,
+  maxEvaluations,
   maxPasses = 4,
   maxCount = 1_000_000_000_000,
 }: Options): BattleBalanceSearchResult => {
@@ -71,164 +86,197 @@ export const searchEnemyComposition = ({
     const key = countKey(counts);
     const cached = cache.get(key);
     if (cached) return cached;
-    if (evaluations >= maxEvaluations) return undefined;
+    if (
+      maxEvaluations !== undefined &&
+      evaluations >= maxEvaluations
+    ) {
+      return undefined;
+    }
     const status = evaluate(counts);
     evaluations += 1;
     cache.set(key, status);
     return status;
   };
 
+  const result = (
+    found: boolean,
+    counts: EnemyCounts,
+    status: BattleBalanceStatus | undefined,
+    passes: number,
+  ): BattleBalanceSearchResult => ({
+    found,
+    counts,
+    status,
+    evaluations,
+    passes,
+    reason: found
+      ? "target-found"
+      : getSearchReason(evaluations, maxEvaluations),
+  });
+
   const initialStatus = evaluateCached(initialCounts);
   if (!initialStatus) {
-    return {
-      found: false,
-      counts: initialCounts,
-      status: undefined,
-      evaluations,
-      passes: 0,
-      reason: "budget-exhausted",
-    };
+    return result(false, initialCounts, undefined, 0);
   }
   if (targetStatus(initialStatus)) {
-    return {
-      found: true,
-      counts: initialCounts,
-      status: initialStatus,
-      evaluations,
-      passes: 0,
-      reason: "target-found",
-    };
+    return result(true, initialCounts, initialStatus, 0);
   }
 
-  let startCounts = new Map(initialCounts);
-  let startStatus = initialStatus;
+  let seedCounts: EnemyCounts = initialCounts;
+  let seedStatus = initialStatus;
 
-  let scale = 1;
-  let scaleDirection = 0;
-  if (startStatus.minSucceeds && startStatus.maxSucceeds) {
-    scaleDirection = 1;
-  } else if (!startStatus.minSucceeds && !startStatus.maxSucceeds) {
-    scaleDirection = -1;
-  }
+  const findScaledTarget = (): {
+    readonly counts: EnemyCounts;
+    readonly status: BattleBalanceStatus;
+  } | undefined => {
+    if (!easyStatus(initialStatus) && !hardStatus(initialStatus)) {
+      return undefined;
+    }
 
-  if (scaleDirection !== 0) {
-    for (let index = 0; index < 10; index += 1) {
-      scale = scaleDirection > 0 ? scale * 2 : scale / 2;
-      const scaledCounts = scaleCounts(initialCounts, scale);
-      const scaledStatus = evaluateCached(scaledCounts);
-      if (!scaledStatus) break;
-      startCounts = scaledCounts;
-      startStatus = scaledStatus;
-      if (targetStatus(scaledStatus)) {
-        return {
-          found: true,
-          counts: scaledCounts,
-          status: scaledStatus,
-          evaluations,
-          passes: 0,
-          reason: "target-found",
-        };
+    let easyScale = easyStatus(initialStatus) ? 1 : undefined;
+    let hardScale = hardStatus(initialStatus) ? 1 : undefined;
+    let scale = 1;
+    let previousCounts: EnemyCounts = initialCounts;
+
+    for (let step = 0; step < 64; step += 1) {
+      if (easyStatus(initialStatus)) {
+        scale *= 2;
+      } else {
+        scale /= 2;
       }
+
+      const counts = scaleCounts(initialCounts, scale, maxCount);
+      if (countKey(counts) === countKey(previousCounts)) break;
+      const status = evaluateCached(counts);
+      if (!status) return undefined;
+      if (targetStatus(status)) return { counts, status };
+      if (easyStatus(status)) {
+        easyScale = scale;
+        if (hardScale !== undefined) break;
+      } else if (hardStatus(status)) {
+        hardScale = scale;
+        if (easyScale !== undefined) break;
+      } else {
+        seedCounts = counts;
+        seedStatus = status;
+        return undefined;
+      }
+      previousCounts = counts;
+    }
+
+    if (easyScale === undefined || hardScale === undefined) {
+      return undefined;
+    }
+
+    let lowScale: number = easyScale;
+    let highScale: number = hardScale;
+    let easyCounts = scaleCounts(initialCounts, lowScale, maxCount);
+    let hardCounts = scaleCounts(initialCounts, highScale, maxCount);
+    let easy = evaluateCached(easyCounts);
+    let hard = evaluateCached(hardCounts);
+    if (!easy || !hard) return undefined;
+
+    while (
+      countKey(easyCounts) !== countKey(hardCounts)
+    ) {
+      const middleScale: number = (lowScale + highScale) / 2;
+      const middleCounts = scaleCounts(
+        initialCounts,
+        middleScale,
+        maxCount,
+      );
       if (
-        scaleDirection > 0 &&
-        (!scaledStatus.minSucceeds && !scaledStatus.maxSucceeds)
+        countKey(middleCounts) === countKey(easyCounts) ||
+        countKey(middleCounts) === countKey(hardCounts)
       ) {
         break;
       }
-      if (
-        scaleDirection < 0 &&
-        scaledStatus.minSucceeds &&
-        scaledStatus.maxSucceeds
-      ) {
-        break;
+      const status = evaluateCached(middleCounts);
+      if (!status) return undefined;
+      if (targetStatus(status)) {
+        return { counts: middleCounts, status };
+      }
+      if (easyStatus(status)) {
+        lowScale = middleScale;
+        easyCounts = middleCounts;
+        easy = status;
+      } else if (hardStatus(status)) {
+        highScale = middleScale;
+        hardCounts = middleCounts;
+        hard = status;
+      } else {
+        seedCounts = middleCounts;
+        seedStatus = status;
+        return undefined;
       }
     }
+
+    seedCounts = hardCounts;
+    seedStatus = hard;
+    return undefined;
+  };
+
+  const scaledTarget = findScaledTarget();
+  if (scaledTarget) {
+    return result(true, scaledTarget.counts, scaledTarget.status, 0);
   }
 
   const findTargetCount = (
     counts: EnemyCounts,
     unitId: string,
   ): number | undefined => {
-    const low = 1;
-    const high = Math.max(
-      low,
-      Math.floor(
-        Math.min(
-          maxCount,
-          Math.max(
-            low,
-            (counts.get(unitId) ?? low) * 100,
-          ),
-        ),
-      ),
-    );
-    const lowStatus = evaluateCached(withCount(counts, unitId, low));
-    const highStatus = evaluateCached(withCount(counts, unitId, high));
-    if (!lowStatus || !highStatus) return undefined;
+    let low = 1;
+    let lowStatus = evaluateCached(withCount(counts, unitId, low));
+    if (!lowStatus) return undefined;
     if (targetStatus(lowStatus)) return low;
+
+    let high = Math.max(low, Math.floor(counts.get(unitId) ?? low));
+    let highStatus = evaluateCached(withCount(counts, unitId, high));
+    if (!highStatus) return undefined;
     if (targetStatus(highStatus)) return high;
 
-    let minFailCount: number | undefined;
-    if (!lowStatus.minSucceeds) {
-      minFailCount = low;
-    } else if (highStatus.minSucceeds) {
-      minFailCount = undefined;
-    } else {
-      let left = low;
-      let right = high;
-      while (left + 1 < right) {
-        const middle = Math.floor((left + right) / 2);
-        const status = evaluateCached(
-          withCount(counts, unitId, middle),
-        );
-        if (!status) return undefined;
-        if (status.minSucceeds) {
-          left = middle;
-        } else {
-          right = middle;
-        }
+    if (easyStatus(lowStatus) && easyStatus(highStatus)) {
+      low = high;
+      lowStatus = highStatus;
+      while (high < maxCount) {
+        high = Math.min(maxCount, high * 2);
+        highStatus = evaluateCached(withCount(counts, unitId, high));
+        if (!highStatus) return undefined;
+        if (targetStatus(highStatus)) return high;
+        if (!easyStatus(highStatus)) break;
+        low = high;
+        lowStatus = highStatus;
       }
-      minFailCount = right;
     }
 
-    let maxWinCount: number | undefined;
-    if (!lowStatus.maxSucceeds) {
-      maxWinCount = undefined;
-    } else if (highStatus.maxSucceeds) {
-      maxWinCount = high;
-    } else {
-      let left = low;
-      let right = high;
-      while (left + 1 < right) {
-        const middle = Math.floor((left + right) / 2);
-        const status = evaluateCached(
-          withCount(counts, unitId, middle),
-        );
-        if (!status) return undefined;
-        if (status.maxSucceeds) {
-          left = middle;
-        } else {
-          right = middle;
-        }
-      }
-      maxWinCount = left;
-    }
-
-    if (
-      minFailCount === undefined ||
-      maxWinCount === undefined ||
-      minFailCount > maxWinCount
-    ) {
+    if (!easyStatus(lowStatus) || !hardStatus(highStatus)) {
       return undefined;
     }
-    return minFailCount;
+
+    while (low + 1 < high) {
+      const middle = Math.floor((low + high) / 2);
+      const status = evaluateCached(withCount(counts, unitId, middle));
+      if (!status) return undefined;
+      if (targetStatus(status)) return middle;
+      if (easyStatus(status)) {
+        low = middle;
+        lowStatus = status;
+      } else if (hardStatus(status)) {
+        high = middle;
+        highStatus = status;
+      } else {
+        return undefined;
+      }
+    }
+    return undefined;
   };
 
   const coordinateSearch = (
     initial: EnemyCounts,
+    initialResult: BattleBalanceStatus,
   ): BattleBalanceSearchResult => {
     let counts = new Map(initial);
-    let status = evaluateCached(counts);
+    let status: BattleBalanceStatus | undefined = initialResult;
     let passes = 0;
 
     for (let pass = 0; pass < maxPasses; pass += 1) {
@@ -236,60 +284,40 @@ export const searchEnemyComposition = ({
       let changed = false;
       for (const unitId of [...counts.keys()].sort()) {
         if (!status) break;
-        if (targetStatus(status)) {
-          return {
-            found: true,
-            counts,
-            status,
-            evaluations,
-            passes,
-            reason: "target-found",
-          };
-        }
         const targetCount = findTargetCount(counts, unitId);
         if (targetCount === undefined) continue;
         const nextCounts = withCount(counts, unitId, targetCount);
         const nextStatus = evaluateCached(nextCounts);
         if (!nextStatus) break;
-        if (nextStatus.minSucceeds !== status.minSucceeds ||
-            nextStatus.maxSucceeds !== status.maxSucceeds ||
-            nextCounts.get(unitId) !== counts.get(unitId)) {
+        if (
+          nextStatus.minSucceeds !== status.minSucceeds ||
+          nextStatus.maxSucceeds !== status.maxSucceeds ||
+          nextCounts.get(unitId) !== counts.get(unitId)
+        ) {
           changed = true;
         }
         counts = nextCounts;
         status = nextStatus;
-        if (targetStatus(status)) {
-          return {
-            found: true,
-            counts,
-            status,
-            evaluations,
-            passes,
-            reason: "target-found",
-          };
+        if (status && targetStatus(status)) {
+          return result(true, counts, status, passes);
         }
+      }
+      if (targetStatus(status)) {
+        return result(true, counts, status, passes);
       }
       if (!changed) break;
     }
 
-    return {
-      found: false,
-      counts,
-      status,
-      evaluations,
-      passes,
-      reason:
-        evaluations >= maxEvaluations
-          ? "budget-exhausted"
-          : "no-target-found",
-    };
+    return result(false, counts, status, passes);
   };
 
-  const scaledResult = coordinateSearch(startCounts);
-  if (scaledResult.found) return scaledResult;
-  if (evaluations >= maxEvaluations) return scaledResult;
-
-  const initialResult = coordinateSearch(initialCounts);
-  if (initialResult.found) return initialResult;
-  return initialResult;
+  const seedResult = coordinateSearch(seedCounts, seedStatus);
+  if (seedResult.found) return seedResult;
+  if (
+    countKey(seedCounts) !== countKey(initialCounts) &&
+    (maxEvaluations === undefined || evaluations < maxEvaluations)
+  ) {
+    return coordinateSearch(initialCounts, initialStatus);
+  }
+  return seedResult;
 };

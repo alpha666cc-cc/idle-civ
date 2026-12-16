@@ -28,6 +28,28 @@ const exponentCurve = (
   return unitBase.mul(unitFactor.pow(factorPower));
 };
 
+const cumulativeCostAt = (
+  parameter: CostParameters,
+  count: ExpNumber,
+): ExpNumber => {
+  const { cost, unitBase, unitFactor } = parameter;
+  if (unitBase.isZero || !count.gt(ExpNumber.ZERO)) return ExpNumber.ZERO;
+  const { crossoverNumber, linearAtCrossover, expAtCrossover } =
+    cachedCrossover(unitBase, unitFactor, cost.exponent);
+  if (count.lte(crossoverNumber)) {
+    const n = count.toNumber();
+    const slope = linearSlope(unitBase, unitFactor);
+    return unitBase
+      .mul(count)
+      .add(slope.mul(ExpNumber.fromNumber((n * (n - 1)) / 2)));
+  }
+  return linearAtCrossover.add(
+    exponentCurve(unitBase, unitFactor, count, cost.exponent).sub(
+      expAtCrossover,
+    ),
+  );
+};
+
 const crossoverToExponentCurve = (
   unitBase: ExpNumber,
   unitFactor: ExpNumber,
@@ -185,4 +207,143 @@ export const calculateCostSeries = (
       : payable;
     return { ...cost, base: snapped.ceil() };
   });
+};
+
+const maxCountBySearch = (
+  canAfford: (count: number) => boolean,
+  upperBound: number,
+): number => {
+  if (upperBound <= 0) return 0;
+  if (upperBound === 1) return canAfford(1) ? 1 : 0;
+  if (!canAfford(1)) return 0;
+  let low = 1;
+  let high = Math.min(2, upperBound);
+  while (high < upperBound && canAfford(high)) {
+    low = high;
+    high = Math.min(high * 2, upperBound);
+  }
+  if (canAfford(high)) return high;
+  while (low + 1 < high) {
+    const middle = Math.floor((low + high) / 2);
+    if (canAfford(middle)) low = middle;
+    else high = middle;
+  }
+  return low;
+};
+
+const inverseCumulativeCost = (
+  parameter: CostParameters,
+  target: ExpNumber,
+): number | undefined => {
+  const { cost, unitBase, unitFactor } = parameter;
+  if (
+    !unitBase.gt(ExpNumber.ZERO) ||
+    !unitFactor.gt(ExpNumber.ONE) ||
+    !Number.isFinite(cost.exponent) ||
+    cost.exponent <= 0
+  ) {
+    return undefined;
+  }
+
+  const { linearAtCrossover, expAtCrossover } = cachedCrossover(
+    unitBase,
+    unitFactor,
+    cost.exponent,
+  );
+  if (target.lte(linearAtCrossover)) {
+    const ratio = target.div(unitBase).toNumber();
+    const factor = unitFactor.toNumber();
+    if (!Number.isFinite(ratio) || !Number.isFinite(factor)) return undefined;
+    const slopeRatio = factor / 25;
+    const linearCoefficient = 1 - slopeRatio / 2;
+    const discriminant =
+      linearCoefficient ** 2 + 2 * slopeRatio * ratio;
+    if (!Number.isFinite(discriminant) || discriminant < 0) return undefined;
+    return (2 * ratio) / (Math.sqrt(discriminant) + linearCoefficient);
+  }
+
+  const curveTarget = target.sub(linearAtCrossover).add(expAtCrossover);
+  const logFactor = unitFactor.log10();
+  const logCurveRatio = curveTarget.div(unitBase).log10();
+  const curvePower = 1 + logCurveRatio / logFactor;
+  const count = Math.pow(curvePower, 1 / cost.exponent);
+  return Number.isFinite(count) ? count : undefined;
+};
+
+/**
+ * Maximum count affordable from the current resource balances. The usual
+ * exponential series is inverted directly; flat reductions and precision-edge
+ * cases retain an exact search against the shared cost-series evaluator.
+ */
+export const maxAffordableCostSeriesCount = (
+  parameters: readonly CostParameters[],
+  alreadyBuilt: ExpNumber,
+  resources: Readonly<Record<string, ExpNumber>>,
+  upperBound: number,
+): number => {
+  if (upperBound <= 0) return 0;
+  let affordable = Math.floor(upperBound);
+
+  for (const parameter of parameters) {
+    const budget = resources[parameter.cost.resource] ?? ExpNumber.ZERO;
+    const canAfford = (count: number): boolean =>
+      calculateCostSeries([parameter], alreadyBuilt, count)[0].base.lte(
+        budget,
+      );
+    if (canAfford(affordable)) continue;
+    if (!canAfford(1)) return 0;
+
+    const { reductions } = parameter;
+    if (
+      !reductions.flat.isZero ||
+      reductions.percent.isZero ||
+      !Number.isSafeInteger(alreadyBuilt.toNumber()) ||
+      !Number.isSafeInteger(alreadyBuilt.toNumber() + affordable)
+    ) {
+      affordable = Math.min(
+        affordable,
+        maxCountBySearch(canAfford, affordable),
+      );
+      continue;
+    }
+
+    const target = cumulativeCostAt(parameter, alreadyBuilt).add(
+      budget.div(reductions.percent),
+    );
+    const total = inverseCumulativeCost(parameter, target);
+    if (total === undefined) {
+      affordable = Math.min(
+        affordable,
+        maxCountBySearch(canAfford, affordable),
+      );
+      continue;
+    }
+
+    let candidate = Math.max(
+      0,
+      Math.min(affordable, Math.floor(total - alreadyBuilt.toNumber())),
+    );
+    let corrections = 0;
+    while (candidate > 0 && !canAfford(candidate) && corrections < 8) {
+      candidate -= 1;
+      corrections += 1;
+    }
+    while (
+      candidate < affordable &&
+      canAfford(candidate + 1) &&
+      corrections < 8
+    ) {
+      candidate += 1;
+      corrections += 1;
+    }
+    if (
+      (candidate > 0 && !canAfford(candidate)) ||
+      (candidate < affordable && canAfford(candidate + 1))
+    ) {
+      candidate = maxCountBySearch(canAfford, affordable);
+    }
+    affordable = Math.min(affordable, candidate);
+  }
+
+  return affordable;
 };

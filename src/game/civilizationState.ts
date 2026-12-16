@@ -87,7 +87,11 @@ import {
   type BuildingKey,
   type BuildingPowerMode,
 } from "./buildings";
-import { calculateCostSeries, type CostParameters } from "./buyableCost";
+import {
+  calculateCostSeries,
+  maxAffordableCostSeriesCount,
+  type CostParameters,
+} from "./buyableCost";
 import {
   encounterDefinitions,
   findEncounterDefinition,
@@ -353,36 +357,6 @@ const costReductionCaches = new WeakMap<
     >
   >
 >();
-
-/**
- * The largest N for which `canAffordCount(N)` holds, given per-unit costs that
- * never decrease. A doubling probe finds a tight upper bound and a binary search
- * finishes, so the whole thing is O(log N) evaluations of an O(1) cost check —
- * shared by buildings and units so both keep buy-N and buy-MAX on one evaluator.
- */
-const maxAffordableCount = (
-  canAffordCount: (count: number) => boolean,
-  upperBound: number,
-): number => {
-  if (!canAffordCount(1)) return 0;
-  let probe = 1;
-  while (probe < upperBound && canAffordCount(probe * 2)) {
-    probe *= 2;
-  }
-  if (probe >= upperBound && canAffordCount(upperBound)) return upperBound;
-
-  let low = probe;
-  let high = Math.min(probe * 2, upperBound);
-  while (low < high) {
-    const middle = Math.ceil((low + high) / 2);
-    if (canAffordCount(middle)) {
-      low = middle;
-    } else {
-      high = middle - 1;
-    }
-  }
-  return low;
-};
 
 const capacityKey = (buildingKey: BuildingKey): CapacityResourceKey =>
   `${buildingKey}Capacity` as CapacityResourceKey;
@@ -2681,7 +2655,10 @@ export class CivilizationState {
       .join(" + ");
   }
 
-  getMaxAffordableBuildings(buildingKey: string): number {
+  getMaxAffordableBuildings(
+    buildingKey: string,
+    resourceBalances: ResourceAmounts = this.resources,
+  ): number {
     const building = buildingDefinitions.find(({ key }) => key === buildingKey);
     if (!building) return 0;
 
@@ -2710,17 +2687,10 @@ export class CivilizationState {
         1_000_000_000,
       );
     }
-    const parameters = this.getBuildingCostParameters(building.key);
-    const builtExp = ExpNumber.fromNumber(currentCount);
-    const canAffordCount = (n: number): boolean =>
-      this.costSeries(parameters, builtExp, n).every(({ resource, base }) =>
-        this.resources[resource].gte(base),
-      );
-
-    // Upper bound: capacity-limited. Enhancer tiers push capacity to 1e9 by the
-    // endgame, so allow the full range; the doubling probe stays O(log N).
-    return maxAffordableCount(
-      canAffordCount,
+    return maxAffordableCostSeriesCount(
+      this.getBuildingCostParameters(building.key),
+      ExpNumber.fromNumber(currentCount),
+      resourceBalances,
       Math.min(
         maxPossible === Infinity ? 1_000_000_000 : maxPossible,
         1_000_000_000,
@@ -3429,7 +3399,7 @@ export class CivilizationState {
     return this.getUnitFailureReason(unitId, count) === null;
   }
 
-  /** Buy-MAX for units (no capacity cap): the shared O(log n) probe. */
+  /** Buy-MAX for units (no capacity cap). */
   getMaxAffordableUnits(unitId: string, isMaxPurchase = true): number {
     if (!this.isUnitAvailable(unitId)) return 0;
     if (this.freeUnits && !isMaxPurchase) return Number.MAX_SAFE_INTEGER;
@@ -3450,11 +3420,10 @@ export class CivilizationState {
     }
     const parameters = this.getUnitCostParameters(unitId);
     const owned = this.getUnitCount(unitId);
-    return maxAffordableCount(
-      (n) =>
-        this.costSeries(parameters, owned, this.wholeCount(n)).every(
-          ({ resource, base }) => this.resources[resource].gte(base),
-        ),
+    return maxAffordableCostSeriesCount(
+      parameters,
+      owned,
+      this.resources,
       purchaseLimit,
     );
   }

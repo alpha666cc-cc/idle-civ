@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { ResourceKey } from "../../src/game/attributes";
@@ -6,7 +6,9 @@ import {
   solveBattlePlan,
   simulatorCandidates,
   type BattleSimulatorContext,
+  type SimulatorHistoricalSeed,
   type SimulatorOwnedArmy,
+  type SimulatorPlan,
   type SimulatorResult,
 } from "../../src/game/battleSimulator";
 import {
@@ -32,14 +34,14 @@ type Options = {
   readonly battle?: string;
   readonly minMinutes: number;
   readonly maxMinutes: number;
-  readonly maxEvaluations: number;
+  readonly maxEvaluations?: number;
   readonly maxPasses: number;
   readonly maxCount: number;
   readonly output?: string;
 };
 
 type BoundaryEvaluation = {
-  readonly plan: SimulatorResult | null;
+  readonly plan: SimulatorPlan | null;
   readonly affordable: boolean;
   readonly success: boolean;
 };
@@ -57,7 +59,7 @@ const usage = (): string =>
     "",
     "Options:",
     "  --battle <id>       Encounter id; defaults to the save's next battle",
-    "  --max-evals <n>     Maximum enemy-composition evaluations (default 40)",
+    "  --max-evals <n>     Optional evaluation safety cap (unlimited by default)",
     "  --max-passes <n>    Independent-count coordinate passes (default 4)",
     "  --max-count <n>     Maximum count for each enemy unit (default 1e12)",
     "  --output <path>     Write the JSON report to a file",
@@ -81,7 +83,7 @@ const parseArgs = (argv: readonly string[]): Options | null => {
   let battle: string | undefined;
   let minMinutes: number | undefined;
   let maxMinutes: number | undefined;
-  let maxEvaluations = 40;
+  let maxEvaluations: number | undefined;
   let maxPasses = 4;
   let maxCount = 1_000_000_000_000;
   let output: string | undefined;
@@ -126,7 +128,7 @@ const parseArgs = (argv: readonly string[]): Options | null => {
   if (maxMinutes > 1440) {
     throw new Error("--max cannot exceed 1440 minutes");
   }
-  if (maxEvaluations <= 0) {
+  if (maxEvaluations !== undefined && maxEvaluations <= 0) {
     throw new Error("--max-evals must be greater than 0");
   }
   if (maxPasses <= 0) {
@@ -154,9 +156,57 @@ const countKey = (counts: EnemyCounts): string =>
     .map(([unitId, count]) => `${unitId}:${count}`)
     .join("|");
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === "object";
+
+type BattleSeedEntry = {
+  readonly battleId: string;
+  readonly playerArmy: SimulatorHistoricalSeed["playerArmy"];
+};
+
+const isBattleSeedUnit = (
+  value: unknown,
+): value is SimulatorHistoricalSeed["playerArmy"][number] =>
+  isRecord(value) &&
+  typeof value.unitId === "string" &&
+  typeof value.count === "string" &&
+  typeof value.formation === "string" &&
+  typeof value.order === "string";
+
+const isBattleSeedEntry = (value: unknown): value is BattleSeedEntry =>
+  isRecord(value) &&
+  typeof value.battleId === "string" &&
+  Array.isArray(value.playerArmy) &&
+  value.playerArmy.every(isBattleSeedUnit);
+
+const loadHistoricalSeeds = (
+  battleId: string,
+): SimulatorHistoricalSeed[] => {
+  const file = resolve(
+    process.cwd(),
+    "src",
+    "game",
+    "data",
+    "battleSeeds.json",
+  );
+  const parsed: unknown = JSON.parse(readFileSync(file, "utf8"));
+  if (
+    !isRecord(parsed) ||
+    parsed.schemaVersion !== 1 ||
+    !Array.isArray(parsed.seeds)
+  ) {
+    throw new Error(`Invalid battle seed file: ${file}`);
+  }
+
+  return parsed.seeds
+    .filter(isBattleSeedEntry)
+    .filter(({ battleId: seedBattleId }) => seedBattleId === battleId)
+    .map(({ playerArmy }) => ({ playerArmy }));
+};
+
 const planAffordable = (
   state: CivilizationState,
-  plan: SimulatorResult,
+  plan: SimulatorPlan,
 ): boolean => {
   const totals = new Map<ResourceKey, ExpNumber>();
   for (const cost of [...plan.totalCost, ...plan.research.costs]) {
@@ -174,6 +224,7 @@ const solveBoundary = (
   state: CivilizationState,
   battle: EncounterDefinition,
   enemyCounts: EnemyCounts,
+  historicalSeeds: readonly SimulatorHistoricalSeed[],
 ): SimulatorResult | null => {
   const candidates = simulatorCandidates(battle.age).filter((unit) =>
     state.isUnitAvailable(unit.key),
@@ -317,6 +368,7 @@ const solveBoundary = (
         requireMixed: true,
         availableFormations: [...state.getAvailableFormations()],
         availableOrders: [...state.getAvailableOrders()],
+        historicalSeeds,
       },
     );
   } finally {
@@ -327,11 +379,14 @@ const solveBoundary = (
 
 const evaluateBoundary = (
   state: CivilizationState,
-  battle: EncounterDefinition,
-  enemyCounts: EnemyCounts,
+  result: SimulatorResult | null,
 ): BoundaryEvaluation => {
-  const plan = solveBoundary(state, battle, enemyCounts);
-  const affordable = plan ? planAffordable(state, plan) : false;
+  const plans = result
+    ? [result, ...(result.alternatives ?? [])]
+    : [];
+  const affordablePlan = plans.find((plan) => planAffordable(state, plan));
+  const plan = affordablePlan ?? plans[0] ?? null;
+  const affordable = affordablePlan !== undefined;
   return {
     plan,
     affordable,
@@ -340,7 +395,7 @@ const evaluateBoundary = (
 };
 
 const serializePlan = (
-  plan: SimulatorResult,
+  plan: SimulatorPlan,
   affordable: boolean,
 ) => ({
   military: plan.military.toString(),
@@ -395,6 +450,7 @@ const run = (options: Options): {
         : "The save has no next battle",
     );
   }
+  const historicalSeeds = loadHistoricalSeeds(battle.key);
 
   const minState = entry.state.advanceTime(options.minMinutes * 60);
   const maxState = entry.state.advanceTime(options.maxMinutes * 60);
@@ -405,13 +461,30 @@ const run = (options: Options): {
     ]),
   );
   const detailsCache = new Map<string, EvaluationDetails>();
+  const evaluationTrace: {
+    readonly enemyArmy: ReturnType<typeof serializeEnemyCounts>;
+    readonly durationMs: number;
+    readonly min: {
+      readonly success: boolean;
+      readonly affordable: boolean;
+      readonly requiredMilitary: string | null;
+    };
+    readonly max: {
+      readonly success: boolean;
+      readonly affordable: boolean;
+      readonly requiredMilitary: string | null;
+    };
+  }[] = [];
 
   const evaluateCounts = (counts: EnemyCounts): EvaluationDetails => {
     const key = countKey(counts);
     const cached = detailsCache.get(key);
     if (cached) return cached;
-    const min = evaluateBoundary(minState, battle, counts);
-    const max = evaluateBoundary(maxState, battle, counts);
+    const startedAt = Date.now();
+    const result = solveBoundary(minState, battle, counts, historicalSeeds);
+    const min = evaluateBoundary(minState, result);
+    const max = evaluateBoundary(maxState, result);
+    const durationMs = Date.now() - startedAt;
     const details = {
       status: {
         minSucceeds: min.success,
@@ -420,7 +493,26 @@ const run = (options: Options): {
       min,
       max,
     };
+    evaluationTrace.push({
+      enemyArmy: serializeEnemyCounts(counts),
+      durationMs,
+      min: {
+        success: min.success,
+        affordable: min.affordable,
+        requiredMilitary: min.plan?.military.toString() ?? null,
+      },
+      max: {
+        success: max.success,
+        affordable: max.affordable,
+        requiredMilitary: max.plan?.military.toString() ?? null,
+      },
+    });
     detailsCache.set(key, details);
+    console.error(
+      `[balance:battle] ${countKey(counts)}: ` +
+      `min=${min.success ? "win" : "lose"}, ` +
+      `max=${max.success ? "win" : "lose"} (${durationMs}ms)`,
+    );
     return details;
   };
 
@@ -435,12 +527,14 @@ const run = (options: Options): {
   const report = {
     save: options.save,
     battle: battle.key,
+    historicalSeedCount: historicalSeeds.length,
     minMinutes: options.minMinutes,
     maxMinutes: options.maxMinutes,
     found: search.found,
     reason: search.reason,
     evaluations: search.evaluations,
     passes: search.passes,
+    evaluationTrace,
     initialEnemyArmy: serializeEnemyCounts(initialCounts),
     enemyArmy: serializeEnemyCounts(search.counts),
     status: finalDetails.status,

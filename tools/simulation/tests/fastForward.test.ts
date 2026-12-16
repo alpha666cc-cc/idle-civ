@@ -145,6 +145,41 @@ describe("fastForward play-time estimator", () => {
     expect(next.getUnitCount("warrior").toNumber()).toBeGreaterThan(0);
   });
 
+  it("does not reuse a building's resource budget when capacity grows later in the pass", () => {
+    const startingResources = {
+      ...emptyResourceAmounts(),
+      food: ExpNumber.fromNumber(200),
+      wood: ExpNumber.fromNumber(100),
+      peopleCapacity: ExpNumber.fromNumber(10),
+    };
+    const state = new CivilizationState(
+      startingResources,
+      emptyWorkerAssignments(),
+      { townHall: 1, house: 1, people: 9 },
+      emptyResourceFactors(),
+      {},
+      0,
+      [],
+      [],
+      [],
+      [],
+      emptyStatistics(),
+    );
+    const enoughCapacity = state.upgradeBuildingLimit("people", 1_000);
+    const affordablePeople = enoughCapacity.getMaxAffordableBuildings("people");
+    const timing = { economyPasses: 0 };
+
+    const next = buyAllAffordableFree(state, ({ economyPasses }) => {
+      timing.economyPasses = economyPasses;
+    });
+
+    expect(next.getBuildingCount("people")).toBe(9 + affordablePeople);
+    expect(next.getBuildingCount("house")).toBeGreaterThan(1);
+    expect(timing.economyPasses).toBeLessThan(10);
+    expect(next.resources.food.toString()).toBe(startingResources.food.toString());
+    expect(next.resources.wood.toString()).toBe(startingResources.wood.toString());
+  });
+
   it("applies unlocked tactics before Age 2 battle attempts", () => {
     const state = new CivilizationState(
       emptyResourceAmounts(),

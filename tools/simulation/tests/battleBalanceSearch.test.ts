@@ -39,4 +39,27 @@ describe("battle balance composition search", () => {
 
     expect(result.found).toBe(false);
   });
+
+  it("bisects the shared count range before refining unit counts", () => {
+    const result = searchEnemyComposition({
+      initialCounts: new Map([["a", 1_000_000_000]]),
+      evaluate: (counts) => {
+        const count = counts.get("a") ?? 0;
+        return {
+          minSucceeds: count <= 749_999_999,
+          maxSucceeds: count <= 999_999_999,
+        };
+      },
+      maxCount: 1_000_000_000,
+      maxPasses: 1,
+    });
+
+    expect(result.found).toBe(true);
+    expect(result.counts.get("a")).toBe(750_000_000);
+    expect(result.status).toEqual({
+      minSucceeds: false,
+      maxSucceeds: true,
+    });
+    expect(result.evaluations).toBe(3);
+  });
 });

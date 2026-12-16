@@ -271,6 +271,7 @@ export function buyAllAffordableFree(
     researchPurchases: 0,
   };
   let economyChanged = true;
+  const buildingBudgets = new Map<string, CivilizationState["resources"]>();
   while (economyChanged) {
     timing.economyPasses += 1;
     economyChanged = false;
@@ -320,14 +321,32 @@ export function buyAllAffordableFree(
     for (const building of buildingDefinitions) {
       if (!next.isBuildingAvailable(building.key)) continue;
       if (next.isBuildingAtCapacity(building.key)) continue;
-      const count = next.getMaxAffordableBuildings(building.key);
+      let budget = buildingBudgets.get(building.key);
+      if (!budget) {
+        budget = { ...next.resources };
+        buildingBudgets.set(building.key, budget);
+      }
+      const count = next.getMaxAffordableBuildings(building.key, budget);
       if (count > 0) {
+        const cost = next.getBuildingCost(
+          building.key,
+          next.getBuildingCount(building.key),
+          count,
+        );
         const built = next
           .setFreeBuildings(true)
           .build(building.key, count)
           .setFreeBuildings(false);
         if (built !== next) {
           next = built;
+          budget = { ...budget };
+          for (const { resource, base } of cost) {
+            budget[resource] = ExpNumber.max(
+              ExpNumber.ZERO,
+              budget[resource].sub(base),
+            );
+          }
+          buildingBudgets.set(building.key, budget);
           economyChanged = true;
         }
       }
@@ -698,10 +717,7 @@ export function runFastForward(
       economyPasses: 0,
       researchPurchases: 0,
     };
-    state = buyAllAffordableFree(
-      state,
-      (timing) => (buyoutTiming = timing),
-    );
+    state = buyAllAffordableFree(state, (timing) => (buyoutTiming = timing));
     const buyoutMs = performance.now() - buyoutStarted;
 
     const battleStarted = performance.now();

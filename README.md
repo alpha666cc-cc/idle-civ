@@ -22,9 +22,12 @@ after the minimum production time and win before the maximum:
 npm run balance:battle -- --save saves/261028/a5-4h-b17.json --battle age5_1_waterloo --min 20 --max 40
 ```
 
-The tool searches unit counts independently, so the final enemy ratio is not
-preserved from the starting encounter. Use `--output <path>` to save the JSON
-report.
+The tool first brackets and bisects a shared count scale to find the requested
+window. If that does not work, it searches unit counts independently, so it
+does not require the final enemy ratio to match the encounter. `--max-evals <n>`
+is an optional safety cap, not a required search target. Use `--output <path>`
+to save the JSON report; it includes each tested enemy composition, both boundary
+outcomes, required military, and evaluation time.
 
 ## Battle simulator seeds
 
