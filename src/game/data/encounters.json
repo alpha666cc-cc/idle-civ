@@ -975,46 +975,56 @@
     "enemyArmy": [
       {
         "unitId": "line_infantry",
-        "count": 1e9,
+        "count": 6.72e8,
         "label": "Infantry squares",
         "formation": "shield_wall"
       },
       {
         "unitId": "lancer",
-        "count": 1e9,
+        "count": 5e8,
         "label": "Heavy cavalry",
         "formation": "rush"
       },
       {
         "unitId": "howitzer_ind",
-        "count": 1e9,
+        "count": 5e8,
         "label": "Grand battery",
         "formation": "backline"
       },
       {
         "unitId": "dragoon_ind",
-        "count": 1e9,
+        "count": 5e8,
         "label": "Mounted rifles",
         "formation": "skirmish"
       },
       {
         "unitId": "rifleman",
-        "count": 1e9,
+        "count": 5e8,
         "label": "Rifle companies",
         "formation": "backline"
       },
       {
         "unitId": "cuirassier",
-        "count": 1e9,
+        "count": 5e8,
         "label": "Cuirassiers",
         "formation": "rush"
       }
     ],
     "bonuses": [
       {
+        "type": "costReductionFactor",
+        "destination": "allBuildings.costs.all.factor",
+        "value": 0.95
+      },
+      {
         "type": "attributeMultiplier",
-        "destination": "military",
-        "value": 1.05
+        "destination": "advancedProduction.worker.efficiency",
+        "value": 2
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "science",
+        "value": 2
       }
     ],
     "unlocks": []
@@ -1031,44 +1041,57 @@
     "enemyArmy": [
       {
         "unitId": "line_infantry",
-        "count": 600000,
+        "count":1.1e9,
         "label": "Infantry brigades",
-        "formation": "frontline"
+        "formation": "shield_wall"
       },
       {
         "unitId": "rifleman",
-        "count": 780000,
+        "count": 1.1e9,
         "label": "Rifle lines",
         "formation": "backline"
       },
       {
         "unitId": "lancer",
-        "count": 300000,
+        "count": 8e8,
         "label": "Cavalry screen",
         "formation": "rush"
       },
       {
         "unitId": "gatling",
-        "count": 540000,
+        "count": 7e8,
         "label": "Gatling batteries",
         "formation": "backline"
       },
       {
         "unitId": "howitzer_ind",
-        "count": 480000,
+        "count": 7e8,
         "label": "Rifled artillery",
         "formation": "backline"
       },
       {
         "unitId": "ironclad",
-        "count": 300000,
+        "count": 2e8,
         "label": "River ironclads",
         "formation": "frontline"
       },
       {
         "unitId": "dragoon_ind",
-        "count": 300000,
+        "count": 8e8,
         "label": "Mounted scouts",
+        "formation": "skirmish"
+      }
+      ,
+      {
+        "unitId": "zeppelin",
+        "count": 2e7,
+        "label": "Observation airships",
+        "formation": "backline"
+      },
+      {
+        "unitId": "biplane",
+        "count": 2e7,
+        "label": "Scout aircraft",
         "formation": "skirmish"
       }
     ],

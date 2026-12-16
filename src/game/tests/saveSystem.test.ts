@@ -23,6 +23,7 @@ import {
   saveToBase64,
   saveToJson,
   saveToXml,
+  serializeAutosaveCandidates,
   serializeSave,
   toBase64,
   type SaveData,
@@ -49,6 +50,7 @@ import { encounterDefinitions } from "../encounters";
 import { researchDefinitions } from "../research";
 import { unitDefinitions } from "../units";
 import { upgradeDefinitions } from "../upgrades";
+import { createDevLog } from "../devLog";
 import offlineGainVectors from "../../../tools/simulation/tests/offlineGainVectors.json";
 
 /** A state that exercises every field the save has to carry. */
@@ -312,6 +314,20 @@ describe("save document identity", () => {
     expect(restored.actionMultiplier).toBe("Max");
     expect(restored.largeMultiplier).toBe(1000000);
     expect(restored.dismissedAchievements).toEqual(["click100"]);
+  });
+
+  it("offers a state-preserving autosave without diagnostic history", () => {
+    const data = createSaveData(sampleState(), "autosave", 1, {
+      devLog: createDevLog("dev-run"),
+    });
+    const [withLog, withoutLog] = serializeAutosaveCandidates(data);
+    const fullDocument = JSON.parse(withLog) as Record<string, unknown>;
+    const fallbackDocument = JSON.parse(withoutLog) as Record<string, unknown>;
+
+    expect(fullDocument).toHaveProperty("devLog");
+    expect(fallbackDocument).not.toHaveProperty("devLog");
+    expect(fallbackDocument.resources).toEqual(data.resources);
+    expect(serializeAutosaveCandidates(data, false)).toEqual([withoutLog]);
   });
 
   it("stores repeated buildings as counts instead of an entry per building", () => {

@@ -103,6 +103,7 @@ import {
   remapSaveIds,
   saveFileName,
   saveFromJson,
+  serializeAutosaveCandidates,
   serializeSave,
   type SaveData,
   type SaveFormat,
@@ -312,11 +313,12 @@ const readStoredSave = (): string | null => {
   }
 };
 
-const writeStoredSave = (text: string): void => {
+const writeStoredSave = (text: string): boolean => {
   try {
     window.localStorage.setItem(saveStorageKey, text);
+    return true;
   } catch {
-    // Private mode or a full quota: the in-memory run continues either way.
+    return false;
   }
 };
 
@@ -490,6 +492,9 @@ function App() {
   const [saveFormat, setSaveFormat] = useState<SaveFormat>(loadSaveFormat);
   const [saveGuid, setSaveGuid] = useState<SaveGuid>("");
   const [lastSavedAtMs, setLastSavedAtMs] = useState<number | null>(null);
+  const [saveStorageWarning, setSaveStorageWarning] = useState<string | null>(
+    null,
+  );
   /** A loaded save waiting behind the offline-gain panel. */
   const [pendingLoad, setPendingLoad] = useState<{
     state: CivilizationState;
@@ -517,6 +522,7 @@ function App() {
     guid: SaveGuid;
     createdAtMs: number;
   } | null>(null);
+  const skipDevLogInAutosaveRef = useRef(false);
   /** The latest state, so the autosave timer writes without a state updater. */
   const gameStateRef = useRef(gameState);
   useEffect(() => {
@@ -1185,6 +1191,45 @@ function App() {
     return identity;
   };
 
+  const persistInternalSave = useCallback((data: SaveData): void => {
+    let status: "saved" | "saved-without-log" | "failed" = "failed";
+    const includeDevLog = !skipDevLogInAutosaveRef.current;
+    const candidates = serializeAutosaveCandidates(data, includeDevLog);
+    for (let index = 0; index < candidates.length; index += 1) {
+      if (writeStoredSave(candidates[index])) {
+        status =
+          data.devLog && (!includeDevLog || index > 0)
+            ? "saved-without-log"
+            : "saved";
+        break;
+      }
+    }
+
+    if (status === "failed" && data.devLog && includeDevLog) {
+      skipDevLogInAutosaveRef.current = true;
+      const stateOnly = serializeAutosaveCandidates(data, false)[0];
+      if (writeStoredSave(stateOnly)) status = "saved-without-log";
+    }
+
+    if (status === "saved-without-log") {
+      skipDevLogInAutosaveRef.current = true;
+    }
+
+    if (status === "failed") {
+      setSaveStorageWarning(
+        "Autosave failed: browser storage is full or unavailable. Download a backup.",
+      );
+      return;
+    }
+
+    setLastSavedAtMs(data.savedAtMs);
+    setSaveStorageWarning(
+      status === "saved-without-log"
+        ? "Game saved; browser storage is full, so the diagnostic run log was omitted."
+        : null,
+    );
+  }, []);
+
   /** Write the internal autosave document; shared by autosave and Save. */
   const writeInternalSave = useCallback(
     (
@@ -1198,11 +1243,10 @@ function App() {
         // Read through the ref so the writer never has to re-subscribe.
         devLog: devLogRef.current ?? undefined,
       });
-      writeStoredSave(serializeSave(data, "json"));
-      setLastSavedAtMs(data.savedAtMs);
+      persistInternalSave(data);
       return data;
     },
-    [multiplier, largeMultiplier, dismissedAchievements],
+    [multiplier, largeMultiplier, dismissedAchievements, persistInternalSave],
   );
 
   /**
@@ -1215,6 +1259,7 @@ function App() {
     options: { offlineGain: boolean; source: string },
   ): void => {
     resetBattlePlayback();
+    skipDevLogInAutosaveRef.current = false;
     const repaired = remapSaveIds(
       data,
       (id) =>
@@ -1305,8 +1350,7 @@ function App() {
         devLog: devLogRef.current ?? undefined,
       },
     );
-    writeStoredSave(serializeSave(reinstalled, "json"));
-    setLastSavedAtMs(reinstalled.savedAtMs);
+    persistInternalSave(reinstalled);
 
     if (!hasGains || elapsedMs <= 0) {
       setGameState(nextState);
@@ -1533,8 +1577,10 @@ function App() {
     resetBattlePlayback();
     clearStoredSave();
     saveIdentityRef.current = null;
+    skipDevLogInAutosaveRef.current = false;
     setSaveGuid("");
     setLastSavedAtMs(null);
+    setSaveStorageWarning(null);
     setPendingLoad(null);
     setMultiplier(1);
     setLargeMultiplier(100);
@@ -3087,10 +3133,11 @@ function App() {
                   <p className="eyebrow">Save</p>
                   <h3>Autosave &amp; backup</h3>
                 </div>
-                <span>
-                  {lastSavedAtMs === null
-                    ? "not saved yet"
-                    : `saved at ${new Date(lastSavedAtMs).toLocaleTimeString()}`}
+                <span role="status">
+                  {saveStorageWarning ??
+                    (lastSavedAtMs === null
+                      ? "not saved yet"
+                      : `saved at ${new Date(lastSavedAtMs).toLocaleTimeString()}`)}
                 </span>
               </div>
               <p className="dev-tools-copy">

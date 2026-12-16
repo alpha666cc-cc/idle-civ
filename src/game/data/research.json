@@ -3393,7 +3393,7 @@
       {
         "type": "costReductionPercent",
         "destination": "allUnits.costs.all",
-        "value": "0.01"
+        "value": "0.98"
       }
     ],
     "unlocks": [],

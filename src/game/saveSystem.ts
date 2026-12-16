@@ -221,6 +221,19 @@ export const generateSaveGuid = (): SaveGuid => {
 export const saveToJson = (data: SaveData): string =>
   JSON.stringify(data, null, 2);
 
+/** Keep diagnostic history optional when a browser's storage quota is tight. */
+export const serializeAutosaveCandidates = (
+  data: SaveData,
+  includeDevLog = true,
+): string[] => {
+  if (!data.devLog || !includeDevLog) {
+    const { devLog: _devLog, ...withoutDevLog } = data;
+    return [saveToJson(withoutDevLog)];
+  }
+  const { devLog: _devLog, ...withoutDevLog } = data;
+  return [saveToJson(data), saveToJson(withoutDevLog)];
+};
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 

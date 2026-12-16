@@ -1750,7 +1750,7 @@
     "domain": "ground",
     "tags": ["ranged", "antiArmor"],
     "canHit": ["ground", "air"],
-    "bonusVs": ["infantry"],
+    "bonusVs": ["infantry","air"],
     "hp": 2e7,
     "attack": 6e6,
     "armor": 0.2,
