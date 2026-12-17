@@ -1873,7 +1873,7 @@
     "domain": "air",
     "tags": ["air", "ranged"],
     "canHit": ["ground", "air"],
-    "bonusVs": [],
+    "bonusVs": ["naval"],
     "hp": 2e7,
     "attack": 5e6,
     "armor": 0.1,

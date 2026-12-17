@@ -1041,56 +1041,55 @@
     "enemyArmy": [
       {
         "unitId": "line_infantry",
-        "count":1.1e9,
+        "count":10e9,
         "label": "Infantry brigades",
         "formation": "shield_wall"
       },
       {
         "unitId": "rifleman",
-        "count": 1.1e9,
+        "count": 10e9,
         "label": "Rifle lines",
         "formation": "backline"
       },
       {
         "unitId": "lancer",
-        "count": 8e8,
+        "count": 40e8,
         "label": "Cavalry screen",
         "formation": "rush"
       },
       {
         "unitId": "gatling",
-        "count": 7e8,
+        "count": 40e8,
         "label": "Gatling batteries",
         "formation": "backline"
       },
       {
         "unitId": "howitzer_ind",
-        "count": 7e8,
+        "count": 40e8,
         "label": "Rifled artillery",
         "formation": "backline"
       },
       {
         "unitId": "ironclad",
-        "count": 2e8,
+        "count": 16.35e8,
         "label": "River ironclads",
         "formation": "frontline"
       },
       {
         "unitId": "dragoon_ind",
-        "count": 8e8,
+        "count": 40e8,
         "label": "Mounted scouts",
         "formation": "skirmish"
-      }
-      ,
+      },
       {
         "unitId": "zeppelin",
-        "count": 2e7,
+        "count": 5e8,
         "label": "Observation airships",
         "formation": "backline"
       },
       {
         "unitId": "biplane",
-        "count": 2e7,
+        "count": 5e8,
         "label": "Scout aircraft",
         "formation": "skirmish"
       }
