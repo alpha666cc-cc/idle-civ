@@ -2480,6 +2480,7 @@ function App() {
               gameState={gameState}
               setGameState={setGameState}
               fmt={fmt}
+              devMode={devMode}
               onOpenGamepedia={openGamepediaAt}
             />
           )}

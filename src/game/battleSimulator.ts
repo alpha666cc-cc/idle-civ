@@ -3225,6 +3225,24 @@ export const solveBattlePlan = (
   };
 
   const seeds = new Map<string, SimulatorArmy>();
+  const ownedReinforcement = new Map<string, ExpNumber>();
+  // Relative counts let the search probe small top-ups at late-game scales.
+  const ownedReinforcementRate = ExpNumber.fromNumber(0.01);
+  for (const unitId of candidateIds) {
+    const ownedCount = ownedArmy.get(unitId) ?? ExpNumber.ZERO;
+    if (!ownedCount.gt(ExpNumber.ZERO)) continue;
+    ownedReinforcement.set(
+      unitId,
+      ExpNumber.max(
+        ExpNumber.ONE,
+        ownedCount.mul(ownedReinforcementRate).ceil(),
+      ),
+    );
+  }
+  if (ownedReinforcement.size > 0) {
+    seeds.set("owned-roster:1%", ownedReinforcement);
+  }
+
   for (const unitId of candidateIds) {
     const threshold = findSoloThreshold(unitId);
     if (threshold) {
@@ -3516,6 +3534,28 @@ export const solveBattlePlan = (
 
   const registerPlan = (composition: SimulatorArmy): void => {
     const seedTactics = optimizeTactics(composition);
+    if (wins(composition, seedTactics.formations, seedTactics.orders)) {
+      const seedTotal = mergeSimulatorArmy(ownedArmy, composition);
+      const seedMilitary = compositionCost(composition, context);
+      const seedKey = armyCompositionKey(composition);
+      const existingSeed = pareto.get(seedKey);
+      if (
+        !existingSeed ||
+        seedMilitary.lt(existingSeed.military)
+      ) {
+        pareto.set(seedKey, {
+          composition,
+          totalComposition: seedTotal,
+          military: seedMilitary,
+          totalCost: sumCosts(composition, context),
+          research: context.getResearch(
+            additionalUnitIds(ownedArmy, composition),
+          ),
+          formations: seedTactics.formations,
+          orders: seedTactics.orders,
+        });
+      }
+    }
     const trimmed = trimComposition(composition, seedTactics);
     if (trimmed.size === 0) return;
     const tactics = optimizeTactics(trimmed);
@@ -3566,7 +3606,7 @@ export const solveBattlePlan = (
   const chosen = primary;
   const alternatives = plans
     .slice(1, 13)
-    .filter((plan) => plan.composition.size <= chosen.composition.size + 4);
+    .filter((plan) => plan.composition.size <= 16);
 
   return {
     ...chosen,

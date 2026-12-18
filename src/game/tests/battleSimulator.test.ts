@@ -91,6 +91,29 @@ describe("battle simulator current army", () => {
     expect(result?.military.toNumber()).toBe(60);
   });
 
+  it("uses a proportional reinforcement seed to retune a close owned army", () => {
+    const owned = ownedWarriors(100);
+    const mockContext = {
+      ...context(),
+      winsWithFormationsAndOrders: (
+        total: SimulatorTotalArmy,
+        formations: ReadonlyMap<string, string>,
+      ) =>
+        (total.get("warrior")?.toNumber() ?? 0) >= 101 &&
+        formations.get("warrior") === "turtle",
+    };
+
+    const result = solveBattlePlan(
+      "age2_2_cannae",
+      [warrior],
+      mockContext,
+      { ownedArmy: owned },
+    );
+
+    expect(result?.composition.get("warrior")?.toNumber()).toBe(1);
+    expect(result?.formations.get("warrior")).toBe("turtle");
+  });
+
   it("lets a standard elephant close two positions to attack hoplites", () => {
     const elephant = findUnitDefinition("elephant_iron");
     const hoplite = findUnitDefinition("hoplite");

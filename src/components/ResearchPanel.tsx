@@ -8,6 +8,7 @@ import { researchDefinitions, type ResearchDefinition } from "../game/research";
 import { unitDefinitions } from "../game/units";
 import { findFormationDefinition } from "../game/formations";
 import { ExpNumber } from "../game/expNumber";
+import { formatDuration } from "../game/numberFormat";
 import { describeBonus } from "./researchBonusDescription";
 import {
   AGE_CARD_ROWS,
@@ -28,6 +29,7 @@ type Props = {
     update: (current: CivilizationState) => CivilizationState,
   ) => void;
   fmt: (value: ExpNumber | number) => string;
+  devMode: boolean;
   onOpenGamepedia: (id: string) => void;
 };
 
@@ -426,6 +428,7 @@ export default function ResearchPanel({
   gameState,
   setGameState,
   fmt,
+  devMode,
   onOpenGamepedia,
 }: Props) {
   const layout = useMemo(() => buildLayout(), []);
@@ -433,6 +436,24 @@ export default function ResearchPanel({
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const nextResearchCost = gameState.getResearchNextCost()[0];
   const currentAge = gameState.getCurrentAge();
+  const scienceNeeded = ExpNumber.max(
+    ExpNumber.ZERO,
+    nextResearchCost.base.sub(gameState.resources.science),
+  );
+  const scienceRate = gameState.computeResourceRate("science");
+  const secondsToNextResearch = scienceNeeded.isZero
+    ? ExpNumber.ZERO
+    : scienceRate.gt(ExpNumber.ZERO)
+      ? scienceNeeded.div(scienceRate)
+      : null;
+  const timeToNextResearch =
+    secondsToNextResearch === null
+      ? "∞"
+      : secondsToNextResearch.lte(
+            ExpNumber.fromNumber(Number.MAX_SAFE_INTEGER),
+          )
+        ? formatDuration(secondsToNextResearch.toNumber() * 1000)
+        : `${fmt(secondsToNextResearch)}s`;
 
   const relatedKeys = useMemo(() => {
     if (!selectedKey) return new Set<string>();
@@ -503,6 +524,14 @@ export default function ResearchPanel({
         >
           <FlaskConical size={13} strokeWidth={1.7} aria-hidden />
           {fmt(gameState.resources.science)} / {fmt(nextResearchCost.base)}
+          {devMode && (
+            <span
+              className="research-time-to-next"
+              title="Estimated time to afford the next research at the current net science rate"
+            >
+              · {timeToNextResearch}
+            </span>
+          )}
         </p>
         <p className="research-progress">
           {gameState.boughtResearch.length} / {researchDefinitions.length}{" "}

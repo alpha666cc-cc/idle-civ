@@ -3139,7 +3139,7 @@
       {
         "type": "costReductionFactor",
         "destination": "people.costs.all.factor",
-        "value": "0.90"
+        "value": "0.88"
       },
       {
         "type": "attributeFlat",

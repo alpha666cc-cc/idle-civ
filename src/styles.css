@@ -1821,7 +1821,7 @@ button:focus-visible {
   min-height: 0;
   max-height: 100dvh;
   overflow: hidden;
-  padding: 38px 22px 100px;
+  padding: 38px 12px 100px;
   background: #f0f0e8;
   color: var(--ink);
   border-left: 1px solid rgba(32, 38, 34, 0.08);
@@ -2554,8 +2554,8 @@ button:focus-visible {
     padding-right: 25px;
   }
   .buildings-panel {
-    padding-left: 15px;
-    padding-right: 15px;
+    padding-left: 5px;
+    padding-right: 5px;
   }
 }
 @media (max-width: 860px) {
@@ -2577,7 +2577,7 @@ button:focus-visible {
   }
   .buildings-panel {
     grid-column: 1 / -1;
-    padding: 27px 22px 132px;
+    padding: 27px 12px 132px;
   }
   .building-grid {
     grid-template-columns: 1fr;
@@ -2638,7 +2638,7 @@ button:focus-visible {
     padding: 27px 18px 22px;
   }
   .buildings-panel {
-    padding: 24px 16px 132px;
+    padding: 24px 6px 132px;
   }
   .building-grid {
     grid-template-columns: 1fr;
@@ -3076,6 +3076,10 @@ button:focus-visible {
   font-family: "DM Mono", monospace;
   font-size: 0.8rem;
   color: var(--ink-soft);
+}
+
+.research-time-to-next {
+  color: var(--muted);
 }
 
 .research-scroll {
