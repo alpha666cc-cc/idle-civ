@@ -10,7 +10,7 @@ import {
 } from "../battleSimulator";
 import { ExpNumber } from "../expNumber";
 import { simulateBattle, simulateBattleOutcome } from "../battle";
-import { findUnitDefinition } from "../units";
+import { findUnitDefinition, unitDefinitions } from "../units";
 
 const battleId = "age0_1_first_fire";
 const warrior = findUnitDefinition("warrior");
@@ -40,6 +40,55 @@ const context = () => ({
 });
 
 describe("battle simulator current army", () => {
+  it("uses the attacker's counter damage stat when bonusVs tags match", () => {
+    const pair = unitDefinitions.flatMap((attacker) =>
+      unitDefinitions
+        .filter(
+          (target) =>
+            attacker.canHit.includes(target.domain) &&
+            attacker.bonusVs.some((tag) => target.tags.includes(tag)),
+        )
+        .map((target) => ({ attacker, target })),
+    )[0];
+    if (!pair) throw new Error("No counter matchup is available for testing.");
+
+    const simulate = (bonusVsMultiplier: ExpNumber) =>
+      simulateBattle(
+        [
+          {
+            unitId: pair.attacker.key,
+            count: ExpNumber.fromNumber(1e100),
+            stats: pair.attacker.stats,
+            bonusVsMultiplier,
+          },
+        ],
+        [
+          {
+            unitId: pair.target.key,
+            count: ExpNumber.fromNumber(1e100),
+            stats: pair.target.stats,
+          },
+        ],
+      );
+    const findCounterHit = (battle: ReturnType<typeof simulateBattle>) =>
+      battle.rounds
+        .flatMap((round) => round.attacks)
+        .find(
+          (attack) =>
+            attack.attackerId === pair.attacker.key &&
+            attack.targetId === pair.target.key,
+        );
+    const baseHit = findCounterHit(simulate(ExpNumber.fromNumber(1.5)));
+    const doubledHit = findCounterHit(simulate(ExpNumber.fromNumber(3)));
+
+    expect(baseHit).toBeDefined();
+    expect(doubledHit).toBeDefined();
+    expect(
+      doubledHit?.targetDamage.div(baseHit?.targetDamage ?? ExpNumber.ONE)
+        .toNumber(),
+    ).toBeCloseTo(2, 10);
+  });
+
   it("accepts a matching historical seed as an immediate winning plan", () => {
     const historicalSeeds: readonly SimulatorHistoricalSeed[] = [{
       playerArmy: [{

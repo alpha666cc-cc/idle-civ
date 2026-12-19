@@ -120,6 +120,32 @@ const buyPrerequisiteClosure = (
 };
 
 describe("research data integrity", () => {
+  it("applies Submersible Hulls' counter multiplier to players and the Somme", () => {
+    const base = stateWith(0);
+    expect(base.getAttributeValue("bonusVsMultiplier").toNumber()).toBe(1.5);
+
+    const bought = stateWith(
+      0,
+      [],
+      { warrior: ExpNumber.ONE },
+      1,
+      [],
+      [],
+      undefined,
+      ["submersible_hulls"],
+    );
+    expect(bought.getAttributeValue("bonusVsMultiplier").toNumber()).toBe(3);
+    expect(
+      bought.getArmyStacks()[0].bonusVsMultiplier?.toNumber(),
+    ).toBe(3);
+
+    const sommeEnemy = base.getEnemyStacks("age5_boss_somme");
+    expect(sommeEnemy.length).toBeGreaterThan(0);
+    expect(
+      sommeEnemy.every((stack) => stack.bonusVsMultiplier?.eq(ExpNumber.fromNumber(3))),
+    ).toBe(true);
+  });
+
   it("doubles the offline time cap with Clockwork Mechanics", () => {
     const state = stateWith(
       0,

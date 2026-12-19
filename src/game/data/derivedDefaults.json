@@ -5,6 +5,7 @@
   "workerDiversityExponent": 1,
   "workerDiversitySpeed": 1,
   "buildingCostMultiplier": 1,
+  "bonusVsMultiplier": 1.5,
   "wastedResources": 0,
   "tradeProductionMultiplier": 1,
   "tradeProductionBase": 1,

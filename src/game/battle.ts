@@ -16,6 +16,7 @@ import {
   type UnitDomain,
   type UnitStats,
 } from "./units";
+import { getDerivedAttributeDefault } from "./attributes";
 
 /**
  * The battle model (AGENTS.md §14, roadmap Milestone 8).
@@ -53,6 +54,8 @@ export type ArmyStack = {
   readonly targetTag?: string;
   /** Formation: positioning + stat trades; `standard` if unset. */
   readonly formation?: FormationId;
+  /** Multiplier when this unit's `bonusVs` tags match its target's tags. */
+  readonly bonusVsMultiplier?: ExpNumber;
 };
 
 /** Battle targeting orders (re-exported from orders.ts for convenience) */
@@ -129,8 +132,9 @@ export type BattleSimulation = {
 
 /** A battle that has not resolved by then is a stalemate (counted as a loss). */
 export const maximumRounds = 101;
-/** Bonus damage against a tagged target (`bonusVs`), as in the prototype. */
-const bonusVsMultiplier = 1.5;
+const defaultBonusVsMultiplier = ExpNumber.fromNumber(
+  getDerivedAttributeDefault("bonusVsMultiplier"),
+);
 
 /**
  * Apply formation stat bonuses to unit stats.
@@ -217,6 +221,7 @@ type Fighter = {
   readonly domain: UnitDomain;
   readonly canHit: readonly UnitDomain[];
   readonly bonusVs: readonly string[];
+  readonly bonusVsMultiplier: ExpNumber;
   readonly tags: readonly string[];
   /** Effective hit points of one full-health unit. */
   readonly hitPoints: ExpNumber;
@@ -293,6 +298,8 @@ const buildFighters = (
           domain: definition.domain,
           canHit: definition.canHit,
           bonusVs: definition.bonusVs,
+          bonusVsMultiplier:
+            stack.bonusVsMultiplier ?? defaultBonusVsMultiplier,
           tags: definition.tags,
           hitPoints,
           initialCount: stack.count,
@@ -344,30 +351,43 @@ const canAttackDomain = (attacker: Fighter, target: Fighter): boolean =>
   );
 
 /** Contextual damage multipliers, kept identical to the prototype's rules. */
-const matchupMultiplier = (attacker: Fighter, target: Fighter): number => {
-  let multiplier = 1;
+const matchupMultiplier = (
+  attacker: Fighter,
+  target: Fighter,
+): ExpNumber => {
+  let multiplier = ExpNumber.ONE;
   // A formation may declare damage dealt to tagged targets (e.g. Pike Square
   // spears cavalry).
   const damageDealtVs =
     findFormationDefinition(attacker.formation)?.damageDealtVs ?? [];
   for (const rule of damageDealtVs) {
-    if (target.tags.includes(rule.tag)) multiplier *= rule.multiplier;
+    if (target.tags.includes(rule.tag)) {
+      multiplier = multiplier.mul(ExpNumber.fromNumber(rule.multiplier));
+    }
   }
   // A formation may declare damage taken from tagged attackers (e.g. Turtle
   // shields against `ranged` fire).
   const damageTakenVs =
     findFormationDefinition(target.formation)?.damageTakenVs ?? [];
   for (const rule of damageTakenVs) {
-    if (attacker.tags.includes(rule.tag)) multiplier *= rule.multiplier;
+    if (attacker.tags.includes(rule.tag)) {
+      multiplier = multiplier.mul(ExpNumber.fromNumber(rule.multiplier));
+    }
   }
   if (attacker.bonusVs.some((tag) => target.tags.includes(tag))) {
-    multiplier *= bonusVsMultiplier;
+    multiplier = multiplier.mul(attacker.bonusVsMultiplier);
   }
-  if (attacker.domain === "air" && target.domain === "naval") multiplier *= 1.2;
+  if (attacker.domain === "air" && target.domain === "naval") {
+    multiplier = multiplier.mul(ExpNumber.fromNumber(1.2));
+  }
   if (attacker.domain === "naval" && target.domain === "ground") {
-    multiplier *= attacker.stats.range / 10;
+    multiplier = multiplier.mul(
+      ExpNumber.fromNumber(attacker.stats.range / 10),
+    );
   }
-  if (target.domain === "air" && attacker.stats.range <= 1) multiplier *= 0.3;
+  if (target.domain === "air" && attacker.stats.range <= 1) {
+    multiplier = multiplier.mul(ExpNumber.fromNumber(0.3));
+  }
   return multiplier;
 };
 
@@ -502,7 +522,7 @@ const applyScreening = (
     const screenMultiplier = matchupMultiplier(attacker, fighter);
     const reduced = damage
       .mul(ExpNumber.fromNumber(allocatedShare))
-      .mul(ExpNumber.fromNumber(screenMultiplier));
+      .mul(screenMultiplier);
     fighter.hpPool = ExpNumber.max(ExpNumber.ZERO, fighter.hpPool.sub(reduced));
   }
   // The target takes the rest of the damage, which is the original minus what was screened(matchup excluded).
@@ -684,7 +704,7 @@ const simulateBattleInternal = (
       );
       // The target's own resistances apply only to what reaches it after screening.
       const targetDamage = damage.mul(
-        ExpNumber.fromNumber(matchupMultiplier(attacker, target)),
+        matchupMultiplier(attacker, target),
       );
       target.hpPool = ExpNumber.max(
         ExpNumber.ZERO,

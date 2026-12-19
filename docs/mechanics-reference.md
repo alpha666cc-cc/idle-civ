@@ -219,7 +219,7 @@ livingCount = ceil(hpPool / hitPoints)
 | --- | --- | --- |
 | `initialDistance` | **20** | armies deploy this far apart; range gates who may fire |
 | `maximumRounds` | **200** | unresolved by then ⇒ `stalemate`, counted as a loss |
-| `bonusVsMultiplier` | **1.5** | damage multiplier against a countered tag |
+| `bonusVsMultiplier` | **1.5** | derived stat: damage multiplier against a countered tag; Submersible Hulls multiplies it by 2 |
 | `screeningShare` | **0.25** | normal and protective screening pools; combined cap **0.50** |
 
 ### One round (one second of playback)
@@ -235,7 +235,7 @@ makes naval viable at all.
 **Damage multipliers (`matchupMultiplier`)** — all four multiply together:
 
 ```
-×1.5            attacker.bonusVs intersects target.tags
+×bonusVsMultiplier  attacker.bonusVs intersects target.tags
 ×1.2            air attacker vs naval target
 ×(range / 10)   naval attacker vs ground target   ← ships scale WITH their range
 ×0.3            air target hit by a range<=1 attacker

@@ -19,6 +19,12 @@ const unitsData = JSON.parse(
 const encountersData = JSON.parse(
   readFileSync(join(__dirname, "../../src/game/data/encounters.json"), "utf8"),
 );
+const derivedDefaults = JSON.parse(
+  readFileSync(
+    join(__dirname, "../../src/game/data/derivedDefaults.json"),
+    "utf8",
+  ),
+);
 
 // Simple ExpNumber implementation for simulation
 class ExpNumber {
@@ -169,7 +175,7 @@ function simulateRealisticBattle(playerUnits, enemyUnits) {
   const initialDistance = 20;
   const maximumRounds = 200;
   const shoreRange = 7;
-  const bonusVsMultiplier = 1.5;
+  const bonusVsMultiplier = derivedDefaults.bonusVsMultiplier;
 
   // Build fighter objects
   const buildFighters = (units, side) => {

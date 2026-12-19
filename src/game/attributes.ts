@@ -60,6 +60,7 @@ export type ResourceKey =
 export type DerivedAttributeKey =
   | "clickPower"
   | "autoClickRate"
+  | "bonusVsMultiplier"
   | "workerDiversity"
   | "workerDiversityExponent"
   | "workerDiversitySpeed"

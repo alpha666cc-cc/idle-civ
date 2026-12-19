@@ -3385,8 +3385,13 @@
     "bonuses": [
       {
         "type": "attributeMultiplier",
-        "destination": "tag.naval.attack",
-        "value": "1.5"
+        "destination": "unitAll.hp",
+        "value": "2"
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "bonusVsMultiplier",
+        "value": "2"
       }
     ],
     "unlocks": ["sub_early"],

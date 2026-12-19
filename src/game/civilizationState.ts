@@ -421,6 +421,7 @@ const compoundStatValue = (
 
 for (const key of [
   "buildingCostMultiplier",
+  "bonusVsMultiplier",
   "wastedResources",
   "tradeProductionMultiplier",
   "tradeRoutes",
@@ -3486,6 +3487,7 @@ export class CivilizationState {
           unitId: unit.key,
           count,
           stats,
+          bonusVsMultiplier: this.getAttributeValue("bonusVsMultiplier"),
           order: this.getUnitOrder(unit.key),
           formation: this.getUnitFormation(unit.key),
           targetDomain: this.getUnitTargetDomain(unit.key),
@@ -3900,6 +3902,27 @@ export class CivilizationState {
       ...additionalResearchIds,
     ];
     const boosts = [...researchBonusesForIds(researchIds)];
+    const bonusVsFlat = boosts.reduce(
+      (total, [, bonus]) =>
+        bonus.destination === "bonusVsMultiplier" &&
+        bonus.type === "attributeFlat"
+          ? total.add(bonus.value)
+          : total,
+      ExpNumber.ZERO,
+    );
+    const bonusVsMultipliers = boosts.reduce(
+      (total, [, bonus]) =>
+        bonus.destination === "bonusVsMultiplier" &&
+        bonus.type === "attributeMultiplier"
+          ? total.mul(bonus.value)
+          : total,
+      ExpNumber.ONE,
+    );
+    const bonusVsMultiplier = ExpNumber.fromNumber(
+      getDerivedAttributeDefault("bonusVsMultiplier"),
+    )
+      .add(bonusVsFlat)
+      .mul(bonusVsMultipliers);
     const stacks: ArmyStack[] = [];
     for (const { unitId, count, formation, order } of encounter.enemyArmy) {
       const unit = findUnitDefinition(unitId);
@@ -3912,6 +3935,7 @@ export class CivilizationState {
         unitId,
         count: ExpNumber.fromNumber(count),
         stats,
+        bonusVsMultiplier,
         formation,
         order,
       });
