@@ -38,7 +38,6 @@ import {
 } from "./attributes";
 import {
   emptyWorkerSourceAssignments,
-  sumWorkerAssignmentsByResource,
   workerSourceDefinitions,
   workerSourceEfficiency,
   type WorkerSourceAssignments,
@@ -1348,10 +1347,21 @@ export class CivilizationState {
   ): ExpNumber {
     const coefficient = this.getWorkerDiversityCoefficient();
     if (coefficient.lte(ExpNumber.ZERO)) return ExpNumber.ONE;
-    const assignedWorkers =
-      workers ?? sumWorkerAssignmentsByResource(sourceAssignments);
+    const diversitySources = workerSourceDefinitions.filter(
+      ({ production }) => production === "multiplier",
+    );
     const workerCounts = productionDefinitions.map(
-      ({ key }) => assignedWorkers[key as ProductionResourceKey],
+      ({ key }) => {
+        const resourceKey = key as ProductionResourceKey;
+        if (workers) return workers[resourceKey];
+        return diversitySources.reduce(
+          (effectiveCount, source) =>
+            effectiveCount.mul(
+              sourceAssignments[source.id][resourceKey].add(ExpNumber.ONE),
+            ),
+          sourceAssignments.workers[resourceKey],
+        );
+      },
     );
     if (workerCounts.some((count) => count.lte(ExpNumber.ZERO))) {
       return ExpNumber.ONE;

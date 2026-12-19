@@ -15,6 +15,7 @@ import { emptyStatistics } from "../statistics";
 import type { Bonus } from "../bonus";
 import { UpgradeDefinition, upgradeDefinitions } from "../upgrades";
 import { achievementDefinitions } from "../achievements";
+import type { WorkerSourceAssignments } from "../workerSources";
 
 const allProductionKeys: ProductionResourceKey[] = [
   "food",
@@ -36,6 +37,7 @@ const stateWithBonusesAndWorkers = (
   resources = emptyResourceAmounts(),
   earnedAchievementIds: string[] = [],
   builtBuildings: Partial<Record<BuildingKey, number>> = {},
+  workerSourceAssignments: Partial<WorkerSourceAssignments> = {},
 ): CivilizationState =>
   new CivilizationState(
     resources,
@@ -59,6 +61,9 @@ const stateWithBonusesAndWorkers = (
     {},
     {},
     workerDiversityMultiplier,
+    {},
+    {},
+    workerSourceAssignments,
   );
 
 /** A minimal state with workers assigned. */
@@ -435,6 +440,27 @@ describe("productionPerWorker attributes", () => {
 
       expect(age3.getWorkerDiversityCeiling().toNumber()).toBe(8);
       expect(noTradeWorkers.getWorkerDiversityCeiling().toNumber()).toBe(1);
+    });
+
+    it("scales each resource's diversity count by its other worker sources", () => {
+      const state = stateWithBonusesAndWorkers(
+        [],
+        workersAt(10),
+        ["age1", "age2"],
+        ExpNumber.ONE,
+        emptyResourceAmounts(),
+        [],
+        {},
+        {
+          power: workersAt(1),
+          elves: workersAt(2),
+        },
+      );
+
+      expect(state.getWorkerDiversityCeiling().toNumber()).toBeCloseTo(
+        2 * Math.log10(10 * (1 + 1) * (2 + 1)),
+        9,
+      );
     });
 
     it("reaches the calibrated ×2, ×5, and ×10 ramp milestones", () => {

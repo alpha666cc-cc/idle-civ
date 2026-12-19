@@ -3096,6 +3096,11 @@
         "value": "100"
       },
       {
+        "type": "attributeMultiplier",
+        "destination": "gold",
+        "value": "10"
+      },
+      {
         "type": "costReductionPercent",
         "destination": "allBuildings.costs.all",
         "value": "0.90"
@@ -3139,7 +3144,7 @@
       {
         "type": "costReductionFactor",
         "destination": "people.costs.all.factor",
-        "value": "0.88"
+        "value": "0.85"
       },
       {
         "type": "attributeFlat",
@@ -3354,7 +3359,18 @@
     "age": 5,
     "category": "military",
     "prerequisites": ["trench_warfare", "cast_bronze_cannon"],
-    "bonuses": [],
+    "bonuses": [
+      {
+        "type": "attributeMultiplier",
+        "destination": "tag.ranged.attack",
+        "value": "1.5"
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "advancedProduction",
+        "value": "10"
+      }
+    ],
     "unlocks": ["howitzer_ind"],
     "ignored": []
   },
@@ -3386,14 +3402,19 @@
     "prerequisites": ["rapid_fire_mechanics"],
     "bonuses": [
       {
-        "type": "attributeMultiplier",
-        "destination": "unitAll.hp",
-        "value": "1.5"
-      },
-      {
         "type": "costReductionPercent",
         "destination": "allUnits.costs.all",
         "value": "0.98"
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "metalwork",
+        "value": "10000"
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "science",
+        "value": "2"
       }
     ],
     "unlocks": [],

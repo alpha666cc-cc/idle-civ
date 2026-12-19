@@ -49,7 +49,9 @@ The four **advanced production** resources (see §3) are worker-assignable at a 
 rate of 0.1/s per worker, and are also produced by their advanced buildings at 1/s each.
 Starting on entering Age 3, worker diversity ramps a shared production multiplier
 toward
-`workerDiversity × log10(minimum workers across all eight production resources)^workerDiversityExponent`.
+`workerDiversity × log10(minimum effective workers across all eight production resources)^workerDiversityExponent`,
+where each resource's effective workers are its base Workers multiplied by
+`(assigned workers from each other source + 1)`.
 The multiplier is 1 if any production resource has no workers; a staffing decrease
 clamps it to the new ceiling immediately, while a later increase must ramp up again.
 `workerDiversity`, `workerDiversityExponent` and `workerDiversity.Speed` are derived

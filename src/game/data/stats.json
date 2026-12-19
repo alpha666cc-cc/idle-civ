@@ -15,7 +15,7 @@
     "guid": "96c8bd46-342a-5bdf-9ae7-021d96638fd3",
     "key": "workerDiversity",
     "label": "Worker Diversity",
-    "description": "Base coefficient for the shared worker-output ceiling. The ceiling bonus is this value multiplied by the base-10 logarithm of the least-staffed production resource raised to Worker Diversity Exponent."
+    "description": "Base coefficient for the shared worker-output ceiling. The ceiling bonus is this value multiplied by the base-10 logarithm of the least effective-staffed production resource raised to Worker Diversity Exponent. Effective staffing is base Workers multiplied by one plus each other source's assigned workers for that resource."
   },
   {
     "guid": "5a85f812-1d48-511c-90e5-33547708e2fe",
