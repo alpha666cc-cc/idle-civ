@@ -3150,6 +3150,11 @@
         "type": "attributeFlat",
         "destination": "workerDiversityExponent",
         "value": "0.5"
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "zeppelin.attack",
+        "value": "50"
       }
     ],
     "unlocks": [],
@@ -3362,8 +3367,8 @@
     "bonuses": [
       {
         "type": "attributeMultiplier",
-        "destination": "tag.ranged.attack",
-        "value": "1.5"
+        "destination": "tag.siege.attack",
+        "value": "100"
       },
       {
         "type": "attributeMultiplier",
@@ -3386,7 +3391,12 @@
       {
         "type": "attributeMultiplier",
         "destination": "unitAll.hp",
-        "value": "2"
+        "value": "100"
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "tag.infantry.hp",
+        "value": "0.01"
       },
       {
         "type": "attributeMultiplier",
@@ -3752,8 +3762,8 @@
     "bonuses": [
       {
         "type": "attributeMultiplier",
-        "destination": "tag.infantry.hp",
-        "value": "1.5"
+        "destination": "tag.infantry.attack",
+        "value": "50"
       }
     ],
     "unlocks": ["ww1_infantry"],

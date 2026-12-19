@@ -505,14 +505,14 @@
   },
   "synthetic_fertilizers": {
     "column": 47,
-    "row": 3
+    "row": 2
   },
   "refining": {
     "column": 45,
     "row": 4
   },
   "pharmaceuticals": {
-    "column": 48,
+    "column": 47,
     "row": 4
   },
   "rifled_barrels": {

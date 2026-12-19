@@ -3,13 +3,17 @@ import type { LucideIcon } from "lucide-react";
 import { Castle, Check, FlaskConical, Lock } from "lucide-react";
 import type { CivilizationState } from "../game/civilizationState";
 import { ageDefinitions } from "../game/ages";
-import { buildingDefinitions, type BuildingKey } from "../game/buildings";
 import { researchDefinitions, type ResearchDefinition } from "../game/research";
 import { unitDefinitions } from "../game/units";
 import { findFormationDefinition } from "../game/formations";
 import { ExpNumber } from "../game/expNumber";
 import { formatDuration } from "../game/numberFormat";
 import { describeBonus } from "./researchBonusDescription";
+import {
+  bonusDisplayNote,
+  displayBonusForGroup,
+  groupBonusesForDisplay,
+} from "./bonusDisplayGroups";
 import {
   AGE_CARD_ROWS,
   AGE_HEADER_H,
@@ -243,9 +247,6 @@ const buildLayout = (): Layout => {
   };
 };
 
-const buildingNames = new Map(
-  buildingDefinitions.map((building) => [building.key, building.name]),
-);
 const unitNames = new Map(unitDefinitions.map((unit) => [unit.id, unit.name]));
 const formationNames = new Map<string, string>(
   [
@@ -267,31 +268,12 @@ const formationNames = new Map<string, string>(
 const describeEffects = (
   research: ResearchDefinition,
   fmt: Props["fmt"],
-): string[] => {
-  const buildingReductions = research.bonuses.filter(
-    (bonus) =>
-      bonus.type.startsWith("costReduction") &&
-      buildingNames.has(String(bonus.destination) as BuildingKey),
-  );
-  const effects = research.bonuses
-    .filter((bonus) => !buildingReductions.includes(bonus))
-    .map((bonus) => describeBonus(bonus, fmt));
-  if (buildingReductions.length === 0) return effects;
-  const coversEveryBuilding = buildingReductions.length === buildingNames.size;
-  const firstReduction = buildingReductions[0];
-  const samePercent = buildingReductions.every(
-    (bonus) =>
-      bonus.type === "costReductionPercent" &&
-      bonus.value.eq(firstReduction.value),
-  );
-  const summary =
-    coversEveryBuilding && samePercent
-      ? `All building costs −${fmt(
-          firstReduction.value.mul(ExpNumber.fromNumber(100)),
-        )}%`
-      : "Building costs reduced";
-  return [summary, ...effects];
-};
+): string[] =>
+  groupBonusesForDisplay(research.bonuses).map((group) => {
+    const description = describeBonus(displayBonusForGroup(group), fmt);
+    const note = bonusDisplayNote(group, fmt);
+    return note ? `${description} (${note})` : description;
+  });
 
 /** One research card: icon, name, effects, buy button. */
 const ResearchCard = ({

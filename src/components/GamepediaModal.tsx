@@ -52,6 +52,11 @@ import {
   bonusEffectLabel,
   bonusValueText,
 } from "./gamepediaBonusDescription";
+import {
+  bonusDisplayNote,
+  displayBonusForGroup,
+  groupBonusesForDisplay,
+} from "./bonusDisplayGroups";
 
 type GamepediaModalProps = {
   gameState: CivilizationState;
@@ -778,26 +783,54 @@ export default function GamepediaModal({
     </div>
   );
 
+  const renderBonusRows = (
+    bonuses: readonly Bonus[],
+    source?: string,
+  ) =>
+    groupBonusesForDisplay(bonuses).map((group, index) => {
+      const bonus = displayBonusForGroup(group);
+      const note = bonusDisplayNote(group, (value) =>
+        formatNumber(value, numberFormat),
+      );
+      return (
+        <div
+          className="gamepedia-effect-row"
+          key={`${source ?? ""}-${bonus.type}-${bonus.destination}-${index}`}
+        >
+          <div className="gamepedia-effect-copy">
+            {source && <>{renderReference(source)} — </>}
+            <span className="gamepedia-effect-meta">
+              {bonusEffectLabel(bonus)}
+              {note ? ` (${note})` : ""}
+            </span>
+          </div>
+          <strong className="gamepedia-effect-total">
+            {bonusValueText(bonus, numberFormat)}
+          </strong>
+        </div>
+      );
+    });
+
+  const renderSourcedBonusRows = (
+    bonuses: readonly (readonly [string, Bonus])[],
+  ) => {
+    const bySource = new Map<string, Bonus[]>();
+    for (const [source, bonus] of bonuses) {
+      const sourceBonuses = bySource.get(source) ?? [];
+      sourceBonuses.push(bonus);
+      bySource.set(source, sourceBonuses);
+    }
+    return [...bySource].flatMap(([source, sourceBonuses]) =>
+      renderBonusRows(sourceBonuses, source),
+    );
+  };
+
   const renderBonusList = (bonuses: readonly Bonus[], heading: string) =>
     bonuses.length > 0 ? (
       <>
         <p className="gamepedia-category">{heading}</p>
         <div className="gamepedia-effect-list">
-          {bonuses.map((bonus, index) => (
-            <div
-              className="gamepedia-effect-row"
-              key={`${bonus.type}-${bonus.destination}-${index}`}
-            >
-              <div className="gamepedia-effect-copy">
-                <span className="gamepedia-effect-meta">
-                  {bonusEffectLabel(bonus)}
-                </span>
-              </div>
-              <strong className="gamepedia-effect-total">
-                {bonusValueText(bonus, numberFormat)}
-              </strong>
-            </div>
-          ))}
+          {renderBonusRows(bonuses)}
         </div>
       </>
     ) : null;
@@ -861,21 +894,7 @@ export default function GamepediaModal({
 
         <p className="gamepedia-category">Effects</p>
         <div className="gamepedia-effect-list">
-          {upgrade.bonuses.map((bonus, index) => (
-            <div
-              className="gamepedia-effect-row"
-              key={`${bonus.type}-${bonus.destination}-${index}`}
-            >
-              <div className="gamepedia-effect-copy">
-                <span className="gamepedia-effect-meta">
-                  {bonusEffectLabel(bonus)}
-                </span>
-              </div>
-              <strong className="gamepedia-effect-total">
-                {bonusValueText(bonus, numberFormat)}
-              </strong>
-            </div>
-          ))}
+          {renderBonusRows(upgrade.bonuses)}
         </div>
 
         {renderRelated(entry)}
@@ -928,21 +947,7 @@ export default function GamepediaModal({
           <>
             <p className="gamepedia-category">Effects</p>
             <div className="gamepedia-effect-list">
-              {research.bonuses.map((bonus, index) => (
-                <div
-                  className="gamepedia-effect-row"
-                  key={`${bonus.type}-${bonus.destination}-${index}`}
-                >
-                  <div className="gamepedia-effect-copy">
-                    <span className="gamepedia-effect-meta">
-                      {bonusEffectLabel(bonus)}
-                    </span>
-                  </div>
-                  <strong className="gamepedia-effect-total">
-                    {bonusValueText(bonus, numberFormat)}
-                  </strong>
-                </div>
-              ))}
+              {renderBonusRows(research.bonuses)}
             </div>
           </>
         )}
@@ -998,21 +1003,7 @@ export default function GamepediaModal({
           <>
             <p className="gamepedia-category">Reward</p>
             <div className="gamepedia-effect-list">
-              {achievement.bonuses.map((bonus, index) => (
-                <div
-                  className="gamepedia-effect-row"
-                  key={`${bonus.type}-${bonus.destination}-${index}`}
-                >
-                  <div className="gamepedia-effect-copy">
-                    <span className="gamepedia-effect-meta">
-                      {bonusEffectLabel(bonus)}
-                    </span>
-                  </div>
-                  <strong className="gamepedia-effect-total">
-                    {bonusValueText(bonus, numberFormat)}
-                  </strong>
-                </div>
-              ))}
+              {renderBonusRows(achievement.bonuses)}
             </div>
           </>
         )}
@@ -1241,22 +1232,7 @@ export default function GamepediaModal({
           {statModifiers.length === 0 ? (
             <p>No active stat bonuses.</p>
           ) : (
-            statModifiers.map(([source, bonus], index) => (
-              <div
-                className="gamepedia-effect-row"
-                key={`${source}-${bonus.destination}-${index}`}
-              >
-                <div className="gamepedia-effect-copy">
-                  {renderReference(source)}
-                  <span className="gamepedia-effect-meta">
-                    {bonusEffectLabel(bonus)}
-                  </span>
-                </div>
-                <strong className="gamepedia-effect-total">
-                  {bonusValueText(bonus, numberFormat)}
-                </strong>
-              </div>
-            ))
+            renderSourcedBonusRows(statModifiers)
           )}
         </div>
         {renderRelated(entry)}
