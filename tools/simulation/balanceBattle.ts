@@ -256,6 +256,16 @@ const solveBoundary = (
       enemyCounts.get(stack.unitId) ?? stack.count.toNumber(),
     ),
   }));
+  const targetSelectors = new Map(
+    allCandidateIds.map((unitId) => [
+      unitId,
+      {
+        targetDomain: state.getUnitTargetDomain(unitId),
+        targetTag: state.getUnitTargetTag(unitId),
+      },
+    ]),
+  );
+  const bonusVsMultiplier = state.getAttributeValue("bonusVsMultiplier");
 
   const buildStacks = (
     composition: ReadonlyMap<string, ExpNumber>,
@@ -270,8 +280,11 @@ const solveBoundary = (
           unitId,
           count,
           stats,
+          bonusVsMultiplier,
           formation: formations?.get(unitId),
           order: orders?.get(unitId),
+          targetDomain: targetSelectors.get(unitId)?.targetDomain,
+          targetTag: targetSelectors.get(unitId)?.targetTag,
         },
       ];
     });
@@ -368,6 +381,18 @@ const solveBoundary = (
         requireMixed: true,
         availableFormations: [...state.getAvailableFormations()],
         availableOrders: [...state.getAvailableOrders()],
+        currentFormations: new Map(
+          Object.entries(state.unitFormations) as [
+            string,
+            FormationId,
+          ][],
+        ),
+        currentOrders: new Map(
+          Object.entries(state.unitOrders) as [
+            string,
+            OrderId,
+          ][],
+        ),
         historicalSeeds,
       },
     );

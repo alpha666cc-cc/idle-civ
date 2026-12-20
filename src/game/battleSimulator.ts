@@ -2011,6 +2011,16 @@ export const optimizeBattleTactics = (
     DEFAULT_FORMATION,
   );
   let orders = assignDefaults(availableOrders, initialOrders, DEFAULT_ORDER);
+  const ownedPlan = solveOwnedArmyTactics(
+    battleId,
+    context,
+    ownedArmy,
+    availableFormations,
+    availableOrders,
+    formations,
+    orders,
+  );
+  if (ownedPlan) return ownedPlan;
   let best: SimulatorResult | null = null;
   const allowedUnitIds = new Set([
     ...candidates.map(({ key }) => key),
@@ -2848,6 +2858,8 @@ export const solveBattlePlan = (
     requireMixed?: boolean;
     availableFormations?: readonly FormationId[];
     availableOrders?: readonly OrderId[];
+    currentFormations?: ReadonlyMap<string, FormationId>;
+    currentOrders?: ReadonlyMap<string, OrderId>;
     historicalSeeds?: readonly SimulatorHistoricalSeed[];
   } = {},
 ): SimulatorResult | null => {
@@ -2865,7 +2877,7 @@ export const solveBattlePlan = (
     .map(({ key }) => key)
     .filter((unitId) => findUnitDefinition(unitId) !== undefined);
 
-  if (candidateIds.length === 0) return null;
+  if (candidateIds.length === 0 && ownedArmy.size === 0) return null;
 
   const winCache = new Map<string, boolean>();
   const metricCache = new Map<string, SimulatorBattleMetrics>();
@@ -2943,10 +2955,24 @@ export const solveBattlePlan = (
   ].sort();
 
   const initialFormations = new Map<string, FormationId>(
-    allUnitIds.map((unitId) => [unitId, DEFAULT_FORMATION]),
+    allUnitIds.map((unitId) => {
+      const formation = options.currentFormations?.get(unitId);
+      return [
+        unitId,
+        formation && availableFormations.includes(formation)
+          ? formation
+          : DEFAULT_FORMATION,
+      ];
+    }),
   );
   const initialOrders = new Map<string, OrderId>(
-    allUnitIds.map((unitId) => [unitId, DEFAULT_ORDER]),
+    allUnitIds.map((unitId) => {
+      const order = options.currentOrders?.get(unitId);
+      return [
+        unitId,
+        order && availableOrders.includes(order) ? order : DEFAULT_ORDER,
+      ];
+    }),
   );
 
   const tacticIsBetter = (
@@ -3056,29 +3082,25 @@ export const solveBattlePlan = (
     return { formations, orders };
   };
 
-  if (
-    wins(
-      new Map(),
-      initialFormations,
-      initialOrders,
-    )
-  ) {
-    const ownedTactics = optimizeTactics(new Map());
-    const totalComposition = mergeSimulatorArmy(ownedArmy, new Map());
+  const ownedPlan = solveOwnedArmyTactics(
+    battleId,
+    context,
+    ownedArmy,
+    availableFormations,
+    availableOrders,
+    initialFormations,
+    initialOrders,
+  );
+  if (ownedPlan) {
     return {
-      composition: new Map(),
-      totalComposition,
-      military: ExpNumber.ZERO,
-      totalCost: [],
-      research: { ids: [], costs: [] },
-      formations: ownedTactics.formations,
-      orders: ownedTactics.orders,
+      ...ownedPlan,
       alternatives: [],
       searchStats: {
         tacticTests: 1,
         armyRefinementTests: 0,
         paretoPlansFound: 1,
         paretoPlansTruncated: false,
+        proofStatus: "proven",
       },
     };
   }

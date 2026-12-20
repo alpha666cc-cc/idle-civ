@@ -90,6 +90,7 @@ import {
   parseUnitStatTarget,
   unitDefinitions,
   unitStatTargetLabel,
+  type UnitDomain,
 } from "./game/units";
 import {
   SaveFormatError,
@@ -743,8 +744,17 @@ function App() {
         speed: stack.stats.speed,
         accuracy: stack.stats.accuracy,
       },
+      bonusVsMultiplier: stack.bonusVsMultiplier
+        ? {
+            s: stack.bonusVsMultiplier.sign,
+            m: stack.bonusVsMultiplier.mantissa,
+            e: stack.bonusVsMultiplier.exponent,
+          }
+        : undefined,
       formation: stack.formation,
       order: stack.order,
+      targetDomain: stack.targetDomain,
+      targetTag: stack.targetTag,
     }));
 
     // Send the effective curve so worker-side estimates match live unit prices.
@@ -823,6 +833,14 @@ function App() {
 
     const availableFormations = gameState.getAvailableFormations() as string[];
     const availableOrders = gameState.getAvailableOrders() as string[];
+    const currentTargeting: NonNullable<WorkerInput["currentTargeting"]> =
+      allCandidateIds.map((unitId) => [
+        unitId,
+        {
+          targetDomain: gameState.getUnitTargetDomain(unitId),
+          targetTag: gameState.getUnitTargetTag(unitId),
+        },
+      ] as [string, { targetDomain?: UnitDomain; targetTag?: string }]);
 
     setSimRunning(true);
     setSimPhase("Loading saved winning plans…");
@@ -891,6 +909,12 @@ function App() {
         id,
         { s: n.sign, m: n.mantissa, e: n.exponent },
       ]),
+      playerBonusVsMultiplier: {
+        s: gameState.getAttributeValue("bonusVsMultiplier").sign,
+        m: gameState.getAttributeValue("bonusVsMultiplier").mantissa,
+        e: gameState.getAttributeValue("bonusVsMultiplier").exponent,
+      },
+      currentTargeting,
       enemyStacks,
       availableFormations:
         availableFormations as import("./game/formations").FormationId[],

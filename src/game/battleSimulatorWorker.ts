@@ -17,6 +17,7 @@ import type { FormationId } from "./formations";
 import { DEFAULT_FORMATION } from "./formations";
 import type { OrderId } from "./orders";
 import { DEFAULT_ORDER } from "./orders";
+import type { UnitDomain } from "./units";
 import {
   solveBattlePlan,
   optimizeBattleTactics,
@@ -67,8 +68,11 @@ export type SerializedArmyStack = {
   unitId: string;
   count: SerializedExpNumber;
   stats: SerializedUnitStats;
+  bonusVsMultiplier?: SerializedExpNumber;
   formation?: FormationId;
   order?: OrderId;
+  targetDomain?: UnitDomain;
+  targetTag?: string;
 };
 
 export type WorkerInput = {
@@ -91,6 +95,13 @@ export type WorkerInput = {
   }[][];
   /** Currently owned army counts. */
   ownedArmy: [string, SerializedExpNumber][];
+  /** Current global player bonus-versus multiplier. */
+  playerBonusVsMultiplier?: SerializedExpNumber;
+  /** Current per-unit target selectors used by the live battle. */
+  currentTargeting?: [
+    string,
+    { targetDomain?: UnitDomain; targetTag?: string },
+  ][];
   /** Fully serialised enemy stacks for the battle. */
   enemyStacks: SerializedArmyStack[];
   availableFormations: FormationId[];
@@ -225,6 +236,7 @@ self.onmessage = async (event: MessageEvent<WorkerInput>) => {
     requireMixed,
     currentFormations = [],
     currentOrders = [],
+    currentTargeting = [],
     historicalSeeds = [],
   } = event.data;
 
@@ -238,9 +250,18 @@ self.onmessage = async (event: MessageEvent<WorkerInput>) => {
       unitId: s.unitId,
       count: deserExp(s.count),
       stats: deserStats(s.stats),
+      bonusVsMultiplier: s.bonusVsMultiplier
+        ? deserExp(s.bonusVsMultiplier)
+        : undefined,
       formation: s.formation,
       order: s.order,
+      targetDomain: s.targetDomain,
+      targetTag: s.targetTag,
     }));
+    const targetSelectors = new Map(currentTargeting);
+    const playerBonusVsMultiplier = event.data.playerBonusVsMultiplier
+      ? deserExp(event.data.playerBonusVsMultiplier)
+      : undefined;
 
     // Pre-computed stats for candidates (including owned units present in the army)
     const allStats: Record<string, ReturnType<typeof deserStats>> = {};
@@ -285,13 +306,24 @@ self.onmessage = async (event: MessageEvent<WorkerInput>) => {
       stacks
         .map(
           (s) =>
-            `${s.unitId}:${s.count.mantissa}e${s.count.exponent}:${s.formation ?? DEFAULT_FORMATION}:${s.order ?? DEFAULT_ORDER}`,
+            `${s.unitId}:${s.count.mantissa}e${s.count.exponent}:` +
+            `${s.formation ?? DEFAULT_FORMATION}:` +
+            `${s.order ?? DEFAULT_ORDER}:` +
+            `${s.bonusVsMultiplier?.toString() ?? ""}:` +
+            `${s.targetDomain ?? ""}:${s.targetTag ?? ""}`,
         )
         .join(";");
 
     // Build the context the solver uses -----------------------------------
     const wins = (total: SimulatorTotalArmy): boolean => {
-      const playerStacks: ArmyStack[] = buildStacks(total, allStats, undefined, undefined);
+      const playerStacks: ArmyStack[] = buildStacks(
+        total,
+        allStats,
+        undefined,
+        undefined,
+        targetSelectors,
+        playerBonusVsMultiplier,
+      );
       if (playerStacks.length === 0 || enemyStacks.length === 0) return false;
       const key = getStackKey(playerStacks);
       const cached = outcomeCache.get(key);
@@ -306,7 +338,14 @@ self.onmessage = async (event: MessageEvent<WorkerInput>) => {
       formations: ReadonlyMap<string, FormationId>,
       _battleId: string,
     ): boolean => {
-      const playerStacks: ArmyStack[] = buildStacks(total, allStats, formations, undefined);
+      const playerStacks: ArmyStack[] = buildStacks(
+        total,
+        allStats,
+        formations,
+        undefined,
+        targetSelectors,
+        playerBonusVsMultiplier,
+      );
       if (playerStacks.length === 0 || enemyStacks.length === 0) return false;
       const key = getStackKey(playerStacks);
       const cached = outcomeCache.get(key);
@@ -322,7 +361,14 @@ self.onmessage = async (event: MessageEvent<WorkerInput>) => {
       orders: ReadonlyMap<string, OrderId>,
       _battleId: string,
     ): boolean => {
-      const playerStacks: ArmyStack[] = buildStacks(total, allStats, formations, orders);
+      const playerStacks: ArmyStack[] = buildStacks(
+        total,
+        allStats,
+        formations,
+        orders,
+        targetSelectors,
+        playerBonusVsMultiplier,
+      );
       if (playerStacks.length === 0 || enemyStacks.length === 0) return false;
       const key = getStackKey(playerStacks);
       const cached = outcomeCache.get(key);
@@ -338,7 +384,14 @@ self.onmessage = async (event: MessageEvent<WorkerInput>) => {
       orders: ReadonlyMap<string, OrderId>,
       _battleId: string,
     ): SimulatorBattleMetrics => {
-      const playerStacks = buildStacks(total, allStats, formations, orders);
+      const playerStacks = buildStacks(
+        total,
+        allStats,
+        formations,
+        orders,
+        targetSelectors,
+        playerBonusVsMultiplier,
+      );
       const key = getStackKey(playerStacks);
       const cached = metricsCache.get(key);
       if (cached !== undefined) return cached;
@@ -469,6 +522,8 @@ self.onmessage = async (event: MessageEvent<WorkerInput>) => {
               requireMixed,
               availableFormations,
               availableOrders,
+              currentFormations: new Map(currentFormations),
+              currentOrders: new Map(currentOrders),
               historicalSeeds,
             },
           );
@@ -501,6 +556,11 @@ function buildStacks(
   allStats: Record<string, { hp: ExpNumber; attack: ExpNumber; armor: number; range: number; speed: number; accuracy: number }>,
   formations: ReadonlyMap<string, FormationId> | undefined,
   orders: ReadonlyMap<string, OrderId> | undefined,
+  targetSelectors: ReadonlyMap<
+    string,
+    { targetDomain?: UnitDomain; targetTag?: string }
+  >,
+  bonusVsMultiplier: ExpNumber | undefined,
 ): ArmyStack[] {
   const stacks: ArmyStack[] = [];
   for (const [unitId, count] of total) {
@@ -512,6 +572,9 @@ function buildStacks(
       stats,
       formation: formations?.get(unitId) ?? DEFAULT_FORMATION,
       order: orders?.get(unitId) ?? DEFAULT_ORDER,
+      bonusVsMultiplier,
+      targetDomain: targetSelectors.get(unitId)?.targetDomain,
+      targetTag: targetSelectors.get(unitId)?.targetTag,
     });
   }
   return stacks;

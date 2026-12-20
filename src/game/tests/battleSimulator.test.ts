@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   mergeSimulatorArmy,
+  optimizeBattleTactics,
   solveBattlePlan,
   solveMinimumArmy,
   solveOwnedArmyTactics,
@@ -125,6 +126,49 @@ describe("battle simulator current army", () => {
     expect(result).not.toBeNull();
     expect(result?.composition.size).toBe(0);
     expect(result?.military.isZero).toBe(true);
+  });
+
+  it("uses the current formations for owned-army checks in both solvers", () => {
+    const owned = ownedWarriors(5);
+    const formations = new Map([["warrior", "turtle" as const]]);
+    const mockContext = {
+      ...context(),
+      winsWithFormationsAndOrders: (
+        total: SimulatorTotalArmy,
+        currentFormations: ReadonlyMap<string, string>,
+      ) =>
+        (total.get("warrior")?.toNumber() ?? 0) >= 5 &&
+        currentFormations.get("warrior") === "turtle",
+    };
+
+    const modern = solveBattlePlan(
+      battleId,
+      [warrior],
+      mockContext,
+      {
+        ownedArmy: owned,
+        availableFormations: ["standard", "turtle"],
+        availableOrders: ["focus_weak"],
+        currentFormations: formations,
+      },
+    );
+    const legacy = optimizeBattleTactics(
+      battleId,
+      [warrior],
+      mockContext,
+      false,
+      owned,
+      formations,
+      new Map(),
+      ["standard", "turtle"],
+      ["focus_weak"],
+    );
+
+    for (const result of [modern, legacy]) {
+      expect(result?.composition.size).toBe(0);
+      expect(result?.military.isZero).toBe(true);
+      expect(result?.formations.get("warrior")).toBe("turtle");
+    }
   });
 
   it("finds the minimum recruit threshold with the deterministic planner", () => {
