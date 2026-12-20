@@ -1981,8 +1981,8 @@
       },
       {
         "resource": "science",
-        "base": 6e81,
-        "factor": 1.11,
+        "base": 1e82,
+        "factor": 1.1,
         "exponent": 0.5
       }
     ]
