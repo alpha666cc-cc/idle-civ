@@ -17,6 +17,7 @@ type UnitTagException = {
 type BuildingCostException = {
   building: BuildingDefinition;
   netValue: ExpNumber;
+  bonuses: Bonus[];
 };
 
 export type BonusDisplayGroup =
@@ -220,6 +221,7 @@ export const groupBonusesForDisplay = (
         global.bonus.value,
         ...entries.map(({ bonus }) => bonus.value),
       ]),
+      bonuses: entries.map(({ bonus }) => bonus),
     }));
     const indices = [
       global.index,
@@ -301,9 +303,29 @@ export const groupBonusesForDisplay = (
 
 export const displayBonusForGroup = (
   group: BonusDisplayGroup,
+  buildingKey?: string,
 ): Bonus => {
-  if (group.kind !== "buildingCostScope") return group.bonus;
-  return { ...group.bonus, destination: group.destination };
+  if (group.kind === "buildingCostException" && buildingKey) {
+    const exception = group.exceptions.find(
+      ({ building }) => building.key === buildingKey,
+    );
+    const target = parseCostParameterTarget(
+      String(group.bonus.destination),
+    );
+    if (exception && target) {
+      return {
+        ...group.bonus,
+        destination:
+          `${exception.building.key}.costs.${target.resource}` +
+          (target.field ? `.${target.field}` : ""),
+        value: exception.netValue,
+      };
+    }
+  }
+  if (group.kind === "buildingCostScope") {
+    return { ...group.bonus, destination: group.destination };
+  }
+  return group.bonus;
 };
 
 const netCostValueIsNeutral = (

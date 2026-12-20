@@ -363,12 +363,7 @@ export default function GamepediaModal({
             globalMultiplier.eq(ExpNumber.ONE) && (
               <p>No active cost modifiers.</p>
             )}
-          {sources.map(([source, bonus], index) => (
-            <p key={`${source}-${index}`}>
-              {renderReference(source)} — {bonusEffectLabel(bonus)}:{" "}
-              {bonusValueText(bonus, numberFormat)}
-            </p>
-          ))}
+          {renderBuildingCostRows(sources, building.key)}
           {parameterSources.map(([source, bonus], index) => (
             <p key={`parameter-${source}-${index}`}>
               {renderReference(source)} — {bonusEffectLabel(bonus)}:{" "}
@@ -823,6 +818,70 @@ export default function GamepediaModal({
     return [...bySource].flatMap(([source, sourceBonuses]) =>
       renderBonusRows(sourceBonuses, source),
     );
+  };
+
+  const renderBuildingCostRows = (
+    bonuses: readonly (readonly [string, Bonus])[],
+    buildingKey: string,
+  ) => {
+    const bySource = new Map<string, Bonus[]>();
+    for (const [source, bonus] of bonuses) {
+      const sourceBonuses = bySource.get(source) ?? [];
+      sourceBonuses.push(bonus);
+      bySource.set(source, sourceBonuses);
+    }
+
+    return [...bySource].flatMap(([source, sourceBonuses]) => {
+      const mergedBonuses = new Map<Bonus, Bonus | null>();
+      const consumedBonuses = new Set<Bonus>();
+      for (const group of groupBonusesForDisplay(sourceBonuses)) {
+        if (
+          group.kind !== "buildingCostException" ||
+          !group.exceptions.some(
+            ({ building }) => building.key === buildingKey,
+          )
+        ) {
+          continue;
+        }
+
+        const mergedBonus = displayBonusForGroup(group, buildingKey);
+        const isNeutral =
+          mergedBonus.type === "costReductionFlat" ||
+          mergedBonus.type === "costReductionPercent"
+            ? mergedBonus.value.isZero
+            : mergedBonus.value.eq(ExpNumber.ONE);
+        mergedBonuses.set(group.bonus, isNeutral ? null : mergedBonus);
+        for (const exception of group.exceptions) {
+          if (exception.building.key === buildingKey) {
+            for (const bonus of exception.bonuses) {
+              consumedBonuses.add(bonus);
+            }
+          }
+        }
+      }
+
+      return sourceBonuses.flatMap((bonus, index) => {
+        if (mergedBonuses.has(bonus)) {
+          const mergedBonus = mergedBonuses.get(bonus);
+          return mergedBonus
+            ? [
+                <p key={`${source}-${index}`}>
+                  {renderReference(source)} —{" "}
+                  {bonusEffectLabel(mergedBonus)}:{" "}
+                  {bonusValueText(mergedBonus, numberFormat)}
+                </p>,
+              ]
+            : [];
+        }
+        if (consumedBonuses.has(bonus)) return [];
+        return [
+          <p key={`${source}-${index}`}>
+            {renderReference(source)} — {bonusEffectLabel(bonus)}:{" "}
+            {bonusValueText(bonus, numberFormat)}
+          </p>,
+        ];
+      });
+    });
   };
 
   const renderBonusList = (bonuses: readonly Bonus[], heading: string) =>

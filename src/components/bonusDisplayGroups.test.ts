@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildingDefinitions } from "../game/buildings";
 import { parseBonus } from "../game/bonus";
+import { bonusEffectLabel } from "./gamepediaBonusDescription";
 import {
   bonusDisplayNote,
   displayBonusForGroup,
@@ -78,6 +79,12 @@ describe("bonus display groups", () => {
         Number(value.toNumber().toFixed(4)).toString(),
       ),
     ).toBe("except Town Hall; net ^1.0005");
+    const townHallBonus = displayBonusForGroup(groups[0], "townHall");
+    expect(townHallBonus.destination).toBe("townHall.costs.all.factor");
+    expect(townHallBonus.value.toNumber()).toBeCloseTo(1.0005, 10);
+    expect(bonusEffectLabel(townHallBonus)).toBe(
+      "Town Hall costs growth factor",
+    );
   });
 
   it("leaves non-inverse unit stat modifiers separate", () => {

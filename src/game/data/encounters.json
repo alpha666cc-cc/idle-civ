@@ -1130,49 +1130,49 @@
     "enemyArmy": [
       {
         "unitId": "rifleman",
-        "count": 220000,
+        "count": 5.7e9,
         "label": "Entrenched riflemen",
         "formation": "turtle"
       },
       {
         "unitId": "gatling",
-        "count": 220000,
+        "count": 5.7e9,
         "label": "Machine-gun nests",
         "formation": "backline"
       },
       {
         "unitId": "howitzer_ind",
-        "count": 240000,
+        "count": 6.226e9,
         "label": "Heavy artillery",
         "formation": "backline"
       },
       {
         "unitId": "line_infantry",
-        "count": 240000,
+        "count": 6.2e9,
         "label": "Trench infantry",
         "formation": "frontline"
       },
       {
         "unitId": "zeppelin",
-        "count": 100000,
+        "count": 2.6e9,
         "label": "Observation airships",
         "formation": "backline"
       },
       {
         "unitId": "biplane",
-        "count": 140000,
+        "count": 3.6e9,
         "label": "Scout aircraft",
         "formation": "skirmish"
       },
       {
         "unitId": "sub_early",
-        "count": 80000,
+        "count": 2.1e9,
         "label": "Coastal submarines",
         "formation": "frontline"
       },
       {
         "unitId": "ironclad",
-        "count": 80000,
+        "count": 2.1e9,
         "label": "Shore bombardment",
         "formation": "backline"
       }
