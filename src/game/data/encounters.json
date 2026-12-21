@@ -1241,7 +1241,8 @@
         "unitId": "zeppelin",
         "count": 3.9145356e9,
         "label": "Observation airships",
-        "formation": "backline"
+        "formation": "backline",
+        "order": "focus_strong"
       },
       {
         "unitId": "biplane",
@@ -1272,12 +1273,12 @@
       {
         "type": "costReductionFactor",
         "destination": "allBuildings.costs.all.factor",
-        "value": 0.92
+        "value": 0.8
       },
       {
         "type": "costReductionFactor",
         "destination": "TownHall.costs.all.factor",
-        "value": 0.92
+        "value": 0.85
       },
       {
         "type": "attributeMultiplier",
