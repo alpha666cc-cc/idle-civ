@@ -1130,68 +1130,63 @@
     "enemyArmy": [
       {
         "unitId": "rifleman",
-        "count": 5.9e9,
+        "count": 4.958832e9,
         "label": "Entrenched riflemen",
         "formation": "turtle"
       },
       {
         "unitId": "gatling",
-        "count": 5.9e9,
+        "count": 7.438248e9,
         "label": "Machine-gun nests",
         "formation": "backline"
       },
       {
         "unitId": "howitzer_ind",
-        "count": 6.4e9,
+        "count": 8.2955376e9,
         "label": "Heavy artillery",
         "formation": "backline"
       },
       {
         "unitId": "line_infantry",
-        "count": 6.4e9,
+        "count": 5.715264e9,
         "label": "Trench infantry",
         "formation": "frontline"
       },
       {
         "unitId": "zeppelin",
-        "count": 2.9e9,
+        "count": 7.8290712e9,
         "label": "Observation airships",
         "formation": "backline"
       },
       {
         "unitId": "biplane",
-        "count": 3.9e9,
+        "count": 4.916808e9,
         "label": "Scout aircraft",
         "formation": "skirmish"
       },
       {
         "unitId": "sub_early",
-        "count": 2.9e9,
+        "count": 2.437392e9,
         "label": "Coastal submarines",
         "formation": "frontline"
       },
       {
         "unitId": "ironclad",
-        "count": 2.21e9,
+        "count": 3.04674e9,
         "label": "Shore bombardment",
         "formation": "backline"
       }
     ],
     "bonuses": [
       {
-        "type": "attributeMultiplier",
-        "destination": "military",
-        "value": 1.1
+        "type": "costReductionFactor",
+        "destination": "allBuildings.costs.all.factor",
+        "value": 0.9
       },
       {
-        "type": "attributeMultiplier",
-        "destination": "unitAll.hp",
-        "value": 1.05
-      },
-      {
-        "type": "attributeMultiplier",
-        "destination": "unitAll.attack",
-        "value": 1.05
+        "type": "costReductionFactor",
+        "destination": "TownHall.costs.all.factor",
+        "value": 0.9
       }
     ],
     "unlocks": []
