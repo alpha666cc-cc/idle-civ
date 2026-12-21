@@ -1120,7 +1120,7 @@
   },
   {
     "guid": "d5c56fc4-29aa-50a0-884f-2c702a30a3c3",
-    "key": "age5_boss_somme",
+    "key": "age5_3_somme",
     "name": "The Somme",
     "description": "After a week of bombardment, an army gains a few miles for tens of thousands of casualties. Attrition becomes the strategy.",
     "age": 5,
@@ -1181,12 +1181,108 @@
       {
         "type": "costReductionFactor",
         "destination": "allBuildings.costs.all.factor",
-        "value": 0.9
+        "value": 0.92
       },
       {
         "type": "costReductionFactor",
         "destination": "TownHall.costs.all.factor",
-        "value": 0.9
+        "value": 0.92
+      }
+    ],
+    "unlocks": []
+  },
+  {
+    "guid": "e9430483-965d-514a-95e0-1e6bb059ae72",
+    "key": "age5_boss_ww1",
+    "name": "The Great War",
+    "description": "Trench infantry, massed artillery and early aircraft turn the final offensives into an industrial war of attrition.",
+    "age": 5,
+    "year": 1918,
+    "isBoss": true,
+    "historical": "infantry, cavalry, artillery, air power and naval forces in the final year of the war",
+    "enemyArmy": [
+      {
+        "unitId": "line_infantry",
+        "count": 2.857632e9,
+        "label": "Trench infantry",
+        "formation": "frontline"
+      },
+      {
+        "unitId": "rifleman",
+        "count": 2.479416e9,
+        "label": "Riflemen",
+        "formation": "turtle"
+      },
+      {
+        "unitId": "dragoon_ind",
+        "count": 2e9,
+        "label": "Mounted infantry",
+        "formation": "skirmish"
+      },
+      {
+        "unitId": "lancer",
+        "count": 2e9,
+        "label": "Lancers",
+        "formation": "rush"
+      },
+      {
+        "unitId": "gatling",
+        "count": 3.719124e9,
+        "label": "Machine-gun batteries",
+        "formation": "backline"
+      },
+      {
+        "unitId": "ironclad",
+        "count": 1.52337e9,
+        "label": "Ironclad fleets",
+        "formation": "backline"
+      },
+      {
+        "unitId": "zeppelin",
+        "count": 3.9145356e9,
+        "label": "Observation airships",
+        "formation": "backline"
+      },
+      {
+        "unitId": "biplane",
+        "count": 2.458404e9,
+        "label": "Fighter patrols",
+        "formation": "skirmish"
+      },
+      {
+        "unitId": "howitzer_ind",
+        "count": 4.1477688e9,
+        "label": "Heavy artillery",
+        "formation": "backline"
+      },
+      {
+        "unitId": "sub_early",
+        "count": 1.218696e9,
+        "label": "Coastal submarines",
+        "formation": "frontline"
+      },
+      {
+        "unitId": "ww1_infantry",
+        "count": 5e7,
+        "label": "Storm-troop divisions",
+        "formation": "turtle"
+      }
+    ],
+    "bonuses": [
+      {
+        "type": "costReductionFactor",
+        "destination": "allBuildings.costs.all.factor",
+        "value": 0.92
+      },
+      {
+        "type": "costReductionFactor",
+        "destination": "TownHall.costs.all.factor",
+        "value": 0.92
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "science",
+        "value": 1e9
       }
     ],
     "unlocks": []

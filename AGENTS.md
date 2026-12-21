@@ -45,7 +45,7 @@ toward a 10-billion population and an interstellar colony ship
   live Stats tab, the `stat` definitions/Gamepedia category, and click power as a
   global stat that the five click-milestone achievements raise (+1/+2/+5/+20/+100).
   **Implemented (units & battle slice, Milestone 8):** the `UnitDefinition` registry
-  (79 JSON-backed units, `src/game/units.ts` + `data/units.json`), `unitCounts` on the
+  (80 JSON-backed units, `src/game/units.ts` + `data/units.json`), `unitCounts` on the
   state with unit buy/cost paths on the shared buyable evaluator, per-unit effective
   stats folding the three stat bonus scopes (`<unit>.<stat>`, `tag.<tag>.<stat>`,
   `unitAll.<stat>`; enemy boosts use the same channel), the fully deterministic
@@ -889,10 +889,10 @@ with a roadmap entry already assigned.
   offline progress).
 - **`Army` and `Research` tabs stay hidden until their gates fire** (the Army tab opens
   once the first battle is revealed/won; Research has no content yet). The Army tab is
-  implemented (`components/ArmyPanel.tsx`): 79-unit buyable roster (current age +
+  implemented (`components/ArmyPanel.tsx`): 80-unit buyable roster (current age +
   previous age), deterministic stack battles at 1 round/sec, enemy boosts, victory
   bonuses, and unit restoration after battle. The Gamepedia `unit` category holds all
-  79 units (per-stat subtabs) and `combat` holds the 23 campaign battles; `research`
+  80 units (per-stat subtabs) and `combat` holds the 25 campaign battles; `research`
   still has no data.
 - **Achievements are not persisted.** `earnedAchievements` lives in state like every
   other field, so it is lost on reload until the save system lands (roadmap Milestone 3).
@@ -921,8 +921,8 @@ with a roadmap entry already assigned.
 - **The `temp/` prototype files** (`battle.ts`, `campaign_v2.json`, `unit100-v3.json`,
   and their earlier variants) are exploration artifacts — not compiled, not linted, not
   imported from `src/`. They are superseded by the implemented slice: `src/game/battle.ts`,
-  `src/game/units.ts` + `data/units.json` (79 units), and `data/encounters.json`
-  (23 encounters, 7 age bosses — campaign v3 scope, with `age`/`year`/`isBoss`/
+  `src/game/units.ts` + `data/units.json` (80 units), and `data/encounters.json`
+  (25 encounters, 8 age bosses — campaign v3 scope, with `age`/`year`/`isBoss`/
   `enemyArmy`/`enemyBoosts`).
 
 **Engine debt and gotchas**
@@ -1008,7 +1008,7 @@ Full detail in `docs/roadmap.md`; this is orientation only.
 | 5 — Statistics                                           | **Not started**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | 6 — Achievements                                         | **First slice done** — `src/game/achievements.ts` + `data/achievements.json` (12 milestone records, five requirement types), `CivilizationState.checkAchievements()` evaluated at the end of `tick()`, `earnedAchievements` id list, Achievements tab, `achievement` Gamepedia category. Age-transition and click-power achievements still pending (they need ages and the `stat` family)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | 7 — Upgrades                                             | **First slice done** — bonus type, 64 enhancer upgrades (8 buildings × 8 tiers; primary tiers grant capacity + production, advanced tiers power + production only, plus cost reductions on tiers 3–8), Upgrades tab, unlock-gated buildings, cost-reduction engine path. Flat/drain/base bonus data and research/achievement/battle sources still pending; full model in **§13**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| 8 — Battle system                                        | **First slice done** — `src/game/battle.ts` (fully deterministic stack sim, no damage RNG — the seed is a battle fingerprint, battle id + army signatures, and does not change the outcome; ≤ 200 rounds; **per-unit battle orders** — `standard`/`frontline`/`backline`/`focus_weak`/`focus_strong`/`focus_counter`/`same_tag`/`protect_ranged`, unlocked with the classical ages, changing targeting and screening only, never damage/range/speed), `src/game/units.ts` + `data/units.json` (79 units, cost factor 5, per-age hp/attack scale), 23 encounters in `data/encounters.json` with enemy boosts and victory bonuses, `unitCounts` + buy/resolve paths on the engine, Army tab (`components/ArmyPanel.tsx`; per-unit order picker), unit icons vendored from game-icons.net (`public/units/`). Age-0 balance gates live in `src/game/battleAgeZero.test.ts` (8 warriors hold First Fire, a mixed army is the cheapest answer to the Wolf Pack, slingers reach naval, orders are deterministic and age-gated). Unit retirement, research-sourced unlocks and unit boosts via research are pending |
+| 8 — Battle system                                        | **First slice done** — `src/game/battle.ts` (fully deterministic stack sim, no damage RNG — the seed is a battle fingerprint, battle id + army signatures, and does not change the outcome; ≤ 200 rounds; **per-unit battle orders** — `standard`/`frontline`/`backline`/`focus_weak`/`focus_strong`/`focus_counter`/`same_tag`/`protect_ranged`, unlocked with the classical ages, changing targeting and screening only, never damage/range/speed), `src/game/units.ts` + `data/units.json` (80 units, cost factor 5, per-age hp/attack scale), 25 encounters in `data/encounters.json` with enemy boosts and victory bonuses, `unitCounts` + buy/resolve paths on the engine, Army tab (`components/ArmyPanel.tsx`; per-unit order picker), unit icons vendored from game-icons.net (`public/units/`). Age-0 balance gates live in `src/game/battleAgeZero.test.ts` (8 warriors hold First Fire, a mixed army is the cheapest answer to the Wolf Pack, slingers reach naval, orders are deterministic and age-gated). Unit retirement, research-sourced unlocks and unit boosts via research are pending |
 | 9 — Research tree                                        | **Not started**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | 10 — Game-length simulation                              | **Not started**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 
@@ -1245,7 +1245,7 @@ Reconciliation with the code as it stands:
   2. The **`stat` category joins the other Gamepedia categories** — production, building,
      unit, research, battle, upgrades, stat, etc. The `unit` and `stat` categories are
      now implemented (79 unit entries with per-stat subtabs; `clickPower`,
-     `autoClickRate` and `armyPower` stats); `combat` holds the 23 campaign battles;
+     `autoClickRate` and `armyPower` stats); `combat` holds the 25 campaign battles;
      a production-vs-building resource split remains reconciliation work.
 - Implementation shape (implemented): the **attribute registry** in
   `src/game/attributes.ts` — `AttributeDefinition` with
@@ -1265,7 +1265,7 @@ A **buyable** is anything with a `BuildingCost` list, i.e. anything the player s
 resources to acquire:
 
 - **buildings** — the 19 existing definitions (§4.4)
-- **units** — implemented (Milestone 8): the 79-unit roster in `data/units.json`, bought
+- **units** — implemented (Milestone 8): the 80-unit roster in `data/units.json`, bought
   through the same evaluator (`buyUnit`/`getUnitCost`/`getMaxAffordableCount`), with no
   capacity cap (§13.3 decisions). Unit costs default to growth factor **5**; the Age-0
   Tribesman uses **4**, while the Bronze Spearman and Axeman use **3**. Those bands
@@ -1431,7 +1431,7 @@ unlock gates). The remaining seams to reuse instead of adding parallel machinery
   replaced by, the bonus path.
 - The Upgrades tab lists unlocked unbought upgrades and the Gamepedia `upgrade`
   category fills as unlocks fire (App reveals on every state change). `combat` holds
-  the 24 campaign battles; `research` holds the 172 technology definitions.
+  the 25 campaign battles; `research` holds the 172 technology definitions.
 - Sequencing: the roadmap's recommended order puts saves and statistics _before_
   upgrades. Do not start without agreeing the target milestone, because
   `seen`/`unlocked`/`bought` are meaningless until a save exists.

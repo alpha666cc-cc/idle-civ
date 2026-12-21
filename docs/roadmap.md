@@ -245,7 +245,8 @@ type UnitDefinition = {
 Encounter pacing is settled by the campaign prototype (`temp/campaign_v2.json`, trimmed
 into `src/game/data/encounters.json`): **23 encounters — two regular battles plus one
 age-end boss for each of the six earlier ages, and five battles (4 + final boss) in
-Modern/Space**. The first encounter is a wolf (`age0_1_first_fire`) in the opening
+Modern/Space**. The live data now has 25 encounters, including the additional Age 5
+WW1 boss. The first encounter is a wolf (`age0_1_first_fire`) in the opening
 Ancient age; defeating it expands the townHall count beyond the default cap of 10. Each
 victory applies a data-driven reward (bonuses, unlocks, enemy boosts on the same bonus
 channel as upgrades). **Implemented (first battle slice):** unit definitions
@@ -259,7 +260,7 @@ implemented data** (battle entrance currently follows victory order only) — re
 them only if the pacing simulation needs a finer gate. Unit availability inside an age
 is deliberately **not** an encounter concern: new units arrive through the research tree
 (Milestone 9) and as battle rewards, via the standard explicit unlock id lists. The
-curated unit roster lives in `src/game/data/units.json` (79 units across the seven
+curated unit roster lives in `src/game/data/units.json` (80 units across the seven
 ages). Encounters are data-driven with stable IDs, an age reference, a historical year,
 enemy unit snapshots, and deterministic rewards applied to the state:
 
