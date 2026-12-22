@@ -462,6 +462,7 @@
     "available": true,
     "hideUntilUnlocked": true,
     "maxCount": 10,
+    "power": 0.4199210548416898,
     "unlock": {
       "source": "age",
       "ageId": "age5"
@@ -471,7 +472,7 @@
         "type": "attributeFlat",
         "destination": "powerWorkers",
         "value": 1,
-        "power": "none"
+        "power": "exponent"
       }
     }
   },

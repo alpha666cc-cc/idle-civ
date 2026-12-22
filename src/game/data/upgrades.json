@@ -3292,7 +3292,12 @@
     "tier": 0,
     "costs": [
       { "resource": "stone", "base": "5e198", "factor": 1, "exponent": 0.5 },
-      { "resource": "metalwork", "base": "5e201", "factor": 1, "exponent": 0.5 },
+      {
+        "resource": "metalwork",
+        "base": "5e201",
+        "factor": 1,
+        "exponent": 0.5
+      },
       { "resource": "gold", "base": "5e198", "factor": 1, "exponent": 0.5 }
     ],
     "bonuses": [
@@ -3305,6 +3310,11 @@
         "type": "costReductionFactor",
         "destination": "powerPlant.costs.all.factor",
         "value": 0.8
+      },
+      {
+        "type": "attributeFlat",
+        "destination": "PowerPlant.power",
+        "value": 0.1
       }
     ]
   },
@@ -3326,19 +3336,29 @@
     "tier": 0,
     "costs": [
       { "resource": "stone", "base": "5e205", "factor": 1, "exponent": 0.5 },
-      { "resource": "metalwork", "base": "5e208", "factor": 1, "exponent": 0.5 },
+      {
+        "resource": "metalwork",
+        "base": "5e208",
+        "factor": 1,
+        "exponent": 0.5
+      },
       { "resource": "gold", "base": "5e205", "factor": 1, "exponent": 0.5 }
     ],
     "bonuses": [
       {
         "type": "attributeMultiplier",
         "destination": "basicProduction",
-        "value": 10000
+        "value": 1000
       },
       {
         "type": "costReductionFactor",
         "destination": "people.costs.all.factor",
-        "value": 0.5
+        "value": 0.7
+      },
+      {
+        "type": "costReductionFactor",
+        "destination": "house.costs.all.factor",
+        "value": 0.8
       },
       {
         "type": "costReductionFactor",
