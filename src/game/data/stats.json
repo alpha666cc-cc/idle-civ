@@ -82,5 +82,35 @@
     "key": "offlineCap",
     "label": "Offline time cap",
     "description": "Maximum time credited for offline production, in hours. Starts at 12 hours."
+  },
+  {
+    "guid": "ef698f6d-f28c-55fe-b5dd-683d794b75c0",
+    "key": "powerWorkers",
+    "label": "Power workers",
+    "description": "Assignable Power workers provided by Power Plants, one per plant. Bonuses can raise the count directly."
+  },
+  {
+    "guid": "44c81366-43e4-55b6-9a70-674478190f54",
+    "key": "elfWorkers",
+    "label": "Elf workers",
+    "description": "Assignable Elf workers provided by Canopy Enclaves, one per enclave."
+  },
+  {
+    "guid": "b03c2d2b-dfd7-5619-8193-6109b58740e6",
+    "key": "dwarfWorkers",
+    "label": "Dwarf workers",
+    "description": "Assignable Dwarf workers provided by Deepstone Holds, one per hold."
+  },
+  {
+    "guid": "0014a5b0-e54b-56bf-a0e1-ed7a6600f256",
+    "key": "goblinWorkers",
+    "label": "Goblin workers",
+    "description": "Assignable Goblin workers provided by Tinker Bazaars, one per bazaar."
+  },
+  {
+    "guid": "6c58d40d-9d38-532a-a99c-50a8bc1a1344",
+    "key": "orcWorkers",
+    "label": "Orc workers",
+    "description": "Assignable Orc workers provided by Warband Hearths, one per hearth."
   }
 ]

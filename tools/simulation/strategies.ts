@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Pre-built simulation strategies for balance testing.
  * Each strategy implements decision-making logic for worker assignment,
  * building priorities, and battle timing.
@@ -267,8 +267,9 @@ const hasReachedResearchAge = (
  * available technologies earlier. Age 2 is the verbatim buy order of the first
  * manual run to clear it (`saves/manuallogs/first runage3.json`, dev-logged
  * 2026-10-09). Age 3 is the most common complete order in `saves/261028`
- * (36 saves). Age 4 is the most repeated complete order in `saves/261028`.
- * Age 5 and later fall back to the dynamic heuristic.
+ * (36 saves). Age 4 is the most repeated complete order in `saves/261028`;
+ * Age 5 is the purchase order recorded in `saves/261028/a5-26h-b20-0.json`.
+ * Age 6 and later fall back to the dynamic heuristic.
  *
  */
 const playerResearchOrderByAge: readonly (readonly string[])[] = [
@@ -400,6 +401,31 @@ const playerResearchOrderByAge: readonly (readonly string[])[] = [
     "enclosure_acts",
     "heavy_cavalry_pistols",
   ],
+  [
+    "rifled_barrels",
+    "corporations",
+    "lancer_charges",
+    "steam_engine",
+    "railroads",
+    "internal_combustion",
+    "minie_ball_ammunition",
+    "industrial_cavalry_tactics",
+    "industrialization",
+    "telegraph",
+    "electricity",
+    "ironclad_armor",
+    "assembly_line",
+    "lighter_than_air_flight",
+    "refining",
+    "aeronautics",
+    "rapid_fire_mechanics",
+    "synthetic_fertilizers",
+    "pharmaceuticals",
+    "trench_warfare",
+    "heavy_rifled_artillery",
+    "submersible_hulls",
+    "stormtrooper_tactics",
+  ],
 ];
 
 const getRecordedPlayerResearchOrder = (
@@ -408,8 +434,8 @@ const getRecordedPlayerResearchOrder = (
   ageIndex < 0 ? undefined : playerResearchOrderByAge[ageIndex];
 
 /**
- * Player research queue: recorded `player` order for all reached ages (0–4)
- * followed by the dynamic research order for Age 5+ / any remaining techs.
+ * Player research queue: recorded `player` order for all reached ages (0–5)
+ * followed by the dynamic research order for Age 6+ / any remaining techs.
  */
 export const getPlayerResearchQueue = (state: CivilizationState): string[] => {
   const currentAge = state.getCurrentAge();

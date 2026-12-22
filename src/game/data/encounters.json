@@ -875,6 +875,11 @@
         "type": "attributeMultiplier",
         "destination": "allProduction",
         "value": 20
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "science",
+        "value": 0.1
       }
     ],
     "unlocks": []

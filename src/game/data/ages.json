@@ -216,6 +216,11 @@
         "type": "attributeFlat",
         "destination": "smithy.costs.metalwork.factor",
         "value": 14
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "science",
+        "value": 1.667
       }
     ]
   },

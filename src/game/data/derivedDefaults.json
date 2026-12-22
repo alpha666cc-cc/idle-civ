@@ -21,5 +21,10 @@
   "militaryProductionPerWorker": 0.1,
   "scienceProductionPerWorker": 0.1,
   "metalworkProductionPerWorker": 0.1,
-  "tradeProductionPerWorker": 0.1
+  "tradeProductionPerWorker": 0.1,
+  "powerWorkers": 0,
+  "elfWorkers": 0,
+  "dwarfWorkers": 0,
+  "goblinWorkers": 0,
+  "orcWorkers": 0
 }

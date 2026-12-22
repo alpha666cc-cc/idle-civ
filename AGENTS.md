@@ -101,6 +101,11 @@ production(gold)` units — a tenth of that when buying, the spread. **Both legs
   source definitions are present with zero capacity until their unavailable race
   buildings are built. The placeholder race buildings are currently shown as locked
   cards; race unlocks and loop-reset mechanics are not implemented yet.
+  Capacities are bonus-driven, not formulas: each non-base source reads a derived
+  stat (`powerWorkers`, `elfWorkers`, `dwarfWorkers`, `goblinWorkers`, `orcWorkers`,
+  base 0) that its building grants via `attributeFlat` × count, and `population`
+  itself is derived the same way from Citizen `attributeFlat` grants — the stored
+  `resources.population` slot still round-trips through saves but is never read.
   **Not yet implemented:** offline progress (trade routes do not run offline),
   `attributeDrain`/`costReductionFlat` bonus data, unit retirement (old units stay
   owned and counted in army power), more than one
@@ -380,7 +385,8 @@ entry per built building), `resourceFactors`, `buildingCostOverrides`,
 id lists `boughtUpgrades`, `defeatedEncounters`, `enteredAges`, `earnedAchievements`,
 and `statistics` (`src/game/statistics.ts`).
 
-Getters: `population` (= `resources.population`), `maximumPopulation` /
+Getters: `population` (= `computePopulation()`, the sum of `attributeFlat`
+bonuses targeting `population`), `maximumPopulation` /
 `housingCapacity` (= effective `peopleCapacity`, including attribute multipliers),
 `assignedWorkers`, `availableWorkers`.
 

@@ -80,7 +80,12 @@ export type DerivedAttributeKey =
   | "militaryProductionPerWorker"
   | "scienceProductionPerWorker"
   | "metalworkProductionPerWorker"
-  | "tradeProductionPerWorker";
+  | "tradeProductionPerWorker"
+  | "powerWorkers"
+  | "elfWorkers"
+  | "dwarfWorkers"
+  | "goblinWorkers"
+  | "orcWorkers";
 
 /** Every value-side key a bonus destination may name; buyable ids are separate. */
 export type AttributeKey = ResourceKey | DerivedAttributeKey;

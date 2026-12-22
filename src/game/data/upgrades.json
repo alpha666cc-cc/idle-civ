@@ -3273,5 +3273,78 @@
         "value": 100
       }
     ]
+  },
+  {
+    "guid": "59c9d50a-fff1-58a7-bc60-10cd53667f03",
+    "key": "wonder_a5_dam",
+    "name": "The Great Dam",
+    "description": "A titanic dam and power station reduce the cost of all buildings by 15%.",
+    "requirements": [
+      { "building": "townHall", "threshold": 700000 },
+      { "building": "university", "threshold": 4500000 },
+      { "building": "powerPlant", "threshold": 100 }
+    ],
+    "visible": [
+      { "building": "townHall", "threshold": 665000 },
+      { "building": "university", "threshold": 4275000 },
+      { "building": "powerPlant", "threshold": 95 }
+    ],
+    "tier": 0,
+    "costs": [
+      { "resource": "stone", "base": "5e198", "factor": 1, "exponent": 0.5 },
+      { "resource": "metalwork", "base": "5e201", "factor": 1, "exponent": 0.5 },
+      { "resource": "gold", "base": "5e198", "factor": 1, "exponent": 0.5 }
+    ],
+    "bonuses": [
+      {
+        "type": "costReductionFactor",
+        "destination": "allBuildings.costs.all.factor",
+        "value": 0.8
+      },
+      {
+        "type": "costReductionFactor",
+        "destination": "powerPlant.costs.all.factor",
+        "value": 0.8
+      }
+    ]
+  },
+  {
+    "guid": "8110afaa-ec9c-52d3-95c7-b670c75f5b02",
+    "key": "wonder_a5_engine",
+    "name": "The World Engine",
+    "description": "A self-sustaining machine age: every worker's output is multiplied, and expansion costs drop.",
+    "requirements": [
+      { "building": "townHall", "threshold": 900000 },
+      { "building": "university", "threshold": 7000000 },
+      { "building": "powerPlant", "threshold": 250 }
+    ],
+    "visible": [
+      { "building": "townHall", "threshold": 855000 },
+      { "building": "university", "threshold": 6650000 },
+      { "building": "powerPlant", "threshold": 237 }
+    ],
+    "tier": 0,
+    "costs": [
+      { "resource": "stone", "base": "5e205", "factor": 1, "exponent": 0.5 },
+      { "resource": "metalwork", "base": "5e208", "factor": 1, "exponent": 0.5 },
+      { "resource": "gold", "base": "5e205", "factor": 1, "exponent": 0.5 }
+    ],
+    "bonuses": [
+      {
+        "type": "attributeMultiplier",
+        "destination": "basicProduction",
+        "value": 10000
+      },
+      {
+        "type": "costReductionFactor",
+        "destination": "people.costs.all.factor",
+        "value": 0.5
+      },
+      {
+        "type": "costReductionFactor",
+        "destination": "basicProductionBuildings.costs.all.factor",
+        "value": 0.8
+      }
+    ]
   }
 ]

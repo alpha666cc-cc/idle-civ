@@ -2530,6 +2530,11 @@
         "type": "costReductionFactor",
         "destination": "basicProductionBuildings.costs.all.factor",
         "value": 0.85
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "science",
+        "value": 2
       }
     ],
     "unlocks": [],
@@ -2717,6 +2722,11 @@
         "type": "attributeMultiplier",
         "destination": "wood",
         "value": "200"
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "science",
+        "value": "3"
       }
     ],
     "unlocks": ["galleon"],
@@ -3450,9 +3460,14 @@
         "value": "50"
       },
       {
+        "type": "costReductionPercent",
+        "destination": "allBuildings.costs.all",
+        "value": "0.99"
+      },
+      {
         "type": "attributeMultiplier",
         "destination": "allProduction",
-        "value": "1000"
+        "value": "10"
       }
     ],
     "unlocks": ["ww1_infantry"],

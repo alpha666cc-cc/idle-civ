@@ -1713,106 +1713,290 @@ export const optimizeOwnedArmyTactics = (
     }
   }
 
-  // 4. Local coordinate search / hill-climb from best candidate tactics
-  let curFormations = new Map(bestTactics.formations);
-  let curOrders = new Map(bestTactics.orders);
-  let curMetrics = bestTactics.metrics;
+  // 4. Local search. Coordinate descent only accepts strictly improving
+  // single-unit changes, so it stalls in local optima when a win needs several
+  // formations changed together. Seed it with the best macro candidate, then —
+  // while the army still loses — add a per-unit sweep seed and iterated
+  // restarts. Evals are memoized and budget-capped so callers stay fast.
+  const tacticMemoKey = (
+    formations: ReadonlyMap<string, FormationId>,
+    orders: ReadonlyMap<string, OrderId>,
+  ): string => `${formatTactics(formations)}|${formatTactics(orders)}`;
+  const winsMemo = new Map<string, boolean>();
+  const metricsMemo = new Map<string, SimulatorBattleMetrics | undefined>();
+  const TACTIC_EVAL_BUDGET = 2500;
+  let tacticEvals = 0;
+  const evalWins = (
+    formations: ReadonlyMap<string, FormationId>,
+    orders: ReadonlyMap<string, OrderId>,
+  ): boolean => {
+    const key = tacticMemoKey(formations, orders);
+    const cached = winsMemo.get(key);
+    if (cached !== undefined) return cached;
+    tacticEvals += 1;
+    const wins = winsTactics(formations, orders);
+    winsMemo.set(key, wins);
+    return wins;
+  };
+  const evalMetrics = (
+    formations: ReadonlyMap<string, FormationId>,
+    orders: ReadonlyMap<string, OrderId>,
+  ): SimulatorBattleMetrics | undefined => {
+    const key = tacticMemoKey(formations, orders);
+    if (metricsMemo.has(key)) return metricsMemo.get(key);
+    tacticEvals += 1;
+    const metrics = context.getBattleMetrics?.(
+      totalComposition,
+      formations,
+      orders,
+      battleId,
+    );
+    metricsMemo.set(key, metrics);
+    return metrics;
+  };
 
-  // Search formations first, then orders. Within each phase, stronger stacks
-  // get first choice and each accepted change becomes the next starting point.
-  for (let pass = 0; pass < 2; pass += 1) {
-    let improved = false;
+  const tacticDeviations = (
+    formations: ReadonlyMap<string, FormationId>,
+    orders: ReadonlyMap<string, OrderId>,
+  ): number =>
+    [...formations.values()].filter((value) => value !== DEFAULT_FORMATION)
+      .length +
+    [...orders.values()].filter((value) => value !== DEFAULT_ORDER).length;
+
+  type TacticCandidate = {
+    readonly formations: Map<string, FormationId>;
+    readonly orders: Map<string, OrderId>;
+    readonly wins: boolean;
+    readonly metrics: SimulatorBattleMetrics | undefined;
+  };
+  const isBetterCandidate = (
+    candidate: TacticCandidate,
+    current: TacticCandidate,
+  ): boolean => {
+    if (candidate.wins !== current.wins) return candidate.wins;
+    if (
+      battleMetricsAreBetter(
+        candidate.metrics,
+        current.metrics,
+        candidate.wins,
+      )
+    ) {
+      return true;
+    }
+    if (
+      battleMetricsAreBetter(current.metrics, candidate.metrics, current.wins)
+    ) {
+      return false;
+    }
+    return (
+      tacticDeviations(candidate.formations, candidate.orders) <
+      tacticDeviations(current.formations, current.orders)
+    );
+  };
+
+  // Coordinate descent: formations first, then orders. Within each phase,
+  // stronger stacks get first choice and each accepted change becomes the next
+  // starting point.
+  const climb = (
+    startFormations: ReadonlyMap<string, FormationId>,
+    startOrders: ReadonlyMap<string, OrderId>,
+    maxPasses = 2,
+  ): TacticCandidate => {
+    let formations = new Map(startFormations);
+    let orders = new Map(startOrders);
+    let metrics = evalMetrics(formations, orders);
+    let wins = evalWins(formations, orders);
+    for (let pass = 0; pass < maxPasses; pass += 1) {
+      let improved = false;
+      for (const unitId of activeOwnedUnitIds) {
+        for (const form of availableFormations) {
+          if (formations.get(unitId) === form) continue;
+          const testFormations = new Map(formations);
+          testFormations.set(unitId, form);
+          const testMetrics = evalMetrics(testFormations, orders);
+          const testWins = evalWins(testFormations, orders);
+          if (
+            isBetterCandidate(
+              {
+                formations: testFormations,
+                orders,
+                metrics: testMetrics,
+                wins: testWins,
+              },
+              { formations, orders, metrics, wins },
+            )
+          ) {
+            formations = testFormations;
+            metrics = testMetrics;
+            wins = testWins;
+            improved = true;
+          }
+          if (logProgress) {
+            console.debug(
+              `[Battle Simulator] ${battleId}: testing formation ${unitId} -> ${form}; ` +
+                `${testWins ? "WIN" : "loss"}` +
+                (testMetrics
+                  ? `; casualties player ${testMetrics.playerCasualtyRate}% / ` +
+                    `enemy ${testMetrics.enemyCasualtyRate}%`
+                  : "") +
+                ` -> ${formations.get(unitId) ?? DEFAULT_FORMATION} kept`,
+            );
+          }
+          if (tacticEvals >= TACTIC_EVAL_BUDGET) break;
+        }
+        if (tacticEvals >= TACTIC_EVAL_BUDGET) break;
+      }
+      for (const unitId of activeOwnedUnitIds) {
+        for (const ord of availableOrders) {
+          if (orders.get(unitId) === ord) continue;
+          const testOrders = new Map(orders);
+          testOrders.set(unitId, ord);
+          const testMetrics = evalMetrics(formations, testOrders);
+          const testWins = evalWins(formations, testOrders);
+          if (
+            isBetterCandidate(
+              {
+                formations,
+                orders: testOrders,
+                metrics: testMetrics,
+                wins: testWins,
+              },
+              { formations, orders, metrics, wins },
+            )
+          ) {
+            orders = testOrders;
+            metrics = testMetrics;
+            wins = testWins;
+            improved = true;
+          }
+          if (logProgress) {
+            console.debug(
+              `[Battle Simulator] ${battleId}: testing order ${unitId} -> ${ord}; ` +
+                `${testWins ? "WIN" : "loss"}` +
+                (testMetrics
+                  ? `; casualties player ${testMetrics.playerCasualtyRate}% / ` +
+                    `enemy ${testMetrics.enemyCasualtyRate}%`
+                  : "") +
+                ` -> ${orders.get(unitId) ?? DEFAULT_ORDER} kept`,
+            );
+          }
+          if (tacticEvals >= TACTIC_EVAL_BUDGET) break;
+        }
+        if (tacticEvals >= TACTIC_EVAL_BUDGET) break;
+      }
+      if (!improved || tacticEvals >= TACTIC_EVAL_BUDGET) break;
+    }
+    return { formations, orders, metrics, wins };
+  };
+
+  let best = climb(bestTactics.formations, bestTactics.orders);
+
+  if (tacticEvals < TACTIC_EVAL_BUDGET) {
+    // Per-unit sweep seed: rank each unit's formation with everyone else at
+    // default, then climb the combination. This finds coordinated sets that
+    // single-step descent cannot walk to from a losing baseline.
+    const sweepFormations = new Map<string, FormationId>(
+      activeOwnedUnitIds.map((id) => [id, DEFAULT_FORMATION]),
+    );
+    const sweepOrders = new Map<string, OrderId>(
+      activeOwnedUnitIds.map((id) => [id, DEFAULT_ORDER]),
+    );
     for (const unitId of activeOwnedUnitIds) {
+      let localFormations = new Map(sweepFormations);
+      let localMetrics = evalMetrics(localFormations, sweepOrders);
+      let localWins = evalWins(localFormations, sweepOrders);
       for (const form of availableFormations) {
-        if (curFormations.get(unitId) === form) continue;
-        const testFormations = new Map(curFormations);
+        if (form === DEFAULT_FORMATION) continue;
+        const testFormations = new Map(sweepFormations);
         testFormations.set(unitId, form);
-        const outcome = winsTactics(testFormations, curOrders);
-        const metrics = context.getBattleMetrics?.(
-          totalComposition,
-          testFormations,
-          curOrders,
-          battleId,
-        );
-        const kept = isBetterTactic(
-          testFormations,
-          curOrders,
-          metrics,
-          curFormations,
-          curOrders,
-          curMetrics,
-        );
-        if (kept) {
-          curFormations = testFormations;
-          curMetrics = metrics;
-          improved = true;
+        const testMetrics = evalMetrics(testFormations, sweepOrders);
+        const testWins = evalWins(testFormations, sweepOrders);
+        if (
+          isBetterCandidate(
+            {
+              formations: testFormations,
+              orders: sweepOrders,
+              metrics: testMetrics,
+              wins: testWins,
+            },
+            {
+              formations: localFormations,
+              orders: sweepOrders,
+              metrics: localMetrics,
+              wins: localWins,
+            },
+          )
+        ) {
+          localFormations = testFormations;
+          localMetrics = testMetrics;
+          localWins = testWins;
         }
-        if (logProgress) {
-          console.debug(
-            `[Battle Simulator] ${battleId}: testing formation ${unitId} -> ${form}; ` +
-              `${outcome ? "WIN" : "loss"}` +
-              (metrics
-                ? `; casualties player ${metrics.playerCasualtyRate}% / ` +
-                  `enemy ${metrics.enemyCasualtyRate}%`
-                : "") +
-              ` -> ${curFormations.get(unitId) ?? DEFAULT_FORMATION} kept`,
-          );
-        }
+        if (tacticEvals >= TACTIC_EVAL_BUDGET) break;
       }
+      sweepFormations.set(
+        unitId,
+        localFormations.get(unitId) ?? DEFAULT_FORMATION,
+      );
+      if (tacticEvals >= TACTIC_EVAL_BUDGET) break;
     }
-    for (const unitId of activeOwnedUnitIds) {
-      for (const ord of availableOrders) {
-        if (curOrders.get(unitId) === ord) continue;
-        const testOrders = new Map(curOrders);
-        testOrders.set(unitId, ord);
-        const outcome = winsTactics(curFormations, testOrders);
-        const metrics = context.getBattleMetrics?.(
-          totalComposition,
-          curFormations,
-          testOrders,
-          battleId,
-        );
-        const kept = isBetterTactic(
-          curFormations,
-          testOrders,
-          metrics,
-          curFormations,
-          curOrders,
-          curMetrics,
-        );
-        if (kept) {
-          curOrders = testOrders;
-          curMetrics = metrics;
-          improved = true;
-        }
-        if (logProgress) {
-          console.debug(
-            `[Battle Simulator] ${battleId}: testing order ${unitId} -> ${ord}; ` +
-              `${outcome ? "WIN" : "loss"}` +
-              (metrics
-                ? `; casualties player ${metrics.playerCasualtyRate}% / ` +
-                  `enemy ${metrics.enemyCasualtyRate}%`
-                : "") +
-              ` -> ${curOrders.get(unitId) ?? DEFAULT_ORDER} kept`,
-          );
-        }
-      }
-    }
-    if (!improved) break;
+    const swept = climb(sweepFormations, sweepOrders);
+    if (isBetterCandidate(swept, best)) best = swept;
   }
 
-  const wins = winsTactics(curFormations, curOrders);
-  const battleMetrics = context.getBattleMetrics?.(
-    totalComposition,
-    curFormations,
-    curOrders,
-    battleId,
-  );
+  // Iterated local search: perturb a few units from the incumbent and re-climb,
+  // always keeping the best tactic found — a win is not the goal, the best
+  // battle outcome is, so the solver can tell which units are still missing.
+  // A fixed-seed PRNG keeps runs reproducible.
+  if (tacticEvals < TACTIC_EVAL_BUDGET) {
+    let seed = 0x9e3779b9;
+    const rand = (): number => {
+      seed |= 0;
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    let stale = 0;
+    const maxStale = 10;
+    while (stale < maxStale && tacticEvals < TACTIC_EVAL_BUDGET) {
+      const kickFormations = new Map(best.formations);
+      const kickOrders = new Map(best.orders);
+      const kicks =
+        1 +
+        Math.floor(rand() * Math.min(4, activeOwnedUnitIds.length));
+      for (let i = 0; i < kicks; i += 1) {
+        const unitId =
+          activeOwnedUnitIds[
+            Math.floor(rand() * activeOwnedUnitIds.length)
+          ];
+        kickFormations.set(
+          unitId,
+          availableFormations[
+            Math.floor(rand() * availableFormations.length)
+          ],
+        );
+        if (rand() < 0.25) {
+          kickOrders.set(
+            unitId,
+            availableOrders[Math.floor(rand() * availableOrders.length)],
+          );
+        }
+      }
+      const candidate = climb(kickFormations, kickOrders, 1);
+      if (isBetterCandidate(candidate, best)) {
+        best = candidate;
+        stale = 0;
+      } else {
+        stale += 1;
+      }
+    }
+  }
+
   return {
-    formations: curFormations,
-    orders: curOrders,
-    wins,
-    ...(battleMetrics ? { battleMetrics } : {}),
+    formations: best.formations,
+    orders: best.orders,
+    wins: best.wins,
+    ...(best.metrics ? { battleMetrics: best.metrics } : {}),
   };
 };
 

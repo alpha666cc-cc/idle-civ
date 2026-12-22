@@ -1,15 +1,15 @@
 import { emptyWorkerAssignments } from "./attributes";
 import type {
+  AttributeKey,
   ProductionResourceKey,
   ResourceKey,
   WorkerAssignments,
 } from "./attributes";
-import type { BuildingKey } from "./buildings";
 import { ExpNumber } from "./expNumber";
 
 export type WorkerCapacityProvider =
   | { type: "resource"; key: ResourceKey }
-  | { type: "buildingCount"; building: BuildingKey }
+  | { type: "attribute"; key: AttributeKey }
   | { type: "fixed"; amount: number };
 
 export type WorkerEfficiencyProvider =
@@ -44,14 +44,14 @@ export const workerSourceDefinitions: readonly WorkerSourceDefinition[] = [
     id: "power",
     name: "Power",
     production: "multiplier",
-    capacity: { type: "buildingCount", building: "powerPlant" },
+    capacity: { type: "attribute", key: "powerWorkers" },
     efficiency: { type: "fixed", base: 0.1 },
   },
   {
     id: "elves",
     name: "Elves",
     production: "multiplier",
-    capacity: { type: "buildingCount", building: "elfSanctuary" },
+    capacity: { type: "attribute", key: "elfWorkers" },
     efficiency: {
       type: "fixed",
       base: 0.1,
@@ -62,7 +62,7 @@ export const workerSourceDefinitions: readonly WorkerSourceDefinition[] = [
     id: "dwarves",
     name: "Dwarves",
     production: "multiplier",
-    capacity: { type: "buildingCount", building: "dwarfStronghold" },
+    capacity: { type: "attribute", key: "dwarfWorkers" },
     efficiency: {
       type: "fixed",
       base: 0.1,
@@ -73,7 +73,7 @@ export const workerSourceDefinitions: readonly WorkerSourceDefinition[] = [
     id: "goblins",
     name: "Goblins",
     production: "multiplier",
-    capacity: { type: "buildingCount", building: "goblinBazaar" },
+    capacity: { type: "attribute", key: "goblinWorkers" },
     efficiency: {
       type: "fixed",
       base: 0.1,
@@ -84,7 +84,7 @@ export const workerSourceDefinitions: readonly WorkerSourceDefinition[] = [
     id: "orcs",
     name: "Orcs",
     production: "multiplier",
-    capacity: { type: "buildingCount", building: "orcWarcamp" },
+    capacity: { type: "attribute", key: "orcWorkers" },
     efficiency: {
       type: "fixed",
       base: 0.1,

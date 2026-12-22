@@ -25,6 +25,7 @@ import {
 } from "../../src/game/buildings.js";
 import { CivilizationState } from "../../src/game/civilizationState.js";
 import { ExpNumber } from "../../src/game/expNumber.js";
+import { findEncounterDefinition } from "../../src/game/encounters.js";
 import { researchDefinitions } from "../../src/game/research.js";
 import { upgradeDefinitions } from "../../src/game/upgrades.js";
 import {
@@ -59,6 +60,8 @@ export interface FastForwardConfig {
   maxGameTime: number;
   /** Optional age id to stop at (e.g. "age1"). Defaults to completing age6. */
   targetAge?: string;
+  /** Optional encounter id to stop at once it is defeated (e.g. "age5_boss_ww1"). */
+  targetEncounter?: string;
   /** Optional population target to stop at (e.g. 1e10). */
   stopPopulation?: ExpNumber;
   /** Starting state; defaults to a fresh CivilizationState. */
@@ -425,8 +428,11 @@ const isTargetReached = (
   state: CivilizationState,
   resolvedTargetAge: string | undefined,
   stopPopulation: ExpNumber | undefined,
+  stopEncounterId?: string,
 ): boolean => {
   if (stopPopulation && state.population.gte(stopPopulation)) return true;
+  if (stopEncounterId && state.defeatedEncounters.includes(stopEncounterId))
+    return true;
   if (resolvedTargetAge) {
     return (
       state.getCurrentAge()?.key === resolvedTargetAge ||
@@ -462,6 +468,13 @@ export function runFastForward(
       `Unknown age ID "${config.targetAge}". Valid age IDs: ${ageDefinitions.map(({ key }) => key).join(", ")}`,
     );
   }
+  if (
+    config.targetEncounter &&
+    !findEncounterDefinition(config.targetEncounter)
+  ) {
+    throw new Error(`Unknown encounter ID "${config.targetEncounter}".`);
+  }
+  const resolvedTargetEncounter = config.targetEncounter;
 
   let state = (config.initialState ?? new CivilizationState())
     .setAutoClicksPerSecond(config.autoClicksPerSecond);
@@ -681,7 +694,14 @@ export function runFastForward(
   state = enterCompletedAge(state);
   checkMilestonesAndEvents();
 
-  if (isTargetReached(state, resolvedTargetAge, config.stopPopulation)) {
+  if (
+    isTargetReached(
+      state,
+      resolvedTargetAge,
+      config.stopPopulation,
+      resolvedTargetEncounter,
+    )
+  ) {
     if (config.recordSnapshots) {
       recordSnapshot("final");
     }
@@ -752,7 +772,14 @@ export function runFastForward(
         (Math.floor(gameTime / snapshotInterval) + 1) * snapshotInterval;
     }
 
-    if (isTargetReached(state, resolvedTargetAge, config.stopPopulation)) {
+    if (
+      isTargetReached(
+        state,
+        resolvedTargetAge,
+        config.stopPopulation,
+        resolvedTargetEncounter,
+      )
+    ) {
       if (
         config.recordSnapshots &&
         snapshots[snapshots.length - 1]?.timestamp !== gameTime
@@ -777,6 +804,7 @@ export function runFastForward(
     state,
     resolvedTargetAge,
     config.stopPopulation,
+    resolvedTargetEncounter,
   );
   if (
     config.recordSnapshots &&

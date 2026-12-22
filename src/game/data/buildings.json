@@ -19,6 +19,12 @@
         "resource": "food",
         "amount": 1,
         "power": "none"
+      },
+      "bonus": {
+        "type": "attributeFlat",
+        "destination": "population",
+        "value": 1,
+        "power": "none"
       }
     }
   },
@@ -444,13 +450,13 @@
         "resource": "science",
         "base": 1e166,
         "factor": 10000000,
-        "exponent": 1
+        "exponent": 0.9
       },
       {
         "resource": "metalwork",
         "base": 1e186,
         "factor": 10000000,
-        "exponent": 1
+        "exponent": 0.9
       }
     ],
     "available": true,
@@ -459,6 +465,14 @@
     "unlock": {
       "source": "age",
       "ageId": "age5"
+    },
+    "effects": {
+      "bonus": {
+        "type": "attributeFlat",
+        "destination": "powerWorkers",
+        "value": 1,
+        "power": "none"
+      }
     }
   },
   {
@@ -488,7 +502,15 @@
     ],
     "available": false,
     "hideUntilUnlocked": true,
-    "maxCount": 10
+    "maxCount": 10,
+    "effects": {
+      "bonus": {
+        "type": "attributeFlat",
+        "destination": "elfWorkers",
+        "value": 1,
+        "power": "none"
+      }
+    }
   },
   {
     "guid": "8b692e79-e3b8-536e-83a8-8c046e505127",
@@ -517,7 +539,15 @@
     ],
     "available": false,
     "hideUntilUnlocked": true,
-    "maxCount": 10
+    "maxCount": 10,
+    "effects": {
+      "bonus": {
+        "type": "attributeFlat",
+        "destination": "dwarfWorkers",
+        "value": 1,
+        "power": "none"
+      }
+    }
   },
   {
     "guid": "ac2b24e2-c3c0-5630-b54d-4c80caa5c974",
@@ -546,7 +576,15 @@
     ],
     "available": false,
     "hideUntilUnlocked": true,
-    "maxCount": 10
+    "maxCount": 10,
+    "effects": {
+      "bonus": {
+        "type": "attributeFlat",
+        "destination": "goblinWorkers",
+        "value": 1,
+        "power": "none"
+      }
+    }
   },
   {
     "guid": "ca3e4b03-9fa5-50a9-99bb-c71be2caa904",
@@ -575,7 +613,15 @@
     ],
     "available": false,
     "hideUntilUnlocked": true,
-    "maxCount": 10
+    "maxCount": 10,
+    "effects": {
+      "bonus": {
+        "type": "attributeFlat",
+        "destination": "orcWorkers",
+        "value": 1,
+        "power": "none"
+      }
+    }
   },
   {
     "guid": "c9c178d3-42c4-5484-91e9-97321d9c9dfe",

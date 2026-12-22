@@ -10,6 +10,7 @@
  *   --interval <seconds>     Seconds between snapshots (default: 60 = 1 minute)
  *   --auto-click <n>         Initial auto-clicks per second (default: 5)
  *   --age <id>               Stop when this age is reached (e.g. age1, age6)
+ *   --battle <id>            Stop when this encounter is defeated (e.g. age5_boss_ww1)
  *   --population <n>         Stop when population reaches n (e.g. 1e10)
  *   --save <path>            Start from an existing save file
  *   --save-out <path>        Write the final state as a save file
@@ -64,6 +65,7 @@ function parseArgs() {
     interval: "60",
     autoClick: "5",
     age: "",
+    battle: "",
     population: "",
     save: "",
     saveOut: "",
@@ -92,6 +94,8 @@ function parseArgs() {
       [options.autoClick, i] = readValue(arg, i);
     } else if (arg.startsWith("--age")) {
       [options.age, i] = readValue(arg, i);
+    } else if (arg.startsWith("--battle")) {
+      [options.battle, i] = readValue(arg, i);
     } else if (arg.startsWith("--population")) {
       [options.population, i] = readValue(arg, i);
     } else if (arg.startsWith("--save-out")) {
@@ -121,6 +125,7 @@ Options:
   --interval <seconds>     Seconds between snapshots (default: 60 = 1m)
   --auto-click <n>         Initial auto-clicks per second (default: 5)
   --age <id>               Stop when this age is reached (default: complete age6)
+  --battle <id>            Stop when this encounter is defeated (e.g. age5_boss_ww1)
   --population <n>         Stop when population reaches n (e.g. 1e10)
   --save <path>            Start from a save file
   --save-out <path>        Write the final state out as a save
@@ -502,6 +507,7 @@ function main(): void {
     snapshotIntervalSeconds: interval,
     maxGameTime: horizon,
     targetAge: options.age || undefined,
+    targetEncounter: options.battle || undefined,
     stopPopulation,
     initialState: saveEntry?.state,
     recordSnapshots: true,

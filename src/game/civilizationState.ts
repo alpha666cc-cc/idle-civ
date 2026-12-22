@@ -436,6 +436,13 @@ for (const key of [
   "buildingPower",
   ...buildingPowerAttributeDefinitions.map(({ key }) => key),
   ...productionDefinitions.map(({ key }) => `${key}ProductionPerWorker`),
+  // Non-base worker-source capacities: buildings grant them through
+  // `attributeFlat` bonuses, so the count is a bonus-fed stat like the rest.
+  "powerWorkers",
+  "elfWorkers",
+  "dwarfWorkers",
+  "goblinWorkers",
+  "orcWorkers",
 ]) {
   // A building's power base comes from its own definition (`power` in
   // buildings.json, defaulting to 1), so a building can start above or below 1;
@@ -581,14 +588,6 @@ export class CivilizationState {
         ? workerDiversityMultiplier
         : ExpNumber.ONE;
 
-    // Set population based on people buildings (derived from buildings, not stored).
-    // `builtBuildings` holds plain numbers that `build()` already floors, so this is
-    // normally integral; the snap keeps it that way for a save written before that
-    // floor existed, and for anyone who later adds a fractional write path.
-    this.resources.population = snapToWholeCount(
-      ExpNumber.fromNumber(this.buildingCount("people")),
-    );
-
     // Capacity grants are stored in the capacity resources. Establish the
     // base-plus-all-town-halls floor so the starting town hall is not skipped,
     // and so older saves that missed that first grant are repaired on load.
@@ -607,7 +606,7 @@ export class CivilizationState {
   }
 
   get population(): ExpNumber {
-    return this.resources.population;
+    return this.computePopulation();
   }
 
   get maximumPopulation(): ExpNumber {
@@ -641,11 +640,8 @@ export class CivilizationState {
   getWorkerSourceCapacity(sourceId: string): ExpNumber {
     const source = workerSourceDefinitions.find(({ id }) => id === sourceId);
     if (!source) return ExpNumber.ZERO;
-    if (source.capacity.type === "resource") {
-      return this.resources[source.capacity.key];
-    }
-    if (source.capacity.type === "buildingCount") {
-      return ExpNumber.fromNumber(this.buildingCount(source.capacity.building));
+    if (source.capacity.type === "resource" || source.capacity.type === "attribute") {
+      return this.getAttributeValue(source.capacity.key);
     }
     return ExpNumber.fromNumber(source.capacity.amount);
   }
@@ -1527,8 +1523,11 @@ export class CivilizationState {
     };
     const bonusesByDest = this.activeBonusesByDestination();
 
-    // Get bonuses specifically for this resource (O(1) lookup)
-    const resourceBonuses = bonusesByDest.get(resourceKey) ?? [];
+    // Get bonuses specifically for this resource (O(1) lookup). Population
+    // grants are headcounts feeding the derived population reading, not a
+    // production rate, so they stay out of the factor summary.
+    const resourceBonuses =
+      resourceKey === "population" ? [] : (bonusesByDest.get(resourceKey) ?? []);
     for (const [sourceId, bonus] of resourceBonuses) {
       if (bonus.type === "attributeMultiplier") {
         bonusFactors.multiplicative.push([sourceId, bonus.value]);
@@ -1750,7 +1749,8 @@ export class CivilizationState {
     };
     const bonusesByDest = this.activeBonusesByDestination();
 
-    const resourceBonuses = bonusesByDest.get(resourceKey) ?? [];
+    const resourceBonuses =
+      resourceKey === "population" ? [] : (bonusesByDest.get(resourceKey) ?? []);
     for (const [sourceId, bonus] of resourceBonuses) {
       if (bonus.type === "attributeMultiplier") {
         bonusFactors.multiplicative.push([sourceId, bonus.value]);
@@ -1879,6 +1879,25 @@ export class CivilizationState {
   }
 
   /**
+   * The citizen count: population is never stored — every source (Citizen
+   * buildings today) grants it through `attributeFlat` bonuses, flats sum and
+   * multipliers compound, the same rule as `computeClickPower()` but with a
+   * zero base. `resources.population` remains only as the persisted slot.
+   */
+  computePopulation(): ExpNumber {
+    let flat = ExpNumber.ZERO;
+    let multiplier = ExpNumber.ONE;
+    const populationBonuses =
+      this.activeBonusesByDestination().get("population") ?? [];
+    for (const [, bonus] of populationBonuses) {
+      if (bonus.type === "attributeFlat") flat = flat.add(bonus.value);
+      else if (bonus.type === "attributeMultiplier")
+        multiplier = multiplier.mul(bonus.value);
+    }
+    return flat.mul(multiplier);
+  }
+
+  /**
    * The global click power stat: base 1 plus every `clickPower` bonus in force.
    * Flats sum, multipliers compound — the attribute-bonus rule of §13.1, reused.
    */
@@ -1902,6 +1921,7 @@ export class CivilizationState {
   getAttributeValue(key: string): ExpNumber {
     const attribute = findAttributeDefinition(key);
     if (!attribute) return ExpNumber.ZERO;
+    if (key === "population") return this.computePopulation();
     if (attribute.family !== "derived") {
       return this.resources[key as ResourceKey] ?? ExpNumber.ZERO;
     }
@@ -2897,11 +2917,6 @@ export class CivilizationState {
       resources[resource] = resources[resource].sub(base);
     }
 
-    if (buildingKey === "people") {
-      resources.population = resources.population.add(
-        ExpNumber.fromNumber(count),
-      );
-    }
     for (const effect of this.getBuildingEffects(definition.key, count)
       .capacityProvided ?? []) {
       const targetKey = capacityKey(effect.building);
@@ -4062,9 +4077,9 @@ export class CivilizationState {
   getRequirementValue(requirement: AchievementRequirement): ExpNumber {
     switch (requirement.type) {
       case "resource":
-        return this.resources[requirement.resource];
+        return this.getAttributeValue(requirement.resource);
       case "population":
-        return this.resources.population;
+        return this.population;
       case "clicks":
         return this.statistics.productionClicks;
       case "buildingCount":
@@ -4196,9 +4211,11 @@ export class CivilizationState {
   ): boolean {
     switch (requirement.type) {
       case "resource":
-        return this.resources[requirement.resource].gte(requirement.amount);
+        return this.getAttributeValue(requirement.resource).gte(
+          requirement.amount,
+        );
       case "population":
-        return this.resources.population.gte(requirement.amount);
+        return this.population.gte(requirement.amount);
       case "clicks":
         return this.statistics.productionClicks.gte(requirement.amount);
       case "buildingCount":
@@ -4230,7 +4247,7 @@ export class CivilizationState {
         return (
           this.resources[requirement.resource].lte(requirement.amount) &&
           this.computeResourceRate(requirement.resource).lt(ExpNumber.ZERO) &&
-          this.resources.population.gte(requirement.population)
+          this.population.gte(requirement.population)
         );
       default:
         return false;
