@@ -3255,7 +3255,7 @@
       {
         "type": "costReductionFactor",
         "destination": "basicProductionBuildings.costs.all.factor",
-        "value": 0.87
+        "value": 0.85
       },
       {
         "type": "costReductionFactor",
