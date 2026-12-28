@@ -2722,11 +2722,6 @@
         "type": "attributeMultiplier",
         "destination": "wood",
         "value": "200"
-      },
-      {
-        "type": "attributeMultiplier",
-        "destination": "science",
-        "value": "3"
       }
     ],
     "unlocks": ["galleon"],
