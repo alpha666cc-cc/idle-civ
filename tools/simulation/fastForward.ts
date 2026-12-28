@@ -131,6 +131,9 @@ const MILESTONE_UPGRADES = new Set([
   "wonder_a2_science",
   "wonder_a2_trade",
   "wonder_a2_metalwork",
+  "wonder_a4_encyclopedia",
+  "wonder_a5_dam",
+  "wonder_a5_engine",
 ]);
 
 const workerResourceKeys = Object.keys(
