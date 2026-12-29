@@ -430,8 +430,19 @@ const playerResearchOrderByAge: readonly (readonly string[])[] = [
 
 const getRecordedPlayerResearchOrder = (
   ageIndex: number,
-): readonly string[] | undefined =>
-  ageIndex < 0 ? undefined : playerResearchOrderByAge[ageIndex];
+): readonly string[] | undefined => {
+  if (ageIndex === 5) {
+    const override = process.env.FF_AGE5_RESEARCH_ORDER;
+    if (override) {
+      const ids = override
+        .split(",")
+        .map((id) => id.trim())
+        .filter(Boolean);
+      if (ids.length > 0) return ids;
+    }
+  }
+  return ageIndex < 0 ? undefined : playerResearchOrderByAge[ageIndex];
+};
 
 /**
  * Player research queue: recorded `player` order for all reached ages (0–5)

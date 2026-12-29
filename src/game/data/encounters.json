@@ -1113,7 +1113,7 @@
       {
         "type": "attributeMultiplier",
         "destination": "science",
-        "value": 2
+        "value": 5
       },
       {
         "type": "attributeMultiplier",
@@ -1305,46 +1305,46 @@
     "enemyArmy": [
       {
         "unitId": "carrier_ww2",
-        "count": 3.6e6,
+        "count": 3.6e9,
         "label": "Carrier groups",
         "formation": "backline"
       },
       {
         "unitId": "battleship",
-        "count": 3.6e6,
+        "count": 3.6e9,
         "label": "Battleship screen",
         "formation": "frontline"
       },
       {
         "unitId": "fighter_ww2",
-        "count": 3.6e6,
+        "count": 3.6e9,
         "label": "Carrier fighters",
         "formation": "skirmish"
       },
       {
         "unitId": "bomber_ww2",
-        "count": 2.8e6,
+        "count": 2.8e9,
         "label": "Dive bombers",
         "formation": "backline"
       },
       {
         "unitId": "sub_early",
-        "count": 2.4e6,
+        "count": 2.4e9,
         "label": "Submarine patrol",
         "formation": "frontline"
       },
       {
         "unitId": "ww2_infantry",
-        "count": 1.6e6,
+        "count": 1.6e9,
         "label": "Island garrison",
         "formation": "frontline"
       }
     ],
     "bonuses": [
       {
-        "type": "attributeMultiplier",
-        "destination": "military",
-        "value": 1.05
+        "type": "costReductionFactor",
+        "destination": "allBuildings.costs.all.factor",
+        "value": 0.9
       }
     ],
     "unlocks": []
@@ -1361,46 +1361,51 @@
     "enemyArmy": [
       {
         "unitId": "ww2_infantry",
-        "count": 1.95e7,
+        "count": 1.95e10,
         "label": "Urban infantry",
         "formation": "frontline"
       },
       {
         "unitId": "tank_ww2",
-        "count": 1.35e7,
+        "count": 1.35e10,
         "label": "Armoured columns",
         "formation": "rush"
       },
       {
         "unitId": "dragoon_mech",
-        "count": 1.35e7,
+        "count": 1.35e10,
         "label": "Mechanized infantry",
         "formation": "skirmish"
       },
       {
         "unitId": "fighter_ww2",
-        "count": 1.05e7,
+        "count": 1.05e10,
         "label": "Fighter cover",
         "formation": "backline"
       },
       {
         "unitId": "bomber_ww2",
-        "count": 7.5e6,
+        "count": 7.5e10,
         "label": "Tactical bombers",
         "formation": "backline"
       },
       {
         "unitId": "howitzer_ind",
-        "count": 1.35e7,
+        "count": 1.35e10,
         "label": "Heavy guns",
         "formation": "backline"
       }
     ],
     "bonuses": [
       {
+        "type": "costReductionFactor",
+        "destination": "allBuildings.costs.all.factor",
+        "value": 0.9
+      },
+      {
         "type": "attributeMultiplier",
-        "destination": "military",
-        "value": 1.05
+        "destination": "people.capacity",
+        "value": 2.5
       }
     ],
     "unlocks": []
@@ -1417,58 +1422,58 @@
     "enemyArmy": [
       {
         "unitId": "soldier_modern",
-        "count": 4.4e6,
+        "count": 4.4e11,
         "label": "Mechanized infantry",
         "formation": "frontline"
       },
       {
         "unitId": "tank_abrams",
-        "count": 4e6,
+        "count": 4e11,
         "label": "Main battle tanks",
         "formation": "rush"
       },
       {
         "unitId": "fighter_jet",
-        "count": 2.8e6,
+        "count": 2.8e11,
         "label": "Air-superiority fighters",
         "formation": "skirmish"
       },
       {
         "unitId": "attack_heli",
-        "count": 2.8e6,
+        "count": 2.8e11,
         "label": "Attack helicopters",
         "formation": "skirmish"
       },
       {
         "unitId": "artillery_modern",
-        "count": 3.6e6,
+        "count": 3.6e11,
         "label": "Self-propelled artillery",
         "formation": "backline"
       },
       {
         "unitId": "drone",
-        "count": 2.8e6,
+        "count": 2.8e11,
         "label": "Recon drones",
         "formation": "backline"
       },
       {
         "unitId": "destroyer_modern",
-        "count": 2.4e6,
+        "count": 2.4e11,
         "label": "Carrier escorts",
         "formation": "frontline"
       },
       {
         "unitId": "sub_nuclear",
-        "count": 1.6e6,
+        "count": 1.6e11,
         "label": "Submarine patrol",
         "formation": "backline"
       }
     ],
     "bonuses": [
       {
-        "type": "attributeMultiplier",
-        "destination": "military",
-        "value": 1.05
+        "type": "costReductionFactor",
+        "destination": "allBuildings.costs.all.factor",
+        "value": 0.9
       }
     ],
     "unlocks": []
@@ -1485,58 +1490,63 @@
     "enemyArmy": [
       {
         "unitId": "tank_abrams",
-        "count": 3.6e6,
+        "count": 3.6e11,
         "label": "Armoured battalions",
         "formation": "rush"
       },
       {
         "unitId": "drone",
-        "count": 4.4e6,
+        "count": 4.4e11,
         "label": "Loitering drones",
         "formation": "skirmish"
       },
       {
         "unitId": "artillery_modern",
-        "count": 4e6,
+        "count": 4e11,
         "label": "Guided artillery",
         "formation": "backline"
       },
       {
         "unitId": "fighter_jet",
-        "count": 3.6e6,
+        "count": 3.6e11,
         "label": "Air cover",
         "formation": "skirmish"
       },
       {
         "unitId": "bomber_stealth",
-        "count": 2.4e6,
+        "count": 2.4e11,
         "label": "Stealth strike aircraft",
         "formation": "backline"
       },
       {
         "unitId": "destroyer_modern",
-        "count": 3.2e6,
+        "count": 3.2e11,
         "label": "Missile destroyers",
         "formation": "frontline"
       },
       {
         "unitId": "sub_nuclear",
-        "count": 2.8e6,
+        "count": 2.8e11,
         "label": "Attack submarines",
         "formation": "backline"
       },
       {
         "unitId": "special_forces",
-        "count": 2e6,
+        "count": 2e11,
         "label": "Forward observers",
         "formation": "skirmish"
       }
     ],
     "bonuses": [
       {
+        "type": "costReductionFactor",
+        "destination": "allBuildings.costs.all.factor",
+        "value": 0.9
+      },
+      {
         "type": "attributeMultiplier",
-        "destination": "military",
-        "value": 1.05
+        "destination": "House.capacity",
+        "value": "2"
       }
     ],
     "unlocks": []
@@ -1553,62 +1563,52 @@
     "enemyArmy": [
       {
         "unitId": "mech_suit",
-        "count": 33000,
+        "count": 5e12,
         "label": "Powered assault suits",
         "formation": "frontline"
       },
       {
         "unitId": "orbital_laser",
-        "count": 27000,
+        "count": 6e12,
         "label": "Orbital strike platforms",
         "formation": "backline"
       },
       {
         "unitId": "satellite",
-        "count": 27000,
+        "count": 7e12,
         "label": "Sensor constellation",
         "formation": "backline"
       },
       {
         "unitId": "starship",
-        "count": 27000,
+        "count": 1e11,
         "label": "Interstellar vessel",
         "formation": "rush"
       },
       {
         "unitId": "bomber_stealth",
-        "count": 21000,
+        "count": 1e12,
         "label": "Stealth bombers",
         "formation": "backline"
       },
       {
         "unitId": "carrier_nuclear",
-        "count": 15000,
+        "count": 1e12,
         "label": "Nuclear carriers",
         "formation": "frontline"
       },
       {
         "unitId": "fighter_jet",
-        "count": 21000,
+        "count": 1e12,
         "label": "Orbital interceptors",
         "formation": "skirmish"
       }
     ],
     "bonuses": [
       {
-        "type": "attributeMultiplier",
-        "destination": "military",
-        "value": 1.1
-      },
-      {
-        "type": "attributeMultiplier",
-        "destination": "unitAll.hp",
-        "value": 1.05
-      },
-      {
-        "type": "attributeMultiplier",
-        "destination": "unitAll.attack",
-        "value": 1.05
+        "type": "costReductionFactor",
+        "destination": "allBuildings.costs.all.factor",
+        "value": 0.9
       }
     ],
     "unlocks": []

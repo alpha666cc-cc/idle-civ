@@ -559,6 +559,10 @@
     "column": 47,
     "row": 0
   },
+  "stormtrooper_tactics": {
+    "column": 48,
+    "row": 4
+  },
   "radio_broadcasting": {
     "column": 49,
     "row": 3
@@ -626,10 +630,6 @@
   "nanotechnology": {
     "column": 63,
     "row": 2
-  },
-  "stormtrooper_tactics": {
-    "column": 48,
-    "row": 4
   },
   "combined_arms_armor": {
     "column": 51,
@@ -718,5 +718,9 @@
   "interstellar_infantry": {
     "column": 64,
     "row": 4
+  },
+  "orbital_colony": {
+    "column": 64,
+    "row": 0
   }
 }

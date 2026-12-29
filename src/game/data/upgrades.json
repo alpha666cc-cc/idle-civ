@@ -1823,7 +1823,7 @@
       {
         "type": "attributeFlat",
         "destination": "Barracks.power",
-        "value": 1
+        "value": 1.48
       },
       {
         "type": "attributeMultiplier",
@@ -2217,7 +2217,7 @@
       {
         "type": "attributeFlat",
         "destination": "University.power",
-        "value": 1.5
+        "value": 1.95
       },
       {
         "type": "attributeMultiplier",

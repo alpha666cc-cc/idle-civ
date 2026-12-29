@@ -3491,7 +3491,12 @@
     "category": "civilian",
     "prerequisites": ["aeronautics", "combined_arms_armor"],
     "bonuses": [
-      { "type": "attributeMultiplier", "destination": "gold", "value": "2" }
+      { "type": "attributeMultiplier", "destination": "gold", "value": "2" },
+      {
+        "type": "costReductionFactor",
+        "destination": "market.costs.all.factor",
+        "value": "0.8"
+      }
     ],
     "unlocks": [],
     "ignored": []
@@ -3505,7 +3510,12 @@
     "category": "civilian",
     "prerequisites": ["refining", "pharmaceuticals", "stormtrooper_tactics"],
     "bonuses": [
-      { "type": "attributeMultiplier", "destination": "wood", "value": "2" }
+      { "type": "attributeMultiplier", "destination": "wood", "value": "2" },
+      {
+        "type": "costReductionFactor",
+        "destination": "goldMine.costs.all.factor",
+        "value": "0.8"
+      }
     ],
     "unlocks": [],
     "ignored": []
@@ -3519,7 +3529,12 @@
     "category": "civilian",
     "prerequisites": ["electricity", "assembly_line", "motorized_infantry"],
     "bonuses": [
-      { "type": "attributeMultiplier", "destination": "food", "value": "2" }
+      { "type": "attributeMultiplier", "destination": "food", "value": "2" },
+      {
+        "type": "costReductionFactor",
+        "destination": "farm.costs.all.factor",
+        "value": "0.8"
+      }
     ],
     "unlocks": [],
     "ignored": []
@@ -3533,7 +3548,12 @@
     "category": "civilian",
     "prerequisites": ["radio_broadcasting", "electricity"],
     "bonuses": [
-      { "type": "attributeMultiplier", "destination": "science", "value": "2" }
+      { "type": "attributeMultiplier", "destination": "science", "value": "2" },
+      {
+        "type": "attributeMultiplier",
+        "destination": "Market.capacity",
+        "value": "5"
+      }
     ],
     "unlocks": [],
     "ignored": []
@@ -3547,7 +3567,12 @@
     "category": "civilian",
     "prerequisites": ["television_broadcasting", "synthetic_materials"],
     "bonuses": [
-      { "type": "attributeMultiplier", "destination": "science", "value": "2" }
+      { "type": "attributeMultiplier", "destination": "science", "value": "2" },
+      {
+        "type": "costReductionFactor",
+        "destination": "smithy.costs.all.factor",
+        "value": "0.8"
+      }
     ],
     "unlocks": [],
     "ignored": []
@@ -3573,7 +3598,7 @@
       {
         "type": "costReductionPercent",
         "destination": "allBuildings.costs.all",
-        "value": "0.01"
+        "value": "0.9"
       }
     ],
     "unlocks": [],
@@ -3594,9 +3619,9 @@
         "value": "100"
       },
       {
-        "type": "costReductionPercent",
-        "destination": "allBuildings.costs.all",
-        "value": "0.01"
+        "type": "attributeMultiplier",
+        "destination": "powerPlant.capacity",
+        "value": "5"
       }
     ],
     "unlocks": [],
@@ -3615,6 +3640,11 @@
         "type": "attributeMultiplier",
         "destination": "science",
         "value": "100"
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "University.capacity",
+        "value": "5"
       }
     ],
     "unlocks": [],
@@ -3632,12 +3662,17 @@
       {
         "type": "costReductionPercent",
         "destination": "allBuildings.costs.all",
-        "value": "0.01"
+        "value": "0.5"
       },
       {
         "type": "attributeMultiplier",
         "destination": "allProduction",
         "value": "100"
+      },
+      {
+        "type": "costReductionFactor",
+        "destination": "lumberYard.costs.all.factor",
+        "value": "0.8"
       }
     ],
     "unlocks": [],
@@ -3656,6 +3691,11 @@
         "type": "attributeMultiplier",
         "destination": "food",
         "value": "100"
+      },
+      {
+        "type": "costReductionFactor",
+        "destination": "people.costs.all.factor",
+        "value": "0.8"
       }
     ],
     "unlocks": [],
@@ -3674,6 +3714,11 @@
         "type": "attributeMultiplier",
         "destination": "allProduction",
         "value": "100"
+      },
+      {
+        "type": "costReductionFactor",
+        "destination": "house.costs.all.factor",
+        "value": "0.85"
       }
     ],
     "unlocks": [],
@@ -3753,9 +3798,9 @@
     "prerequisites": ["nuclear_propulsion"],
     "bonuses": [
       {
-        "type": "attributeMultiplier",
-        "destination": "science",
-        "value": "100"
+        "type": "costReductionFactor",
+        "destination": "University.costs.all.factor",
+        "value": "0.8"
       }
     ],
     "unlocks": [],
@@ -3919,7 +3964,13 @@
     "age": 6,
     "category": "military",
     "prerequisites": ["dreadnought_armor", "strategic_bombing"],
-    "bonuses": [],
+    "bonuses": [
+      {
+        "type": "costReductionFactor",
+        "destination": "barracks.costs.all.factor",
+        "value": "0.8"
+      }
+    ],
     "unlocks": ["soldier_modern"],
     "conversions": [
       {
@@ -4117,6 +4168,11 @@
         "type": "attributeMultiplier",
         "destination": "unitAll.attack",
         "value": "1.5"
+      },
+      {
+        "type": "costReductionFactor",
+        "destination": "quarry.costs.all.factor",
+        "value": "0.8"
       }
     ],
     "unlocks": ["satellite"],
@@ -4130,7 +4186,13 @@
     "age": 6,
     "category": "military",
     "prerequisites": ["orbital_arrays"],
-    "bonuses": [],
+    "bonuses": [
+      {
+        "type": "attributeMultiplier",
+        "destination": "barracks.capacity",
+        "value": "5"
+      }
+    ],
     "unlocks": ["orbital_laser"],
     "ignored": []
   },
@@ -4147,6 +4209,11 @@
         "type": "attributeMultiplier",
         "destination": "unitAll.attack",
         "value": "1.5"
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "Smithy.capacity",
+        "value": "5"
       }
     ],
     "unlocks": ["mech_suit"],
@@ -4165,9 +4232,37 @@
         "type": "attributeMultiplier",
         "destination": "tag.infantry.hp",
         "value": "1.5"
+      },
+      {
+        "type": "costReductionFactor",
+        "destination": "allbuildings.costs.all.factor",
+        "value": "0.8"
       }
     ],
     "unlocks": ["starship"],
+    "ignored": []
+  },
+  {
+    "guid": "c2355906-ee45-5ce2-9c9e-028698c1cda3",
+    "key": "orbital_colony",
+    "name": "Orbital Colony",
+    "description": "production_multiplier food (large); people_cost_reduction factor (large)",
+    "age": 6,
+    "category": "civilian",
+    "prerequisites": ["orbital_arrays"],
+    "bonuses": [
+      {
+        "type": "costReductionFactor",
+        "destination": "people.costs.all.factor",
+        "value": "0.75"
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "food",
+        "value": "1000"
+      }
+    ],
+    "unlocks": [],
     "ignored": []
   }
 ]
