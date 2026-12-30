@@ -3477,7 +3477,12 @@
     "category": "civilian",
     "prerequisites": ["electricity", "stormtrooper_tactics"],
     "bonuses": [
-      { "type": "attributeMultiplier", "destination": "science", "value": "2" }
+      { "type": "attributeMultiplier", "destination": "science", "value": "2" },
+      {
+        "type": "costReductionPercent",
+        "destination": "allBuildings.costs.all",
+        "value": "0.55"
+      }
     ],
     "unlocks": [],
     "ignored": []
@@ -3510,7 +3515,7 @@
     "category": "civilian",
     "prerequisites": ["refining", "pharmaceuticals", "stormtrooper_tactics"],
     "bonuses": [
-      { "type": "attributeMultiplier", "destination": "wood", "value": "2" },
+      { "type": "attributeMultiplier", "destination": "wood", "value": "10" },
       {
         "type": "costReductionFactor",
         "destination": "goldMine.costs.all.factor",
@@ -3548,7 +3553,16 @@
     "category": "civilian",
     "prerequisites": ["radio_broadcasting", "electricity"],
     "bonuses": [
-      { "type": "attributeMultiplier", "destination": "science", "value": "2" },
+      {
+        "type": "attributeMultiplier",
+        "destination": "advancedProduction.worker.efficiency",
+        "value": "2"
+      },
+      {
+        "type": "attributeMultiplier",
+        "destination": "market.costs.all",
+        "value": "0.1"
+      },
       {
         "type": "attributeMultiplier",
         "destination": "Market.capacity",
@@ -3823,7 +3837,7 @@
       {
         "type": "costReductionPercent",
         "destination": "allBuildings.costs.all",
-        "value": "0.01"
+        "value": "0.90"
       }
     ],
     "unlocks": [],
@@ -3859,12 +3873,24 @@
     "bonuses": [
       {
         "type": "attributeMultiplier",
-        "destination": "tag.ranged.attack",
+        "destination": "tag.ranged.hp",
         "value": "1.5"
+      },
+      {
+        "type": "costReductionPercent",
+        "destination": "allUnits.costs.all",
+        "value": "0.90"
       }
     ],
     "unlocks": ["dragoon_mech"],
-    "ignored": []
+    "ignored": [],
+    "conversions": [
+      {
+        "from": "dragoon_ind",
+        "to": "dragoon_mec",
+        "ratio": 2
+      }
+    ]
   },
   {
     "guid": "d672835b-db57-5c51-994f-191a77070ac6",
