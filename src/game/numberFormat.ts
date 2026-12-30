@@ -176,6 +176,35 @@ export function formatWholeNumber(
 }
 
 /**
+ * Gamepedia variant of {@link formatNumber}: values within 1% of 1 keep extra
+ * decimals so near-unity growth factors stay distinguishable — plain
+ * formatNumber collapses 1.004 to "1". Tiers by distance from 1: under 0.01
+ * shows 3 decimals (1.004), under 0.001 shows 4 (1.0005), under 0.0001 shows
+ * 5, with trailing zeros trimmed. Everything else delegates unchanged.
+ */
+export function formatGamepediaNumber(
+  value: ExpNumber | number,
+  format: NumberFormat,
+): string {
+  const expValue =
+    value instanceof ExpNumber ? value : ExpNumber.fromNumber(value);
+  if (expValue.isFinite && expValue.exponent <= 0) {
+    const magnitude = expValue.abs().toNumber();
+    const distance = Math.abs(magnitude - 1);
+    if (distance > 0 && distance < 0.01) {
+      const decimals =
+        distance < 0.0001 ? 5 : distance < 0.001 ? 4 : 3;
+      const text = magnitude
+        .toFixed(decimals)
+        .replace(/0+$/, "")
+        .replace(/\.$/, "");
+      return expValue.sign < 0 ? `-${text}` : text;
+    }
+  }
+  return formatNumber(value, format);
+}
+
+/**
  * Formats an ExpNumber or a plain number. When the value fits in a double
  * the output matches the historical number-only behavior; beyond that range
  * the exponent is read straight off the ExpNumber representation, so values

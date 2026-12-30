@@ -39,7 +39,7 @@ export type BonusType =
   // to be a separate `costMultiplier`, which expressed the same ×N with a
   // confusing sign: a value above 1 is now a price *increase*, not a discount.
   | "costReductionBase"
-  // destination cost's growth factor raised to the power N (floored at 1.01)
+  // destination cost's growth factor raised to the power N (floored at 1.001)
   | "costReductionFactor";
 
 /** A bonus targets an attribute (resource, capacity or stat) or a buyable id. */
@@ -488,7 +488,7 @@ export type CostReductions = {
   base: ExpNumber;
   /**
    * Π of the growth-factor *powers*: the curve is re-shaped as
-   * `B · ((F^√n)^Π(value) − 1)`, applied as `max(1.01, F^Π(value))`.
+   * `B · ((F^√n)^Π(value) − 1)`, applied as `max(1.001, F^Π(value))`.
    *
    * The point of a power is that it scales the **log-growth exponent** by
    * exactly `value` for every growth factor — `ln(F_eff)/ln(F)` is precisely

@@ -44,7 +44,7 @@ import {
 } from "../game/attributes";
 import { ExpNumber } from "../game/expNumber";
 import {
-  formatNumber,
+  formatGamepediaNumber,
   formatWholeNumber,
   type NumberFormat,
 } from "../game/numberFormat";
@@ -142,10 +142,10 @@ const formatFactorValue = (
       typeof value === "number"
         ? value * 100
         : value.mul(ExpNumber.fromNumber(100));
-    const percentText = formatNumber(percent, format);
+    const percentText = formatGamepediaNumber(percent, format);
     return positive ? `+${percentText}%` : `${percentText}%`;
   }
-  const text = formatNumber(value, format);
+  const text = formatGamepediaNumber(value, format);
   if (tab === "multiplicative") return `×${text}`;
   if (tab === "drain") return positive ? `−${text}` : text;
   return positive ? `+${text}` : text;
@@ -182,7 +182,7 @@ export default function GamepediaModal({
   numberFormat,
 }: GamepediaModalProps) {
   const formatAmount = (amount: ExpNumber | number): string =>
-    formatNumber(amount, numberFormat);
+    formatGamepediaNumber(amount, numberFormat);
   const formatCount = (amount: ExpNumber | number): string =>
     formatWholeNumber(amount, numberFormat);
   const [query, setQuery] = useState("");
@@ -305,7 +305,7 @@ export default function GamepediaModal({
                           ? "disabled (factor 0)"
                           : `growth ×${formatAmount(
                               parameter.unitFactor,
-                            )}^(n^${formatNumber(
+                            )}^(n^${formatGamepediaNumber(
                               parameter.cost.exponent,
                               numberFormat,
                             )}) (effective)`}
@@ -350,7 +350,7 @@ export default function GamepediaModal({
           ))}
           <p>
             {renderReference("buildingCostMultiplier")}: ×
-            {formatNumber(globalMultiplier, numberFormat)}
+            {formatGamepediaNumber(globalMultiplier, numberFormat)}
           </p>
           {multiplierSources.map(([source, bonus], index) => (
             <p key={`stat-${source}-${index}`}>
@@ -785,7 +785,7 @@ export default function GamepediaModal({
     groupBonusesForDisplay(bonuses).map((group, index) => {
       const bonus = displayBonusForGroup(group);
       const note = bonusDisplayNote(group, (value) =>
-        formatNumber(value, numberFormat),
+        formatGamepediaNumber(value, numberFormat),
       );
       return (
         <div
@@ -903,7 +903,7 @@ export default function GamepediaModal({
         <div className="gamepedia-stats">
           <div className="gamepedia-stat">
             <span>Building threshold</span>
-            <strong>{formatNumber(age.buildingThreshold, numberFormat)}</strong>
+            <strong>{formatGamepediaNumber(age.buildingThreshold, numberFormat)}</strong>
           </div>
         </div>
         {renderBonusList(age.bonuses, "Age bonuses")}
@@ -1088,7 +1088,7 @@ export default function GamepediaModal({
             <span>Value</span>
             <strong>
               {statKey === "buildingCostMultiplier" && "×"}
-              {formatNumber(gameState.getAttributeValue(statKey), numberFormat)}
+              {formatGamepediaNumber(gameState.getAttributeValue(statKey), numberFormat)}
             </strong>
           </div>
         </div>
@@ -1163,7 +1163,7 @@ export default function GamepediaModal({
     if (key === "armor" || key === "accuracy") {
       return `${Math.round(Number(value) * 100)}%`;
     }
-    return formatNumber(value, numberFormat);
+    return formatGamepediaNumber(value, numberFormat);
   };
 
   const renderUnitDetail = (entry: GamepediaEntry) => {
@@ -1219,7 +1219,7 @@ export default function GamepediaModal({
                               ? "disabled (factor 0)"
                               : `growth ×${formatAmount(
                                   parameter.unitFactor,
-                                )}^(n^${formatNumber(
+                                )}^(n^${formatGamepediaNumber(
                                   parameter.cost.exponent,
                                   numberFormat,
                                 )}) (effective)`}
@@ -1318,7 +1318,7 @@ export default function GamepediaModal({
                 </span>
               </div>
               <strong className="gamepedia-effect-total">
-                ×{formatNumber(stack.count, numberFormat)}
+                ×{formatGamepediaNumber(stack.count, numberFormat)}
               </strong>
             </div>
           ))}
@@ -1379,7 +1379,7 @@ export default function GamepediaModal({
           <div className="gamepedia-stat">
             <span>Movement speed</span>
             <strong>
-              ×{formatNumber(formation.movementSpeed, numberFormat)}
+              ×{formatGamepediaNumber(formation.movementSpeed, numberFormat)}
             </strong>
           </div>
         </div>
@@ -1395,7 +1395,7 @@ export default function GamepediaModal({
                     </span>
                   </div>
                   <strong className="gamepedia-effect-total">
-                    ×{formatNumber(bonus.multiplier, numberFormat)}
+                    ×{formatGamepediaNumber(bonus.multiplier, numberFormat)}
                   </strong>
                 </div>
               ))}
@@ -1412,7 +1412,7 @@ export default function GamepediaModal({
                     <span className="gamepedia-effect-meta">{rule.tag}</span>
                   </div>
                   <strong className="gamepedia-effect-total">
-                    ×{formatNumber(rule.multiplier, numberFormat)}
+                    ×{formatGamepediaNumber(rule.multiplier, numberFormat)}
                   </strong>
                 </div>
               ))}
@@ -1429,7 +1429,7 @@ export default function GamepediaModal({
                     <span className="gamepedia-effect-meta">{rule.tag}</span>
                   </div>
                   <strong className="gamepedia-effect-total">
-                    ×{formatNumber(rule.multiplier, numberFormat)}
+                    ×{formatGamepediaNumber(rule.multiplier, numberFormat)}
                   </strong>
                 </div>
               ))}

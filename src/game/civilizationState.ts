@@ -1080,7 +1080,7 @@ export class CivilizationState {
             schedule.base.add(adjustments.base).mul(reductions.base),
           );
     const unitFactor = ExpNumber.max(
-      ExpNumber.fromNumber(1.01),
+      ExpNumber.fromNumber(1.001),
       ExpNumber.fromNumber(adjustedFactor).pow(reductions.factor),
     );
     const exponent = Math.max(0.01, adjustedExponent);
@@ -2446,7 +2446,7 @@ export class CivilizationState {
   /**
    * Per-unit pipeline inputs, shared by buildings, units and their previews.
    * `unitFactor` raises the growth factor to `reductions.factor` (the product of
-   * every `costReductionFactor` power, bonus.ts), floored at 1.01. Raising to a
+   * every `costReductionFactor` power, bonus.ts), floored at 1.001. Raising to a
    * power scales the log-growth exponent by exactly that power on every factor.
    */
   private costParameters(
@@ -2508,7 +2508,7 @@ export class CivilizationState {
                 adjustedCost.base.mul(effectiveReductions.base),
               ),
         unitFactor: ExpNumber.max(
-          ExpNumber.fromNumber(1.01),
+          ExpNumber.fromNumber(1.001),
           ExpNumber.fromNumber(adjustedCost.factor).pow(
             effectiveReductions.factor,
           ),

@@ -42,10 +42,7 @@ import {
   statSync,
 } from "node:fs";
 import { dirname } from "node:path";
-import {
-  appendProblem,
-  battleProblemForState,
-} from "./battleProblemExport.js";
+import { appendProblem, battleProblemForState } from "./battleProblemExport.js";
 import {
   type SimulationStrategy,
   type SimulationAction,
@@ -1274,14 +1271,18 @@ const simulatorContext = (state: CivilizationState): BattleSimulatorContext => {
       const enemySurvivors = summary.enemySurvivors;
       const playerCasualtyRate = playerInitial.isZero
         ? 0
-        : playerInitial.sub(playerSurvivors).div(playerInitial).mul(
-            ExpNumber.fromNumber(100),
-          ).toNumber();
+        : playerInitial
+            .sub(playerSurvivors)
+            .div(playerInitial)
+            .mul(ExpNumber.fromNumber(100))
+            .toNumber();
       const enemyCasualtyRate = enemyInitial.isZero
         ? 0
-        : enemyInitial.sub(enemySurvivors).div(enemyInitial).mul(
-            ExpNumber.fromNumber(100),
-          ).toNumber();
+        : enemyInitial
+            .sub(enemySurvivors)
+            .div(enemyInitial)
+            .mul(ExpNumber.fromNumber(100))
+            .toNumber();
       return {
         playerCasualties: ExpNumber.max(
           ExpNumber.ZERO,
@@ -1577,7 +1578,10 @@ const appendToDiskCacheThreadSafe = (filePath: string, line: string): void => {
       appendFileSync(filePath, line, "utf8");
       return;
     } catch (err: any) {
-      if ((err?.code === "EBUSY" || err?.code === "EPERM") && i < maxRetries - 1) {
+      if (
+        (err?.code === "EBUSY" || err?.code === "EPERM") &&
+        i < maxRetries - 1
+      ) {
         const jitter = Math.floor(Math.random() * 20) + 10;
         Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, jitter);
         continue;
@@ -1903,7 +1907,8 @@ const solveCurrentArmyPlan = (
   candidates: readonly UnitDefinition[],
 ): SimulatorResult | null => {
   const key = currentArmyPlanKey(battle.key, state);
-  if (currentArmyPlanCache.has(key)) return currentArmyPlanCache.get(key) ?? null;
+  if (currentArmyPlanCache.has(key))
+    return currentArmyPlanCache.get(key) ?? null;
   const plan = withSimulatorDebugSilenced(() =>
     solveMinimumArmy(
       battle.key,
@@ -1929,7 +1934,8 @@ const solveZeroArmyPlan = (
     .sort()
     .join(",");
   const key = `zero|${battle.key}|${candidateIds}|${state.boughtResearch.join(",")}|${state.boughtUpgrades.join(",")}|${state.earnedAchievements.join(",")}|${state.defeatedEncounters.join(",")}|${state.enteredAges.join(",")}`;
-  if (currentArmyPlanCache.has(key)) return currentArmyPlanCache.get(key) ?? null;
+  if (currentArmyPlanCache.has(key))
+    return currentArmyPlanCache.get(key) ?? null;
 
   // Check if standard simulatorPlanCache or disk cache already has a plan:
   const stdKey = simulatorPlanKey(state, candidates);
@@ -1972,7 +1978,10 @@ const traceBattlePlanCall = (
     state.earnedAchievements.join(","),
     state.defeatedEncounters.join(","),
     state.enteredAges.join(","),
-    candidates.map(({ key }) => key).sort().join(","),
+    candidates
+      .map(({ key }) => key)
+      .sort()
+      .join(","),
   ].join("|");
   const lastSignature = battlePlanLastStateSignature.get(battle.key);
   if (lastSignature === stateSignature) {
@@ -1983,7 +1992,7 @@ const traceBattlePlanCall = (
 
   const currentPlan = solveCurrentArmyPlan(state, battle, candidates);
   const zeroPlan = solveZeroArmyPlan(state, battle, candidates);
-  
+
   // Only log when the cached plan (the stored strategy) changes, not when
   // the current army state changes. The stored plan is what matters for
   // the worker pivot decision. Also check globally to avoid logging the
@@ -1999,7 +2008,7 @@ const traceBattlePlanCall = (
   }
   globalLoggedPlanSignatures.add(storedPlanSignature);
   battlePlanLastLoggedPlan.set(battle.key, storedPlanSignature);
-  
+
   // Track the original research IDs from the cached plan
   // This is the plan as it exists on disk before any reduction by owned units
   if (cachePlan && cachePlan.research.ids.length > 0) {
@@ -2007,7 +2016,7 @@ const traceBattlePlanCall = (
       battleOriginalResearchIds.set(battle.key, [...cachePlan.research.ids]);
     }
   }
-  
+
   const pop = state.population.toString();
   const time = (state.statistics.playTimeMs / 1000).toString();
   const hitType = cacheHit ? (diskHit ? "hit(disk)" : "hit") : "miss";
@@ -2015,7 +2024,7 @@ const traceBattlePlanCall = (
   const storedLine = `  cache: stored=${formatTracePlan(cachePlan)} returned=${formatTracePlan(returnedPlan)}\n`;
   const currentLine = `  current: ${formatTracePlan(currentPlan)}\n`;
   const zeroLine = `  zero: ${formatTracePlan(zeroPlan)}\n`;
-  
+
   console.log(traceLine.trim());
   console.log(storedLine.trim());
   console.log(currentLine.trim());
@@ -2044,7 +2053,11 @@ const traceBattlePlanCall = (
       if (!existsSync(dirname(traceFilePath))) {
         mkdirSync(dirname(traceFilePath), { recursive: true });
       }
-      appendFileSync(traceFilePath, traceLine + storedLine + currentLine + zeroLine + matchLine, "utf8");
+      appendFileSync(
+        traceFilePath,
+        traceLine + storedLine + currentLine + zeroLine + matchLine,
+        "utf8",
+      );
     } catch {
       // Ignore file write errors
     }
@@ -2109,15 +2122,10 @@ export const getSimulatorBattlePlan = (
   const result =
     !battle || candidates.length === 0
       ? null
-      : solveBattlePlan(
-          battle.key,
-          candidates,
-          simulatorContext(state),
-          {
-            ownedArmy: new Map(Object.entries(state.unitCounts)),
-            requireMixed: candidates.length > 1,
-          },
-        );
+      : solveBattlePlan(battle.key, candidates, simulatorContext(state), {
+          ownedArmy: new Map(Object.entries(state.unitCounts)),
+          requireMixed: candidates.length > 1,
+        });
 
   if (result !== null && battle) {
     savePlanToDiskCache(state, battle, key, result, candidates);
@@ -2184,7 +2192,10 @@ const getSimulatorUnitActions = (
     actions.push({
       type: "buyUnit",
       unitId,
-      count: ExpNumber.min(count, ExpNumber.fromNumber(maxAffordable)).toNumber(),
+      count: ExpNumber.min(
+        count,
+        ExpNumber.fromNumber(maxAffordable),
+      ).toNumber(),
     });
   }
   return actions;
@@ -2284,7 +2295,10 @@ const remainingArmyCosts = (
   const totals = new Map<ResourceKey, ExpNumber>();
   for (const [unitId, targetCount] of plan.totalComposition) {
     const owned = state.getUnitCount(unitId);
-    const missing = ExpNumber.max(ExpNumber.ZERO, targetCount.sub(owned)).ceil();
+    const missing = ExpNumber.max(
+      ExpNumber.ZERO,
+      targetCount.sub(owned),
+    ).ceil();
     if (missing.lte(ExpNumber.ZERO)) continue;
     for (const cost of state.getUnitCost(unitId, missing.toNumber())) {
       totals.set(
@@ -2313,21 +2327,17 @@ export const getLiveBattlePlanFundingSelection = (
     );
     const researchCosts =
       missingResearch.length > 0
-        ? state.getResearchCostForCount(missingResearch.length).map(
-            ({ resource, base }) => ({ resource, base }),
-          )
+        ? state
+            .getResearchCostForCount(missingResearch.length)
+            .map(({ resource, base }) => ({ resource, base }))
         : [];
     if (armyCosts.length === 0 && researchCosts.length === 0) continue;
 
-    const route = getFastestFundingRoute(
-      state,
-      armyCosts,
-      researchCosts,
-    );
-    const directSeconds = missingCostSeconds(
-      state,
-      [...armyCosts, ...researchCosts],
-    );
+    const route = getFastestFundingRoute(state, armyCosts, researchCosts);
+    const directSeconds = missingCostSeconds(state, [
+      ...armyCosts,
+      ...researchCosts,
+    ]);
     if (
       !best ||
       (Number.isFinite(route.seconds) &&
@@ -2749,8 +2759,7 @@ abstract class BaseStrategy implements SimulationStrategy {
   ): WorkerRatios | null {
     const battle = getRequiredBattle(state);
     if (!battle) return null;
-    const enabled = BATTLE_PLAN_SWITCH
-      .split(",")
+    const enabled = BATTLE_PLAN_SWITCH.split(",")
       .map((battleId) => battleId.trim())
       .filter(Boolean);
     if (
@@ -2767,8 +2776,7 @@ abstract class BaseStrategy implements SimulationStrategy {
     if (!selection?.route.focus) return null;
     if (!Number.isFinite(selection.route.seconds)) return null;
     if (!Number.isFinite(selection.directSeconds)) return null;
-    const routeImprovement =
-      selection.directSeconds - selection.route.seconds;
+    const routeImprovement = selection.directSeconds - selection.route.seconds;
     if (
       routeImprovement < 30 ||
       selection.route.seconds > selection.directSeconds * 0.85
@@ -2782,14 +2790,10 @@ abstract class BaseStrategy implements SimulationStrategy {
       assigned += assignments[resource] ?? 0;
     }
     if (assigned <= 0) return null;
-    const routeMilitaryShare =
-      (assignments.military ?? 0) / assigned;
-    const totalWorkers =
-      state.assignedWorkers + state.availableWorkers;
+    const routeMilitaryShare = (assignments.military ?? 0) / assigned;
+    const totalWorkers = state.assignedWorkers + state.availableWorkers;
     const currentMilitaryShare =
-      totalWorkers > 0
-        ? state.workers.military.toNumber() / totalWorkers
-        : 0;
+      totalWorkers > 0 ? state.workers.military.toNumber() / totalWorkers : 0;
     if (routeMilitaryShare < currentMilitaryShare + 0.05) return null;
 
     const signature = [
@@ -3206,7 +3210,9 @@ abstract class BaseStrategy implements SimulationStrategy {
     if (adaptiveAction !== undefined) return adaptiveAction;
 
     const perBattleRatios = this.getPerBattleFundingRatios(state);
-    const focusedRatios = perBattleRatios ? { ...perBattleRatios } : { ...ratios };
+    const focusedRatios = perBattleRatios
+      ? { ...perBattleRatios }
+      : { ...ratios };
     let total = Object.values(focusedRatios).reduce((sum, r) => sum + r, 0);
 
     if (priorityResource && total > 0) {
@@ -3460,7 +3466,10 @@ abstract class BaseStrategy implements SimulationStrategy {
     if (workerAction) return workerAction;
 
     // Priority 6: Build buildings (try to build multiple if affordable)
-    const building = this.findBestBuilding(state, this.getBuildingPriority(state));
+    const building = this.findBestBuilding(
+      state,
+      this.getBuildingPriority(state),
+    );
     if (building) {
       // Check how many we can afford
       const maxAffordable = state.getMaxAffordableBuildings(building);
@@ -3806,7 +3815,8 @@ export class BalancedStrategy extends BaseStrategy {
       this.balancedPlanBattleKey !== currentBattleKey ||
       this.balancedPlanResearchCount !== currentResearchCount ||
       this.balancedPlanBattleCount !== currentBattleCount ||
-      (this.balancedPlanBattleKey !== null && state.defeatedEncounters.includes(this.balancedPlanBattleKey))
+      (this.balancedPlanBattleKey !== null &&
+        state.defeatedEncounters.includes(this.balancedPlanBattleKey))
     ) {
       // Recompute plan
       if (!currentBattle) {
@@ -4545,8 +4555,8 @@ export class PlayerStrategy extends ResearchStrategy {
     if (
       !inAge2 &&
       (targetPopulation <= 0 ||
-      state.population.gte(ExpNumber.fromNumber(targetPopulation)) ||
-      state.population.lt(state.maximumPopulation.floor()))
+        state.population.gte(ExpNumber.fromNumber(targetPopulation)) ||
+        state.population.lt(state.maximumPopulation.floor()))
     ) {
       return null;
     }
@@ -4588,13 +4598,12 @@ export class PlayerStrategy extends ResearchStrategy {
 
   private hasCompletedAgeTwoEconomyTargets(state: CivilizationState): boolean {
     const productionComplete = ageTwoProductionTargets.every((building) => {
-      const targetUpgrade = upgradeDefinitions.find(
-        ({ requirements }) =>
-          requirements.some(
-            ({ building: requiredBuilding, threshold }) =>
-              requiredBuilding === building &&
-              threshold === ageTwoProductionTargetCount,
-          ),
+      const targetUpgrade = upgradeDefinitions.find(({ requirements }) =>
+        requirements.some(
+          ({ building: requiredBuilding, threshold }) =>
+            requiredBuilding === building &&
+            threshold === ageTwoProductionTargetCount,
+        ),
       );
       return (
         state.getBuildingCount(building) >= ageTwoProductionTargetCount &&
@@ -4796,7 +4805,10 @@ export class PlayerStrategy extends ResearchStrategy {
     if (!upgrade) return false;
 
     // Skip if already bought or not unlocked
-    if (state.isUpgradeBought(upgradeKey) || !state.isUpgradeUnlocked(upgradeKey)) {
+    if (
+      state.isUpgradeBought(upgradeKey) ||
+      !state.isUpgradeUnlocked(upgradeKey)
+    ) {
       return false;
     }
 
@@ -5064,7 +5076,8 @@ export class PlayerStrategy extends ResearchStrategy {
           if (ageTwoProductionAction) return ageTwoProductionAction;
         }
       }
-      const battle9Ready = state.defeatedEncounters.includes("age2_1_marathon") &&
+      const battle9Ready =
+        state.defeatedEncounters.includes("age2_1_marathon") &&
         state.isResearchBought("martial_drill") &&
         state.isResearchBought("subterfuge");
 
@@ -5127,7 +5140,10 @@ export class PlayerStrategy extends ResearchStrategy {
             !state.isUpgradeBought(key) &&
             state.isUpgradeUnlocked(key),
         );
-        if (nextUpgrade && this.shouldBuyEnhancerUpgrade(state, nextUpgrade.key)) {
+        if (
+          nextUpgrade &&
+          this.shouldBuyEnhancerUpgrade(state, nextUpgrade.key)
+        ) {
           const upgradeAction = this.getProductionUpgradeAction(
             state,
             building,
@@ -5410,7 +5426,8 @@ export class SpeedrunStrategy extends BaseStrategy {
     const plan = getSimulatorBattlePlan(state);
     if (plan) {
       for (const [unitId, count] of plan.composition) {
-        if (!count.gt(ExpNumber.ZERO) || !state.isUnitAvailable(unitId)) continue;
+        if (!count.gt(ExpNumber.ZERO) || !state.isUnitAvailable(unitId))
+          continue;
         for (const { resource, base } of state.getUnitCost(unitId, count)) {
           demand(resource, base);
         }

@@ -577,7 +577,7 @@ the first. Because advanced chains grant no capacity, `barracks`/`university`/
 - do not plan around their higher tiers without first adding a capacity source.
 
 `costReductionFactor 0.99` means the buyable's growth factor is raised to the
-**power 0.99**, i.e. `max(1.01, F^0.99)` - the log-growth exponent scales by
+**power 0.99**, i.e. `max(1.001, F^0.99)` - the log-growth exponent scales by
 exactly 0.99, so the meaning is "grow at 99% of the default rate" and it means
 the same thing at every factor.
 

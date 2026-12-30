@@ -4254,7 +4254,7 @@
       {
         "type": "costReductionFactor",
         "destination": "people.costs.all.factor",
-        "value": "0.75"
+        "value": "0.95"
       },
       {
         "type": "attributeMultiplier",

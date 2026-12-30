@@ -1136,7 +1136,7 @@ production uses `"multiply"`, additive multipliers and building bonuses use
 | `costReductionFlat`    | buyable                                | lowers every cost entry of the buyable by an absolute amount                                                                | **none** (new)                           |
 | `costReductionPercent` | buyable                                | lowers every cost entry by a percentage                                                                                     | **none** (new)                           |
 | `costReductionBase`    | buyable                                | multiplies the base term: Π(N) compounding, `< 1` discounts and `> 1` augments (absorbs the old `costMultiplier`)           | `buildingCostOverrides` precursor        |
-| `costReductionFactor`  | buyable                                | raises the growth factor to the power `N`, scaling the log-growth exponent by exactly N on every building (floored at 1.01) | crude precursor: `buildingCostOverrides` |
+| `costReductionFactor`  | buyable                                | raises the growth factor to the power `N`, scaling the log-growth exponent by exactly N on every building (floored at 1.001) | crude precursor: `buildingCostOverrides` |
 
 The first three map exactly onto today's factor model, so they can reuse
 `ResourceFactors` and `computeResourceRate()` (`(Σ flat) × (Π mult) − (Σ drain)`) and the
@@ -1191,7 +1191,7 @@ from all bought sources and applied per unit in the fixed order
 `base → factor → percent → flat`: `base` reductions **sum** (floor 0), `factor`
 values are **powers** that **multiply** as `Π(N)` (each N is a power, e.g. 0.99
 means "costs grow at 99% of the default rate"; values below 0 clamp to 0 and the
-resulting growth factor is floored at 1.01),
+resulting growth factor is floored at 1.001),
 `percent` reductions **compound** as `Π(1 − N)` with each source clamped at a
 0 floor, and `flat` reductions **sum** and absorb each unit's cost after the percent
 step, clamped at 0 per unit. The enhancer upgrades use this: tiers 3–5 each add
@@ -1207,7 +1207,7 @@ building costs and effects do today (§4.6/§4.7). Design them so the Gamepedia 
 fixed order — `base → factor → percent → flat`:
 
 1. `costReductionBase` — multiply the cost's `base` term by `Π(N)`. The value is the multiplier itself (floor 0): `< 1` discounts the base, `> 1` makes it dearer. This type absorbed the former `costMultiplier`, which expressed the same ×N as a separate type. Use `costReductionPercent` when a percentage is what you want to express.
-2. `costReductionFactor` — raise the growth `factor` to the power `N` itself (values below 0 clamp to 0; the result is floored at 1.01). Formula: `max(1.01, baseFactor^Π(N))`, where N compounds across sources (e.g. 0.99 = costs grow at 99% of the default rate). The power scales the **log-growth exponent** by exactly N for every growth factor — `ln(F_eff)/ln(F) = N` exactly (0.900000 on F = 2.5, 8, 10, 12, 15 alike), whereas the earlier `1.01 + (F − 1.01)·N` form drifted 0.933 → 0.964 over the same range. So one number means "grow at N× the rate" wherever it lands, which is what makes it reusable from a single building to `allBuildings`. (This is a property of the exponent, not of the cost ratio: cost still scales with F at high n, since F is the per-building design knob.)
+2. `costReductionFactor` — raise the growth `factor` to the power `N` itself (values below 0 clamp to 0; the result is floored at 1.001). Formula: `max(1.001, baseFactor^Π(N))`, where N compounds across sources (e.g. 0.99 = costs grow at 99% of the default rate). The power scales the **log-growth exponent** by exactly N for every growth factor — `ln(F_eff)/ln(F) = N` exactly (0.900000 on F = 2.5, 8, 10, 12, 15 alike), whereas the earlier `1.01 + (F − 1.01)·N` form drifted 0.933 → 0.964 over the same range. So one number means "grow at N× the rate" wherever it lands, which is what makes it reusable from a single building to `allBuildings`. (This is a property of the exponent, not of the cost ratio: cost still scales with F at high n, since F is the per-building design knob.)
 3. `costReductionPercent` — scale the resulting unit cost by `(1 − N)`.
 4. `costReductionFlat` — subtract `N` from the unit cost last.
 
