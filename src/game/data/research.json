@@ -3887,7 +3887,7 @@
     "conversions": [
       {
         "from": "dragoon_ind",
-        "to": "dragoon_mec",
+        "to": "dragoon_mech",
         "ratio": 2
       }
     ]
